@@ -201,18 +201,67 @@
   }
   /* 🔒 SOLO-TEACHER-V1: ¿este equipo tiene la sesión de un alumno? */
   function isStudentDevice() { try { const u = JSON.parse(localStorage.getItem('jucum_user') || 'null'); return !!(u && u.role === 'student'); } catch (e) { return false; } }
+  /* 🛡️ PLANES-SEGUROS-V1 (25-nov-2026, caso «subí planes de 2 grupos y desaparecieron»):
+   * (1) planes de clase y de práctica viven en IndexedDB (config.js HEAVY), no en el cupo chico;
+   * (2) si la nube NO responde (sesión vencida, sin internet) NO se sube nada: antes un error de
+   *     lectura se tomaba como «no hay fila» y se subía la copia local (vieja) encima de la nube;
+   * (3) antes de subir planes se lee la nube y se FUSIONA por id: un equipo con copia vieja ya no
+   *     puede pisar lo guardado desde otro. Se reintenta solo cada 30 s y al volver el internet. */
+  const PLAN_SAFE = { practice_plans: PP_KEY, class_plans: CP_KEY };
+  async function bigReady() { try { const b = window.JUCUM_BIG; if (b && b.ready) await Promise.race([b.ready, new Promise(r => setTimeout(r, 4500))]); } catch (e) {} }
+  async function cloudRead(key) {
+    try {
+      const { data, error } = await window.JUCUM_SB.getClient().from('app_settings').select('value').eq('key', key).maybeSingle();
+      if (error) return { ok: false };
+      return { ok: true, value: (data && Array.isArray(data.value)) ? data.value : null };
+    } catch (e) { return { ok: false }; }
+  }
+  const planTimer = {}, planBusy = {};
+  function planUpload(key, delay) {
+    if (!window.JUCUM_SB || isStudentDevice() || !PLAN_SAFE[key]) return;
+    clearTimeout(planTimer[key]);
+    planTimer[key] = setTimeout(() => runPlanUpload(key), delay == null ? 300 : delay);
+  }
+  async function runPlanUpload(key) {
+    if (planBusy[key]) { planBusy[key] = 2; return; }   // se repite al terminar la subida en curso
+    planBusy[key] = 1;
+    let ok = false;
+    try {
+      await bigReady();
+      const r = await cloudRead(key);
+      if (r.ok) {
+        const lsKey = PLAN_SAFE[key];
+        const merged = mergeById(j(lsKey, []), r.value || []);
+        w(lsKey, merged);
+        if (r.value && JSON.stringify(merged) === JSON.stringify(r.value)) ok = true;
+        else { const { error } = await window.JUCUM_SB.getClient().from('app_settings').upsert({ key, value: merged }, { onConflict: 'key' }); ok = !error; }
+      }
+    } catch (e) { ok = false; }
+    const again = planBusy[key] === 2; planBusy[key] = 0;
+    if (again) planUpload(key, 0);
+    else if (!ok) { try { console.warn('teacher-tools: nube sin respuesta, el plan queda pendiente (' + key + ')'); } catch (e) {} planUpload(key, 30000); }
+  }
+  try { window.addEventListener('online', () => Object.keys(planTimer).forEach(k => planUpload(k, 500))); } catch (e) {}
   async function cloudMerge(key, lsKey) {
     if (!window.JUCUM_SB) return;
     const ro = isStudentDevice();   // SOLO-TEACHER-V1: el celular de un alumno solo LEE (nunca sube planes)
+    const safe = !!PLAN_SAFE[key];
     let cloud = null;
-    try {
-      const { data } = await window.JUCUM_SB.getClient().from('app_settings').select('value').eq('key', key).maybeSingle();
-      cloud = (data && Array.isArray(data.value)) ? data.value : null;
-    } catch (e) { return; }        // sin nube: JAMÁS se toca lo local
-    if (cloud == null) { if (ro) return; const localOnly = j(lsKey, []); if (localOnly.length) cloudSetting(key, localOnly); return; }
+    if (safe) {
+      await bigReady();
+      const r = await cloudRead(key);
+      if (!r.ok) return;            // PLANES-SEGUROS-V1: sin respuesta de la nube no se toca nada
+      cloud = r.value;
+    } else {
+      try {
+        const { data } = await window.JUCUM_SB.getClient().from('app_settings').select('value').eq('key', key).maybeSingle();
+        cloud = (data && Array.isArray(data.value)) ? data.value : null;
+      } catch (e) { return; }        // sin nube: JAMÁS se toca lo local
+    }
+    if (cloud == null) { if (ro) return; const localOnly = j(lsKey, []); if (localOnly.length) { if (safe) planUpload(key, 0); else cloudSetting(key, localOnly); } return; }
     const merged = mergeById(j(lsKey, []), cloud);
     w(lsKey, merged);
-    if (!ro && JSON.stringify(merged) !== JSON.stringify(cloud)) cloudSetting(key, merged);   // la nube converge (solo desde teacher/admin)
+    if (!ro && JSON.stringify(merged) !== JSON.stringify(cloud)) { if (safe) planUpload(key, 0); else cloudSetting(key, merged); }   // la nube converge (solo desde teacher/admin)
   }
 
   /* ── Planes de práctica por FECHAS explícitas (el profe elige los días) ── */
@@ -240,7 +289,7 @@
     return ch ? { ...p, activities: acts, guide: steps ? { ...p.guide, steps } : p.guide } : p;
   }
   function getPracticePlans() { return alive(rawPP()).map(fixPlanRL); }
-  function savePracticePlans(a) { w(PP_KEY, a); cloudSetting('practice_plans', a); }
+  function savePracticePlans(a) { w(PP_KEY, a); planUpload('practice_plans'); }
   function addPracticePlan(pp) {
     const all = rawPP();
     const e = { id: 'pp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
@@ -274,7 +323,7 @@
   /* ── Planes de CLASE por fecha (sesión minuto a minuto) ── */
   function rawCP() { return j(CP_KEY, []); }
   function getClassPlans() { return alive(rawCP()); }
-  function saveClassPlans(a) { w(CP_KEY, a); cloudSetting('class_plans', a); }
+  function saveClassPlans(a) { w(CP_KEY, a); planUpload('class_plans'); }
   function upsertClassPlan(plan) {
     const all = rawCP();
     const rec = { ...plan, id: plan.id || 'cp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5), savedAt: nowISO() };
