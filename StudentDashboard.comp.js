@@ -583,7 +583,7 @@ function StudentDashboard({ user, onLogout }) {
     if (window.JUCUM_SOUND) window.JUCUM_SOUND.alert();
   }, [student.id, cloudReady]);
 
-  const activities = activeModule?.activities || [];
+  const activities = modCountActs(activeModule, progress.completed); /* PREEXAMEN-NO-CUENTA-V1 */
   const doneCount = activities.filter(a => entryPassed(progress.completed[`${activeModule?.id}:${a.id}`], student.level, student.group)).length;
   const pctModule = activities.length ? Math.round((doneCount/activities.length)*100) : 0;
 
@@ -1151,7 +1151,7 @@ function ModuleProgress({ mod, progress, pct, doneCount, studentId, freeUnlock, 
         <div className="cm-ico">{mod.emoji}</div>
         <div className="cm-body">
           <div className="cm-name">{mod.name}</div>
-          <div className="cm-sub">{doneCount} de {mod.activities.length} actividades · {pct}%</div>
+          <div className="cm-sub">{doneCount} de {modCountActs(mod, progress.completed).length /* PREEXAMEN-NO-CUENTA-V1 */} actividades · {pct}%</div>
           <div className="cm-progress">
             <div className="cm-bar"><div className="cm-fill" style={{width:pct+'%'}}></div></div>
             <div className="cm-pct">{pct}%</div>
@@ -1163,7 +1163,7 @@ function ModuleProgress({ mod, progress, pct, doneCount, studentId, freeUnlock, 
       <div className="activity-list">
         <div className="al-head">
           <span>Actividades del módulo</span>
-          <span className="al-meta">{doneCount}/{mod.activities.length}</span>
+          <span className="al-meta">{doneCount}/{modCountActs(mod, progress.completed).length}</span>
         </div>
         <div className="al-items">
           {(() => {
@@ -1178,8 +1178,7 @@ function ModuleProgress({ mod, progress, pct, doneCount, studentId, freeUnlock, 
             const FX = window.JUCUM_EXAMFLOW;
             const visActs = mod.activities.filter(a => {
               if (!FX || !FX.isPreexamActivity || !FX.isPreexamActivity(a)) return true;
-              if (progress.completed[`${mod.id}:${a.id}`]) return true;
-              return stu ? FX.preexamVisibleFor(stu, mod) : false;
+              return false; /* SIN-PREEXAMEN-V1: el pre-examen ya no se muestra */
             });
             const items = visActs.map((a, i) => {
               const done = progress.completed[`${mod.id}:${a.id}`];

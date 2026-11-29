@@ -59,8 +59,8 @@ function PromCard({ stu, eligible, onPromote }) {
   const group = GROUPS.find(g => g.id === stu.group);
   const mods = MODULE_CATALOG[stu.level] || [];
   const progress = getStudentProgress(stu.id);
-  const totalActs = mods.reduce((s, m) => s + m.activities.length, 0);
-  const doneActs = mods.reduce((s, m) => s + m.activities.filter(a => progress.completed[`${m.id}:${a.id}`]).length, 0);
+  const totalActs = mods.reduce((s, m) => s + modCountActs(m, progress.completed).length, 0); /* PREEXAMEN-NO-CUENTA-V1 */
+  const doneActs = mods.reduce((s, m) => s + modCountActs(m, progress.completed).filter(a => progress.completed[`${m.id}:${a.id}`]).length, 0);
   const pct = totalActs ? Math.round((doneActs/totalActs)*100) : 0;
   return (
     <div className={`prom-card ${eligible ? 'ready' : ''}`}>

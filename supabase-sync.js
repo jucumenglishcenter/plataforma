@@ -858,7 +858,7 @@
 
       // completed modules of the student's CURRENT level
       const mods = (D.MODULE_CATALOG[s.level] || []).filter(m => (m.activities || []).length > 0);
-      const doneMod = m => m.activities.every(a => completed[`${m.id}:${a.id}`]);
+      const doneMod = m => (window.modCountActs ? window.modCountActs(m, completed) : m.activities).every(a => completed[`${m.id}:${a.id}`]); /* PREEXAMEN-NO-CUENTA-V1 */
       const completedModules = mods.filter(doneMod).length;
 
       s.totalMinutes = minutes;

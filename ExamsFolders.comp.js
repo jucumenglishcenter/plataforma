@@ -70,7 +70,7 @@ function TeacherExamsFolders({ onBack, hideBack, initialGroup, canDefine }) {
         <div className="welcome-text">
           <div className="eyebrow">🎓 Exámenes</div>
           <h1>Carpetas de evaluación</h1>
-          <p>Una carpeta por grupo: <b>programas</b> el aviso y el examen (fecha y hora de Perú) y todo <b>se envía y se abre solo</b>; luego calificas y compartes — en una sola hoja. El pre-examen solo lo ven los grupos donde tú lo abras.</p>
+          <p>Una carpeta por grupo: <b>programas</b> el aviso y el examen (fecha y hora de Perú) y todo <b>se envía y se abre solo</b>; luego calificas y compartes — en una sola hoja.</p>
         </div>
         <div style={{display:'flex', gap:8, flexWrap:'wrap'}}>
           {canDefine && <button className="btn-settings" onClick={() => setClassic('define')}>📑 Definir exámenes</button>}
@@ -146,7 +146,7 @@ function GroupExamFolder({ group, onChange }) {
       ))}
       {mods.map(m => {
         const act = (m.activities || []).find(a => F.isPreexamActivity(a));
-        return act ? <PreexamFolderRow key={'pre-' + m.id} group={group} module={m} act={act} onChange={onChange} /> : null;
+        return null; /* SIN-PREEXAMEN-V1: sin fila del pre-examen */
       })}
     </div>
   );

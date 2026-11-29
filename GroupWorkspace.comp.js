@@ -459,7 +459,7 @@ function GwPanel({ x, pos, total, onMove, group, level, onOpen, onClose, onDelet
   }
   if (tab === 'mod') body = (<>
     <div className="gw-sub">Avance por módulo <em>actividades hechas y aprobadas</em></div>
-    <div>{mods.map(m => { const st = m.id === clsId ? 'cls' : open.includes(m.id) ? 'rev' : 'off'; const acts = m.activities || []; const done = acts.filter(a => gwPassed(D, completed[m.id + ':' + a.id], a, s)).length; const p = acts.length ? Math.round(done / acts.length * 100) : 0; return (
+    <div>{mods.map(m => { const st = m.id === clsId ? 'cls' : open.includes(m.id) ? 'rev' : 'off'; const acts = modCountActs(m, completed) /* PREEXAMEN-NO-CUENTA-V1 */; const done = acts.filter(a => gwPassed(D, completed[m.id + ':' + a.id], a, s)).length; const p = acts.length ? Math.round(done / acts.length * 100) : 0; return (
       <div key={m.id} className={'gw-mr' + (st === 'off' && !done ? ' off' : '')}><span style={{ fontSize: 17, textAlign: 'center' }}>{m.emoji}</span><span>{m.name}<small>{st === 'cls' ? '▶ en clase' : st === 'rev' ? 'abierto para repasar' : 'cerrado para el grupo'} · {done} de {acts.length}</small></span><span className="gw-bar">{done ? <u style={{ width: p + '%', background: gwCol(p) }}></u> : null}</span><b>{done ? p + '%' : '—'}</b></div>); })}</div>
   </>);
   if (tab === 'his') {

@@ -365,8 +365,11 @@ function tiParse(lines, groupId, fileName) {
     if (due && tm) { let h = +tm[1]; const mi = tm[2] || '00'; const ap = (tm[3] || '').toLowerCase().replace(/[^ap]/g, ''); if (ap === 'p' && h < 12) h += 12; if (ap === 'a' && h === 12) h = 0; due += 'T' + String(h).padStart(2, '0') + ':' + mi; } }
   if (!due) { const nx = (meta.next || []).find(d => d > today) || meta.next[0]; if (nx) { due = nx; dueHow = 'next'; } notes.push('la fecha de entrega'); }
   if (due && due.length === 10) due += 'T' + (dueHow === 'next' && meta.start ? meta.start : '23:59');
-  /* Pasos numerados o con viñeta */
-  const steps = []; L.forEach((l, i) => { const m = l.match(/^(?:\d+[.)]|[-•·*])\s+(.+)$/); if (m && !used.has(i)) { steps.push({ es: m[1], en: '' }); used.add(i); } });
+  /* Pasos numerados o con viñeta · TAREA-TEXTO-ORDEN-V1: solo se sacan a «Pasos» si van SEGUIDOS; si hay títulos o texto entre ellos
+   * (Part 1 … Part 2 …) todo queda en las indicaciones en el orden del documento. */
+  const steps = []; const cand = []; L.forEach((l, i) => { const m = l.match(/^(?:\d+[.)]|[-•·*])\s+(.+)$/); if (m && !used.has(i)) cand.push([i, m[1]]); });
+  const seguidos = cand.length > 0 && cand.every(([i], k) => k === 0 || L.slice(cand[k - 1][0] + 1, i).every((x, j) => used.has(cand[k - 1][0] + 1 + j)));
+  if (seguidos) cand.forEach(([i, t]) => { steps.push({ es: t, en: '' }); used.add(i); });
   /* Enlaces y material del catálogo */
   const urls = []; L.forEach(l => (l.match(/https?:\/\/[^\s)]+/g) || []).forEach(u => urls.push(u)));
   /* El material NOMBRADO gana a lo que solo sale de un verbo (“graba tu audio” ≠ listening si dice “Story 2”) */
@@ -392,11 +395,11 @@ function TaskImportModal({ onClose, onParsed, onDocSets }) {
   const read = async (f) => {
     if (!f) return; if (!gid) { setErr('Elige primero el grupo.'); return; }
     setBusy(true); setErr('');
-    try { const PI = window.JUCUM_PLANIMPORT; const r = await PI.readFile(f); const lines = PI.jLines(r); if (!lines.length) throw new Error('El documento no trae texto.');
+    try { const PI = window.JUCUM_PLANIMPORT; const r = await PI.readFile(f, { task: true }); const lines = PI.jLines(r); if (!lines.length) throw new Error('El documento no trae texto.');
       /* DOCSETS-V1: si trae bloques “Step N: … • Practice X of Y”, se convierte en sets interactivos */
       const DSd = window.JUCUM_DOCSETS && onDocSets ? window.JUCUM_DOCSETS.detect(lines) : null;
       if (DSd && DSd.sets.length) { setBusy(false); onDocSets({ doc: DSd, groupId: gid, fileName: f.name }); return; }
-      onParsed(tiParse(lines, gid, f.name)); }
+      onParsed({ ...tiParse(PI.taskText ? PI.taskText(r) : lines, gid, f.name), _raw: (r.tlines || lines).join('\n').replace(/\n{3,}/g, '\n\n').trim() }); }   // TAREA-TEXTO-ORDEN-V1 · TAREA-REVISAR-V1
     catch (e) { setErr(e && e.message ? e.message : 'No pude leer el documento.'); }
     setBusy(false);
   };
@@ -871,6 +874,34 @@ function DuplicateTaskModal({ task, tasks, move, onClose, onDone, onEditCopy }) 
   );
 }
 
+/* 🧐 TAREA-REVISAR-V1 (28-nov-2026, pedido de la usuaria): al subir una tarea desde un documento, antes de publicar se ve lado a lado
+ * el texto tal como venía y cómo lo verá el alumno (cambia al instante al corregir «Instrucciones»). «🧹 Ordenar el texto» une renglones partidos. */
+function TaskImportCheck({ raw, desc, setDesc, title, structured }) {
+  const [open, setOpen] = tUseState(true);
+  const PI = window.JUCUM_PLANIMPORT;
+  const odd = String(desc || '').split('\n').filter(l => { const t = l.trim(); return t && (t.length <= 3 || /^[_.\-–—·…\s]+$/.test(t)); }).length;
+  const box = { border: '1px solid var(--border)', borderRadius: 11, padding: '10px 12px', maxHeight: 300, overflow: 'auto', fontSize: 13, lineHeight: 1.5 };
+  return (
+    <div className="settings-block">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div className="settings-label" style={{ margin: 0, flex: 1 }}>🧐 Revisa antes de publicar</div>
+        <button type="button" className={`preset ${open ? 'on' : ''}`} onClick={() => setOpen(v => !v)}>{open ? 'Ocultar' : 'Mostrar'}</button>
+      </div>
+      {open && <>
+        <div className="settings-hint">A la izquierda, tu documento como venía. A la derecha, lo que verá el alumno. Si algo quedó cortado o mezclado, corrígelo arriba en <b>Instrucciones</b>: la derecha cambia al instante.</div>
+        {odd > 0 && <div style={{ background: '#FFF4E5', border: '1px solid #F2D3A2', color: '#7A4A00', borderRadius: 10, padding: '7px 11px', fontSize: 12.5, fontWeight: 700, marginTop: 8 }}>⚠ {odd} renglón{odd === 1 ? '' : 'es'} muy corto{odd === 1 ? '' : 's'} o solo con rayas en las instrucciones: revisa si sobra{odd === 1 ? '' : 'n'}.</div>}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10, marginTop: 10 }}>
+          <div style={{ minWidth: 0 }}><div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--text-soft)', marginBottom: 5 }}>📄 Tu documento</div><div style={{ ...box, background: '#FAF8F3', whiteSpace: 'pre-wrap', color: '#4A4A4A' }}>{raw}</div></div>
+          <div style={{ minWidth: 0 }}><div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--text-soft)', marginBottom: 5 }}>👁️ Así lo verá el alumno</div><div style={{ ...box, background: '#fff' }}>
+            <div style={{ fontWeight: 800, fontSize: 14.5, marginBottom: 8 }}>{title || 'Tarea'}</div>
+            <TaskInstructions plain={desc ? <span style={{ whiteSpace: 'pre-wrap' }}>{desc}</span> : null} structured={structured} lang="par" />
+          </div></div>
+        </div>
+        {PI && PI.tidyText && <button type="button" className="att-btn" style={{ marginTop: 10 }} onClick={() => setDesc(PI.tidyText(desc))}>🧹 Ordenar el texto (une renglones partidos)</button>}
+      </>}
+    </div>
+  );
+}
 /* ── formulario de nueva tarea ── */
 function AssignmentForm({ onClose, onSaved, initial, prefill }) {
   const { GROUPS, STUDENTS, LEVELS } = window.JUCUM_DATA;
@@ -953,6 +984,7 @@ function AssignmentForm({ onClose, onSaved, initial, prefill }) {
             <div className="settings-label">Instrucciones (opcional)</div>
             <textarea className="eval-textarea" rows={5} value={desc} onChange={e => setDesc(e.target.value)} placeholder="Una introducción breve o el contexto de la tarea…" />
           </div>
+          {prefill && !prefill._dup && prefill._raw && <TaskImportCheck raw={prefill._raw} desc={desc} setDesc={setDesc} title={title} structured={showStruct ? structured : null} />}
 
           {docsetKeep ? (
           <div className="settings-block"><div className="settings-hint" style={{margin:0}}>✍️ Los ejercicios de esta tarea vienen del documento <b>{docsetKeep.docTitle || docsetKeep.file || ''}</b> y se conservan tal cual. Aquí cambias título, instrucciones, fecha y a quién va.</div></div>

@@ -275,7 +275,7 @@ function CalendarHub({ groupId: groupIdProp, setGroupId: setGroupIdProp, cursor,
           })}
         </div>
         <div style={{display:'flex', gap:14, flexWrap:'wrap', marginTop:11, fontSize:11.5, fontWeight:700, color:'#8a7f6a'}}>
-          <span>📘 Plan de clase</span><span>📝 Set de práctica</span><span>📋 Tarea (cierre)</span><span>✍️ Set de clase</span><span>🎓 Examen</span><span>🧭 Pre-examen</span><span>✅ Realizado (bitácora)</span>
+          <span>📘 Plan de clase</span><span>📝 Set de práctica</span><span>📋 Tarea (cierre)</span><span>✍️ Set de clase</span><span>🎓 Examen</span><span>✅ Realizado (bitácora)</span>
         </div>
       </div>
 

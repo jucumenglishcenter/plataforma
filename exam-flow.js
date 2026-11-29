@@ -547,8 +547,8 @@ function notaOficial(list, ret, desde) {
       if (a && a.date && dstr >= a.date && dstr <= (a.dateTo || a.date)) out.push({ kind: 'exam', icon: '🎓', moduleId: m.id, title: 'Examen · ' + m.name, sub: (a.from ? fmtHora(a.from) : '') + (a.to ? ' – ' + fmtHora(a.to) : '') + (a.dateTo && a.dateTo !== a.date ? ' · ventana del ' + fmtFecha(a.date) + ' al ' + fmtFecha(a.dateTo) : '') + (a.auto === false ? ' · apertura manual' : ' · se abre solo') + (a.variant ? ' · versión ' + (a.variant === 'kids' ? 'niños' : a.variant === 'adults' ? 'adultos' : 'la elige el alumno') : '') });
       const p = getPre(groupId, m.id);
       if (p && p.open) {
-        if (p.fromDate === dstr) out.push({ kind: 'preexam', icon: '🧭', moduleId: m.id, title: 'Abre pre-examen · ' + m.name, sub: (p.from ? fmtHora(p.from) : '') });
-        if (p.toDate === dstr && p.toDate !== p.fromDate) out.push({ kind: 'preexam', icon: '🧭', moduleId: m.id, title: 'Cierra pre-examen · ' + m.name, sub: (p.to ? fmtHora(p.to) : '') });
+        if (false) out.push({ kind: 'preexam' /* SIN-PREEXAMEN-V1: sin eventos del pre-examen en el calendario */, icon: '🧭', moduleId: m.id, title: 'Abre pre-examen · ' + m.name, sub: (p.from ? fmtHora(p.from) : '') });
+        if (false) out.push({ kind: 'preexam', icon: '🧭', moduleId: m.id, title: 'Cierra pre-examen · ' + m.name, sub: (p.to ? fmtHora(p.to) : '') });
       }
       const rt = getRet(groupId, m.id);
       if (rt && rt.from === dstr) out.push({ kind: 'exam', icon: '🔁', moduleId: m.id, title: 'Abre recuperación · ' + m.name, sub: 'hasta el ' + fmtFecha(rt.to) });

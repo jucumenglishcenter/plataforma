@@ -60,6 +60,32 @@
     }
     return out;
   }
+  /* 🧹 TAREA-TEXTO-ORDEN-V1 (28-nov-2026): texto de una TAREA desde PDF. Respeta 2 columnas (primero la izquierda, luego la derecha)
+   * y marca con '' el espacio entre párrafos. Solo lo usa «📄 Subir tarea desde un documento» (planes y sets siguen con pdfLines). */
+  async function pdfTaskLines(buf) {
+    const L = await loadPdf(); const doc = await L.getDocument({ data: buf }).promise; const out = [];
+    const joinIt = its => { let t = '', end = null; its.forEach(i => { if (end != null && i.x - end > 1.5 && !/\s$/.test(t) && !/^\s/.test(i.s)) t += ' '; t += i.s; end = i.x + i.w; }); return t.replace(/\s+/g, ' ').trim(); };
+    const pushStream = arr => { let py = null, ph = 10; arr.forEach(r => { if (py != null && py - r.y > Math.max(r.h, ph) * 1.75) out.push(''); out.push(r.t); py = r.y; ph = r.h; }); if (arr.length) out.push(''); };
+    for (let p = 1; p <= doc.numPages; p++) {
+      const pg = await doc.getPage(p); const W = pg.getViewport({ scale: 1 }).width || 600; const mid = W / 2;
+      const tc = await pg.getTextContent(); const rows = [];
+      tc.items.forEach(it => { if (!it.str || !it.str.trim()) return; const y = it.transform[5], x = it.transform[4], h = Math.abs(it.transform[3]) || it.height || 10; let r = rows.find(q => Math.abs(q.y - y) < 3); if (!r) { r = { y, h, items: [] }; rows.push(r); } r.h = Math.max(r.h, h); r.items.push({ x, s: it.str, w: it.width || 0 }); });
+      rows.sort((a, b) => b.y - a.y);
+      rows.forEach(r => { r.items.sort((a, b) => a.x - b.x); const segs = []; let cur = null;
+        r.items.forEach(i => { if (cur && i.x - cur.x1 > Math.max(14, r.h * 1.6)) cur = null; if (!cur) { cur = { x0: i.x, x1: i.x, its: [] }; segs.push(cur); } cur.its.push(i); cur.x1 = Math.max(cur.x1, i.x + i.w); });
+        r.segs = segs.map(s => ({ x0: s.x0, x1: s.x1, t: joinIt(s.its) })).filter(s => s.t); });
+      const two = rows.filter(r => r.segs.some(s => s.x1 < mid + 10) && r.segs.some(s => s.x0 > mid - 10)).length >= 3;
+      if (!two) { pushStream(rows.filter(r => r.segs.length).map(r => ({ y: r.y, h: r.h, t: r.segs.map(s => s.t).join(' ') }))); continue; }
+      let bl = [], br = [];
+      const flush = () => { pushStream(bl); pushStream(br); bl = []; br = []; };
+      rows.forEach(r => { if (!r.segs.length) return;
+        if (r.segs.length === 1 && r.segs[0].x0 < mid - 20 && r.segs[0].x1 > mid + 20) { flush(); pushStream([{ y: r.y, h: r.h, t: r.segs[0].t }]); return; }
+        const lt = r.segs.filter(s => s.x0 < mid - 10).map(s => s.t).join(' '), rt = r.segs.filter(s => s.x0 >= mid - 10).map(s => s.t).join(' ');
+        if (lt) bl.push({ y: r.y, h: r.h, t: lt }); if (rt) br.push({ y: r.y, h: r.h, t: rt }); });
+      flush();
+    }
+    return out;
+  }
   function blocksFromXml(xml) {
     const doc = new DOMParser().parseFromString(xml, 'application/xml');
     const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -77,8 +103,9 @@
     }
     return out;
   }
-  async function readFile(file) {
+  async function readFile(file, opts) {
     const name = file.name || 'documento';
+    if (/\.pdf$/i.test(name) && opts && opts.task) { const lines = await pdfLines(await file.arrayBuffer()); if (!lines.length) throw new Error('“' + name + '” no trae texto (¿es una foto escaneada?).'); let tlines = null; try { tlines = await pdfTaskLines(await file.arrayBuffer()); } catch (e) {} return { name, lines, tlines, blocks: lines.map(t => ({ t: 'p', text: t })) }; }   // TAREA-TEXTO-ORDEN-V1
     if (/\.pdf$/i.test(name)) { const lines = await pdfLines(await file.arrayBuffer()); if (!lines.length) throw new Error('“' + name + '” no trae texto (¿es una foto escaneada?).'); return { name, lines, blocks: lines.map(t => ({ t: 'p', text: t })) }; }
     if (/\.docx$/i.test(name)) {
       const JSZip = await loadZip();
@@ -424,6 +451,30 @@
   /* ════════ 4b · Formato de la plataforma (PDF “Plan de clase” / “Práctica de la semana”) ════════ */
   const jClean = s => String(s || '').replace(/[\u3400-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
   const jLines = f => (f.lines || plain(f.blocks).split('\n')).map(jClean).filter(l => l && !/^-- \d+ of \d+ --$/.test(l));
+  /* 🧹 TAREA-TEXTO-ORDEN-V1: párrafos limpios para las indicaciones de una tarea. Une los renglones que el PDF cortó (también palabras
+   * partidas con guion), quita números de página y renglones de solo rayas ____, y acorta las rayas largas. Nunca une un renglón que
+   * empieza con número, viñeta, letra a) o etiqueta («Entrega:», «Part 2:»…), ni después de uno que termina en «:». */
+  const T_ITEM = /^(?:\d{1,2}[.)]|[a-hA-H][.)]|[-•·*▪●○◦➤►✓✔☐□■–—])\s+/;
+  const T_LABEL = /^(?:entrega|fecha|plazo|instrucciones|indicaciones|nota|objetivo|materiales?|tarea|homework|assignment|task|due|deadline|parte|part|paso|step|ejercicio|exercise|actividad|activity|writing|reading|listening|speaking|vocabulario|vocabulary|grammar|gram[aá]tica)\b[^.]{0,60}:/i;
+  const tNew = s => T_ITEM.test(s) || T_LABEL.test(s) || /^\p{Extended_Pictographic}/u.test(s);
+  const tPage = s => /^(?:p[aá]g(?:ina|\.)?|page)?\s*\d{1,3}(?:\s*(?:of|de|\/)\s*\d{1,3})?$/i.test(s) || /^-- \d+ of \d+ --$/.test(s);
+  function tJoin(src, wrap) {
+    const lens = src.filter(Boolean).map(s => s.length).sort((a, b) => a - b); const full = lens.length ? lens[Math.floor(0.85 * (lens.length - 1))] : 60;
+    const out = []; let gap = true, lastLen = 0, lastRaw = '';
+    src.forEach(raw => {
+      if (!raw) { gap = true; return; }
+      let s = jClean(raw); if (!s || tPage(s)) return;
+      if (/^[\s_.\-–—·…]*$/.test(s)) { gap = true; return; }
+      s = s.replace(/_{3,}/g, '______').replace(/\.{6,}/g, '______');
+      const prev = out.length ? out[out.length - 1] : null;
+      const join = wrap && prev && !gap && !tNew(s) && !/:$/.test(lastRaw) && (lastLen >= 0.7 * full || /^[a-záéíóúüñ,;(]/.test(s));
+      if (join) out[out.length - 1] = /[a-záéíóúüñ]-$/i.test(prev) && /^[a-záéíóúüñ]/.test(s) ? prev.slice(0, -1) + s : prev + ' ' + s; else out.push(s);
+      gap = false; lastLen = s.length; lastRaw = s;
+    });
+    return out;
+  }
+  const taskText = f => (f && f.tlines) ? tJoin(f.tlines, true) : tJoin(jLines(f), false);
+  const tidyText = txt => tJoin(String(txt || '').split('\n').map(l => l.trim()), true).join('\n');
   const jOpen = s => !/[.!?)]$/.test(s);
   /* DETECCION-V2 (09-oct): el PDF puede traer “Plan de clase – …”, “PLAN DE CLASE: …”, el título partido en dos
    * líneas o la hora / minutos / título en renglones separados. Antes caía al lector viejo y salía sin bloques. */
@@ -828,5 +879,5 @@
   /* 🔒 SOLO-TEACHER-V1 (02-nov-2026): los planes importados (1.3 MB) son solo del teacher → el celular de un
    * ALUMNO ya no los baja ni los sube. Teacher/admin/dev o sin sesión: como siempre. */
   setTimeout(() => { let u = null; try { u = JSON.parse(localStorage.getItem('jucum_user') || 'null'); } catch (e) {} if (!(u && u.role === 'student')) cloudLoad(); }, 2500);
-  window.JUCUM_PLANIMPORT = { version: 'PLAN-IMPORT-V2', jLines, nextClassAfter, matchJ, jRange, daysBetween, effective, groupMeta, sessionFor, guideJ, jKind, readFile, blocksFromText, build, create, save, get, list, remove, addVersion, publish, verifyCloud, effective, distribute, gapsLeft, lastClass, marksFor, report, fmtDay, peruToday, cloudLoad };
+  window.JUCUM_PLANIMPORT = { version: 'PLAN-IMPORT-V2', jLines, taskText, tidyText, nextClassAfter, matchJ, jRange, daysBetween, effective, groupMeta, sessionFor, guideJ, jKind, readFile, blocksFromText, build, create, save, get, list, remove, addVersion, publish, verifyCloud, effective, distribute, gapsLeft, lastClass, marksFor, report, fmtDay, peruToday, cloudLoad };
 })();

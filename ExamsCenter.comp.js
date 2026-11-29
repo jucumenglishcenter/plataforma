@@ -309,7 +309,7 @@ function EcProgramar({ group, it, est, members, onChange, goStep }) {
   const nConserva = members.filter(s => yaMap[s.id] && !sel.includes(s.id) && A.canEnter(s)).length;
   const graders = (ann && ann.graders) || [];
   const toggleGrader = (name) => { const set = new Set(graders); if (set.has(name)) set.delete(name); else set.add(name); F.setAnn(group.id, mid, { graders: Array.from(set), examId: exam.id }); onChange(); };
-  const pre = (it.mod.activities || []).find(a => F.isPreexamActivity && F.isPreexamActivity(a));
+  const pre = null; /* SIN-PREEXAMEN-V1: el pre-examen ya no existe */
   const hoy = F.pDay();
   const diaAviso = date ? ecAddDays(date, -2) : hoy;
   const varios = dias === 'n' && !noDate;

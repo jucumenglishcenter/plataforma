@@ -13,8 +13,8 @@ function StudentProfile({ user, onBack }) {
 
   const progress = getStudentProgress(student.id);
   const mods = MODULE_CATALOG[student.level] || [];
-  const totalActs = mods.reduce((s,m) => s + m.activities.length, 0);
-  const doneActs = mods.reduce((s,m) => s + m.activities.filter(a => progress.completed[`${m.id}:${a.id}`]).length, 0);
+  const totalActs = mods.reduce((s,m) => s + modCountActs(m, progress.completed).length, 0); /* PREEXAMEN-NO-CUENTA-V1 */
+  const doneActs = mods.reduce((s,m) => s + modCountActs(m, progress.completed).filter(a => progress.completed[`${m.id}:${a.id}`]).length, 0);
 
   return (
     <main>

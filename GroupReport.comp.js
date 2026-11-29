@@ -8,7 +8,7 @@ function GroupReport({ groupId, onBack }) {
   const level = LEVELS[group.level];
   const members = STUDENTS.filter(s => s.group === groupId).sort((a,b) => getStudentMastery(b).pct - getStudentMastery(a).pct);
   const mods = MODULE_CATALOG[group.level] || [];
-  const totalActs = mods.reduce((s,m) => s + m.activities.length, 0);
+  /* PREEXAMEN-NO-CUENTA-V1: el pre-examen sin hacer no cuenta (total por alumno) */
   const groupAvg = members.length ? Math.round(members.reduce((s,x)=>s+getStudentMastery(x).pct,0)/members.length) : 0;
   const today = new Date().toLocaleDateString('es-PE', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
   const thr = passThreshold(group.level, group.id);
@@ -62,7 +62,8 @@ function GroupReport({ groupId, onBack }) {
         <tbody>
           {members.map((s, i) => {
             const prog = getStudentProgress(s.id);
-            const done = mods.reduce((acc,m) => acc + m.activities.filter(a => entryPassed(prog.completed[`${m.id}:${a.id}`], s.level, s.group)).length, 0);
+            const totalActs = mods.reduce((t,m) => t + modCountActs(m, prog.completed).length, 0);
+            const done = mods.reduce((acc,m) => acc + modCountActs(m, prog.completed).filter(a => entryPassed(prog.completed[`${m.id}:${a.id}`], s.level, s.group)).length, 0);
             const pct = totalActs ? Math.round((done/totalActs)*100) : 0;
             const mastery = getStudentMastery(s).pct;
             const flag = getFarmingFlag(s);

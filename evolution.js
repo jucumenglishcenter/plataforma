@@ -122,7 +122,7 @@
     if (dated.length) out.push({ date: dated[0], icon:'🚀', title:'Tu primer paso', body:'Completaste tu primera actividad. ¡Así empieza todo!' });
     // módulos completados
     mods.forEach(m => {
-      const acts = m.activities||[];
+      const acts = window.modCountActs ? window.modCountActs(m, completed) : (m.activities||[]); /* PREEXAMEN-NO-CUENTA-V1 */
       if (acts.length && acts.every(a => completed[`${m.id}:${a.id}`])) {
         const last = acts.map(a=>new Date(completed[`${m.id}:${a.id}`].date)).sort((a,b)=>b-a)[0];
         out.push({ date:last, icon:'📦', title:`Módulo completado: ${m.name}`, body:'Cubriste todas las actividades de este módulo.' });

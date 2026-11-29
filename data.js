@@ -74,7 +74,7 @@ function isEligibleForExam(student) {
   if (mods.length === 0) return false;
   const progress = getStudentProgress(student.id);
   return mods.every(m =>
-    m.activities.every(a => entryPassed(progress.completed[`${m.id}:${a.id}`], student.level, student.group))
+    modCountActs(m, progress.completed).every(a => entryPassed(progress.completed[`${m.id}:${a.id}`], student.level, student.group)) /* PREEXAMEN-NO-CUENTA-V1 */
   );
 }
 
@@ -843,6 +843,14 @@ function levelOfModule(moduleId) {
 /* ¿Esta actividad cuenta como APROBADA (= completada)?
  * - Sin nota (participación: story/quizlet) → siempre cuenta como hecha.
  * - Con nota → solo si llega al umbral del nivel. Se juzga en cada lectura. */
+/* PREEXAMEN-NO-CUENTA-V1 (29-nov-2026): el 🧭 pre-examen no es nota → solo cuenta para el avance del módulo si el alumno YA lo hizo (caso Emir: 20/21 sin nada que hacer) */
+function modCountActs(mod, completed) {
+  const acts = (mod && mod.activities) || [];
+  const FX = window.JUCUM_EXAMFLOW;
+  if (!FX || !FX.isPreexamActivity) return acts;
+  return acts.filter(a => !FX.isPreexamActivity(a)); /* SIN-PREEXAMEN-V1: fuera siempre, aunque ya lo haya hecho */
+}
+window.modCountActs = modCountActs;
 function entryPassed(entry, level, groupId) {
   if (!entry) return false;
   const pct = scorePct(entry.score);
@@ -2307,7 +2315,7 @@ function getModuleRoute(student) {
   const info = outline.map((o, i) => {
     const m = mods.find(mm => mm.name === o.name);
     if (m) {
-      const acts = m.activities || [];
+      const acts = modCountActs(m, prog.completed); /* PREEXAMEN-NO-CUENTA-V1 */
       const doneCount = acts.filter(a => { const e = prog.completed[`${m.id}:${a.id}`]; return e && (entryPassed(e, student.level, student.group) || isLowStakesType(a.type)); }).length;
       const allDone = acts.length > 0 && doneCount === acts.length;
       return { mod: m, idx: i, doneCount, total: acts.length, allDone, active: activeIds.includes(m.id), hasReview: reviewMods.has(m.id), placeholder: false };
@@ -2551,8 +2559,7 @@ function getActivityLock(student, mod, a, progress) {
   const FX = window.JUCUM_EXAMFLOW;
   const vis = (mod.activities || []).filter(x => {
     if (!FX || !FX.isPreexamActivity || !FX.isPreexamActivity(x)) return true;
-    if (comp[`${mod.id}:${x.id}`]) return true;
-    try { return FX.preexamVisibleFor(student, mod); } catch (e) { return false; }
+    return false; /* SIN-PREEXAMEN-V1 */
   });
   const i = vis.findIndex(x => x.id === a.id);
   if (i <= 0) return { ...open, sum: sumQ };

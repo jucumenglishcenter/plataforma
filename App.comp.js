@@ -134,7 +134,7 @@ function App() {
               const seenMod = {};   // `${level}::${nombre}` -> módulo conservado
               const dupRemap = {};  // idDescartado -> idConservado
               rows.forEach(r => {
-                const mod = { id:r.id, name:r.name, emoji:r.emoji, topics:r.topics||[], activities:r.activities||[] };
+                const mod = { id:r.id, name:r.name, emoji:r.emoji, topics:r.topics||[], activities:(r.activities||[]).filter(a => !(a && /pre-?examen/i.test(String(a.id || '') + ' ' + String(a.name || '')))) /* SIN-PREEXAMEN-V1 (29-nov-2026): el 🧭 pre-examen ya no existe en la plataforma */ };
                 const key = r.level + '::' + String(r.name || '').trim().toLowerCase();
                 const prev = seenMod[key];
                 if (!prev) {
