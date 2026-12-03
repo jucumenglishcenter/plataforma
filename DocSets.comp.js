@@ -258,7 +258,7 @@ function DocSetStudentView({ a, ds, rows, who, order, onClose, onChanged }) {
                   : <button className="att-btn" disabled={busy} style={{ borderColor: '#81C784', color: '#2E7D32' }} onClick={() => decide(i, true)}>✔ Está bien</button>}
                 {v === 'rev' && <button className="att-btn" disabled={busy} style={{ borderColor: '#EF9A9A', color: '#C62828' }} onClick={() => decide(i, false)}>✘ Corregir</button>}
               </div>}
-              {row.status !== 'draft' && (() => { const k = s.id + ':' + i, sv = cmSv[k] != null ? cmSv[k] : String((an.cm || [])[i] || ''), val = cmEd[k] != null ? cmEd[k] : sv, dirty = val.trim() !== sv; return (
+              {/* DOCSETS-COMENTARIO-BORRADOR-V1: también en borradores */ (() => { const k = s.id + ':' + i, sv = cmSv[k] != null ? cmSv[k] : String((an.cm || [])[i] || ''), val = cmEd[k] != null ? cmEd[k] : sv, dirty = val.trim() !== sv; return (
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 8 }}>
                   <span style={{ fontSize: 14 }}>💬</span>
                   <input className="input-text" style={{ flex: 1, minWidth: 0, padding: '6px 9px', fontSize: 13 }} value={val} placeholder={'Comentario sobre esta respuesta (lo ve ' + dsFirst(s) + ')…'} onChange={e => { const v2 = e.target.value; setCmEd(o => ({ ...o, [k]: v2 })); }} onKeyDown={e => { if (e.key === 'Enter' && dirty && cmBusy !== k) saveCm(i, val); }} />

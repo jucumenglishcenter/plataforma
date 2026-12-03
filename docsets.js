@@ -479,14 +479,21 @@
     }
     return Object.assign({}, row, patchRow);
   }
+  /* 💬 DOCSETS-COMENTARIO-BORRADOR-V1 (30-nov · pedido de la usuaria): el teacher puede comentar cada ejercicio aunque el alumno aún no entregue. El guardado del alumno (borrador y entrega) conserva los comentarios que ya están en su borrador de la nube. */
+  async function keepCm(aid, sid, ans) {
+    try { const fr = await fetchMine(aid, sid), z = fr && fr.status === 'draft' && unpack(fr.text); if (z && Array.isArray(z.cm) && z.cm.some(Boolean)) return Object.assign({}, ans, { cm: z.cm }); } catch (e) {}
+    return ans;
+  }
   async function saveDraft(aid, sid, ans) {
     const S = window.JUCUM_SYNC; if (!S || !S.pushSubmission) return false;
+    ans = await keepCm(aid, sid, ans); /* DOCSETS-COMENTARIO-BORRADOR-V1 */
     try { const r = await S.pushSubmission(aid, sid, { id: 'sub-ds-' + aid.slice(-8) + '-' + String(sid).slice(0, 8), submittedAt: new Date().toISOString(), text: packAns(ans), attachments: [], status: 'draft' }); return !r || r.ok !== false; } catch (e) { return false; }
   }
   /* Entrega final con nota automática (pasa por JUCUM_TASKS: caché local + nube + XP) */
   async function finalize(a, set, sid, ans) {
     const T = window.JUCUM_TASKS; const g = score(set, ans.res || []); const rv = nRev(ans.res);
     ans.done = true; ans.grade = g; ans.at = new Date().toISOString();
+    { const k2 = await keepCm(a.id, sid, ans); if (k2.cm) ans.cm = k2.cm; } /* DOCSETS-COMENTARIO-BORRADOR-V1 */
     await T.submitAssignment(a.id, sid, { text: packAns(ans), attachments: [] });
     T.gradeSubmission(a.id, sid, g, rv ? 'Nota provisional: ' + rv + ' respuesta(s) las revisa tu profe a mano.' : 'Nota registrada al instante.');
     return g;
