@@ -3,8 +3,8 @@
  *
  * Reglas aprobadas (no cambiar sin pedido de la usuaria):
  *  - Solo Pre-A1 por ahora (NIVELES). A1/A2 se agregan después en NIVELES, sin tocar nada más.
- *  - Lo recibe quien egresa APROBADO (🎓 Aprobó al finalizar el grupo) Y tiene nota del examen final ≥ nota mínima
- *    del grupo (75 en Pre-A1). Quien reprobó NO recibe diploma: ve la tarjeta «Tu diploma te espera».
+ *  - EL EXAMEN FINAL DECIDE (DIPLOMA-DECIDE-EL-FINAL-V1): promedio del final ≥ nota mínima del grupo (75 en Pre-A1) =
+ *    aprobó y recibe diploma; menos = no aprobó, ve «Tu diploma te espera». Lo marcado al cerrar el grupo no cuenta.
  *  - Muestra la nota final. Si aprobó en la recuperación: nota y fecha de la recuperación.
  *  - Firmas escaneadas + nombre de Adelaida Pacheco y Joseph Miller (app_settings 'diploma_firmas', script 41:
  *    las imágenes NO van en el repo público). Sin esa fila, salen los nombres sin firma.
@@ -12,7 +12,8 @@
  *
  * Independiente de la reorganización de temas: NO usa el catálogo de módulos, ni posiciones, ni números de módulo.
  * El examen final se busca por NIVEL (examen suelto del nivel o con «final» en su nombre/enlace) y la nota se calcula
- * con las mismas funciones oficiales de exam-flow.js (notaOficialPartes / notaExamen, igual que «Mis planetas»).
+ * con las funciones oficiales de exam-flow.js (notaOficialPartes / notaExamen) y la regla de 🎓 Exámenes → Resultados
+ * (la nota a mano del teacher manda siempre) · DIPLOMA-NOTA-RESULTADOS-V1.
  * DIPLOMA-CONGELADO-V1: al emitirse, el diploma se guarda en la tabla `diplomas` (script 41: solo leer e insertar,
  * nunca editar ni borrar). Desde ahí su nota, fecha y código ya no cambian, aunque cambien exámenes, módulos o temas.
  */
@@ -59,15 +60,13 @@
     return cand[0];
   }
 
-  /* ── Nota oficial del final (mismo cálculo que «Mis planetas»: publicada > automática > a mano) ── */
+  /* ── Nota oficial del final = la de 🎓 Exámenes → Resultados (a mano > automática) ── */
   function notaFinal(student, groupId, rows) {
     var f = F(), x = X(), d = D();
     var exam = examenFinal(student.level);
     var min = f.minGradeFor ? f.minGradeFor(groupId) : 75;
     if (!exam) return { min: min, sinExamen: true };
-    var st = Object.assign({}, student, { group: groupId });
     var mod = { id: 'exam:' + exam.id, name: exam.title, emoji: '🎓', activities: [] };
-    var info = {}; try { info = f.infoForModule ? f.infoForModule(st, mod) : {}; } catch (e) { info = {}; }
     var ret = null; try { ret = f.getRet ? (f.getRet(groupId, mod.id) || (exam.moduleIds || []).map(function (m) { return f.getRet(groupId, m); }).filter(Boolean)[0] || null) : null; } catch (e) { ret = null; }
     var desde = null; try { desde = f.desdePara ? f.desdePara(exam, groupId, student.id) : (f.examDesde ? f.examDesde(exam) : null); } catch (e) { desde = null; }
     var slugs = (exam.parts || []).map(function (p) { return ((String((p && p.url) || '').match(/\/(m\d+)\/examen/) || [])[1]); }).filter(Boolean);
@@ -94,15 +93,12 @@
       var fr = f.freshFor ? f.freshFor(exam, groupId, student.id) : null;
       if (man && fr && f.despuesDe && !f.despuesDe(r0.gradedAt, fr)) man = null;
     } catch (e) { man = null; }
+    /* DIPLOMA-NOTA-RESULTADOS-V1 (03-dic, pedido de la usuaria): la MISMA nota que 🎓 Exámenes → Resultados:
+     * si el teacher puso nota a mano, esa manda SIEMPRE; si no, la del examen automático. */
     var out = { min: min, examId: exam.id, examTitle: exam.title };
-    if (info && info.phase === 'done' && info.result) {
-      var r = info.result; out.nota = typeof r.grade === 'number' ? r.grade : (att ? att.score : null);
-      out.fecha = dia(r.gradedAt) || (att && att.date) || ''; out.recu = !!(att && att.recu); out.porTeacher = true;
-    } else if (att && !(man && !att.parcial && man.grade != null && man.grade > att.score)) {
-      out.nota = att.score; out.fecha = att.date; out.recu = att.recu; out.parcial = att.parcial; out.falta = att.falta;
-    } else if (man && man.grade != null) {
-      out.nota = man.grade; out.fecha = man.date; out.recu = false; out.porTeacher = true;
-    }
+    if (man && man.grade != null) { out.nota = man.grade; out.fecha = man.date || (att && att.date) || ''; out.recu = false; out.porTeacher = true; }
+    else if (att) { out.nota = att.score; out.fecha = att.date; out.recu = att.recu; out.parcial = att.parcial; out.falta = att.falta; }
+    else if (man && man.passed === false) { out.reproboAMano = true; }
     return out;
   }
 
@@ -163,22 +159,19 @@
     var hecho = await leer(student.id, level);
     var row = hecho.row;
     if (!nivelOn(level) && !row) return { kind: 'nivel' };
-    var aprobado = !!opts.aprobado, reprobo = false;
-    if (!aprobado) {
+    /* DIPLOMA-DECIDE-EL-FINAL-V1 (03-dic, pedido de la usuaria): el PROMEDIO DEL EXAMEN FINAL decide quién aprobó y
+     * quién no. Lo que se marcó al finalizar el grupo («Aprobó»/«Reprobó») ya no cuenta para esto; solo «Sigue activo»
+     * (recuperación pendiente) deja el diploma en espera hasta que egrese. */
+    if (!opts.aprobado) {
       if (!group || !(G().isFinished && G().isFinished(group))) return { kind: row ? 'ok' : 'activo', dip: row ? armar(row, student) : null };
-      if ((G().failedList ? G().failedList(group) : []).indexOf(student.id) >= 0) reprobo = true;
-      else if ((G().keepList ? G().keepList(group) : []).indexOf(student.id) >= 0) return { kind: 'activo' };
-      else aprobado = true;
-    }
-    if (reprobo) {
-      var n0 = null; try { await ventanas(groupId); n0 = notaFinal(Object.assign({}, student, { level: level }), groupId, await intentos(student.id)); } catch (e) {}
-      return { kind: 'reprobo', nota: n0 };
+      if ((G().keepList ? G().keepList(group) : []).indexOf(student.id) >= 0) return { kind: 'activo' };
     }
     if (row) return { kind: 'ok', dip: armar(row, student) };
     await ventanas(groupId);
     var n = notaFinal(Object.assign({}, student, { level: level }), groupId, await intentos(student.id));
+    if (n.reproboAMano) return { kind: 'reprobo', nota: n };
     if (n.nota == null || n.parcial) return { kind: 'pendiente', nota: n };
-    if (n.nota < n.min) return { kind: 'bajo', nota: n };
+    if (n.nota < n.min) return { kind: 'reprobo', nota: n };
     var nuevo = {
       id: idDe(student.id, level), student_id: student.id, student_name: student.fullName || '', level: level,
       group_id: groupId || null, group_name: group ? group.name : '', exam_id: n.examId || null,
@@ -318,9 +311,10 @@
   /* 🎓 Mi etapa (alumno egresado) · DIPLOMA-V1 */
   function DiplomaEtapaCard(props) {
     var student = props.student, group = props.group;
-    var s = React.useState(null); var st = s[0], setSt = s[1];
+    var s = React.useState(null); var st0 = s[0], setSt = s[1];
+    var st = props.estado !== undefined ? props.estado : st0;   /* lo calcula StudentGraduated (useResultadoFinal) */
     var v = React.useState(false); var ver = v[0], setVer = v[1];
-    React.useEffect(function () { var vivo = true; if (!student || !nivelOn(student.level)) return; estado(student, { groupId: group && group.id }).then(function (r) { if (vivo) setSt(r); }, function () { if (vivo) setSt({ kind: 'error' }); }); return function () { vivo = false; }; }, [student && student.id, group && group.id]);
+    React.useEffect(function () { var vivo = true; if (props.estado !== undefined || !student || !nivelOn(student.level)) return; estado(student, { groupId: group && group.id }).then(function (r) { if (vivo) setSt(r); }, function () { if (vivo) setSt({ kind: 'error' }); }); return function () { vivo = false; }; }, [student && student.id, group && group.id]);
     if (!student || !nivelOn(student.level)) return null;
     var N = NIVELES[student.level];
     if (!st) return h('div', { style: Object.assign({}, card, { fontSize: 13.5, color: '#5A6B86', fontWeight: 700 }) }, '🎓 Revisando tu diploma…');
@@ -338,7 +332,7 @@
           h('button', { type: 'button', style: btn(false), onClick: function () { imprimir([dip]); } }, '⬇️ Descargar en PDF')),
         ver && h(Visor, { dips: [dip], title: 'Tu diploma · ' + N.corto, onClose: function () { setVer(false); } }));
     }
-    if (st.kind === 'reprobo') {   /* Propuesta para quien no aprobó: el diploma lo espera, sin mostrar uno «falso» */
+    if (st.kind === 'reprobo' || st.kind === 'bajo') {   /* Propuesta para quien no aprobó: el diploma lo espera, sin mostrar uno «falso» */
       var nf = st.nota || {};
       return h('div', { style: Object.assign({}, card, { display: 'flex', flexDirection: 'column', gap: 10, border: '1.5px dashed #B9C6DA' }) },
         h('div', { style: { position: 'relative', borderRadius: 10, background: 'repeating-linear-gradient(135deg,#F4F6FA 0 10px,#EEF1F6 10px 20px)', border: '1px solid #E1E7F0', height: 120, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 4 } },
@@ -357,7 +351,7 @@
           h('li', null, 'Inscríbete y vuelve a llevar el nivel.'),
           h('li', null, 'Al aprobarlo, tu diploma sale solo.')));
     }
-    if (st.kind === 'pendiente' || st.kind === 'bajo') {
+    if (st.kind === 'pendiente') {
       return h('div', { style: Object.assign({}, card, { display: 'flex', gap: 10, alignItems: 'center', background: '#F4F7FB', boxShadow: 'none' }) },
         h('span', { style: { fontSize: 24 } }, '🎓'),
         h('div', { style: { fontSize: 13.5, color: '#33415C', lineHeight: 1.45 } }, h('b', { style: { display: 'block', color: '#0D1B5A' } }, 'Tu diploma se está preparando'), 'Tu teacher está revisando la nota de tu examen final. Cuando esté lista, tu diploma aparecerá aquí.'));
@@ -365,12 +359,22 @@
     return null;
   }
 
+  /* DIPLOMA-DECIDE-EL-FINAL-V1: StudentGraduated usa esto para mostrar «¡Lo lograste!» o «¡no te rindas!» según el
+   * promedio del examen final (no según lo marcado al cerrar el grupo). Devuelve undefined en niveles sin diploma
+   * (ahí manda lo de siempre), null mientras calcula, o el estado. */
+  function useResultadoFinal(student, group) {
+    var on = !!(student && nivelOn(student.level));
+    var s = React.useState(null); var st = s[0], set = s[1];
+    React.useEffect(function () { var vivo = true; if (!on) return; estado(student, { groupId: group && group.id }).then(function (r) { if (vivo) set(r); }, function () { if (vivo) set({ kind: 'error' }); }); return function () { vivo = false; }; }, [student && student.id, group && group.id]);
+    return on ? st : undefined;
+  }
+
   /* 🎓 Diplomas del grupo finalizado (teacher) · DIPLOMA-GRUPO-V1 */
   function DiplomaGroupPanel(props) {
     var group = props.group;
     var s = React.useState(null); var list = s[0], setList = s[1];
     var v = React.useState(null); var ver = v[0], setVer = v[1];
-    React.useEffect(function () {
+        React.useEffect(function () {
       var vivo = true;
       cacheRows = {}; ventanasOk = {};   /* cada vez que se abre: notas al día */
       (async function () {
@@ -389,10 +393,10 @@
     var fila = function (o) {
       var e = o.e, n = e.nota || {}, extra = null, der = null;
       if (e.kind === 'ok') { extra = chip(e.dip.recu ? '🎓 Diploma · recuperación' : '🎓 Diploma', '#FFF1C9', GOLD.ink); der = h('button', { type: 'button', style: btnS, onClick: function () { setVer([e.dip]); } }, '👁 Ver'); }
-      else if (e.kind === 'reprobo') extra = chip('❌ Reprobó · sin diploma', '#FFEBEE', '#8E1B1B');
+      else if (e.kind === 'reprobo') extra = chip('❌ No aprobó el final · sin diploma', '#FFEBEE', '#8E1B1B');
       else if (e.kind === 'activo') extra = chip('⏳ Sigue activo · sale cuando egrese', '#FFF3E0', '#8A4B00');
-      else if (e.kind === 'pendiente') extra = chip('⚠ Aprobó, pero falta su nota del final', '#FFF3E0', '#8A4B00');
-      else if (e.kind === 'bajo') extra = chip('⚠ Marcado aprobado · nota ' + n.nota + ' (mínimo ' + n.min + ')', '#FFF3E0', '#8A4B00');
+      else if (e.kind === 'pendiente') extra = chip('⚠ Falta su nota del final', '#FFF3E0', '#8A4B00');
+      else if (e.kind === 'bajo') extra = chip('No llegó a ' + n.min + ' en el final · sin diploma', '#FFEBEE', '#8E1B1B');
       else if (e.kind === 'nivel') extra = chip('Sin diploma en este nivel', '#F4F7FB', '#5A6B86');
       else extra = chip('No se pudo revisar', '#F4F7FB', '#5A6B86');
       var nota = e.kind === 'ok' ? e.dip.nota : (n.nota != null && !n.parcial ? n.nota : '—');
@@ -404,11 +408,11 @@
     return h('div', { onClick: props.onClose, style: { position: 'fixed', inset: 0, background: 'rgba(13,27,90,.42)', zIndex: 1000, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '32px 14px', overflow: 'auto' } },
       h('div', { onClick: function (e) { e.stopPropagation(); }, style: { background: '#fff', borderRadius: 18, width: '100%', maxWidth: 680, padding: 20, display: 'flex', flexDirection: 'column', gap: 12 } },
         h('h3', { style: { fontFamily: FT, fontWeight: 600, fontSize: 19, color: '#0D1B5A', margin: 0 } }, '🎓 Diplomas · ' + group.name),
-        h('p', { style: { fontSize: 13, color: '#5A6B86', fontWeight: 700, lineHeight: 1.45, margin: 0 } }, 'Reciben diploma los que egresaron como aprobados y tienen nota del examen final de ' + ((F().minGradeFor ? F().minGradeFor(group.id) : 75)) + ' o más. Una vez emitido, su nota y fecha quedan guardadas.'),
+        h('p', { style: { fontSize: 13, color: '#5A6B86', fontWeight: 700, lineHeight: 1.45, margin: 0 } }, 'El examen final decide: con un promedio de ' + ((F().minGradeFor ? F().minGradeFor(group.id) : 75)) + ' o más el alumno aprobó y recibe su diploma; con menos, no aprobó. La nota es la de 🎓 Exámenes → Resultados. Una vez emitido, el diploma guarda su nota y su fecha.'),
         list == null ? h('div', { style: { fontSize: 13.5, color: '#5A6B86', fontWeight: 700, padding: 10 } }, 'Revisando notas del examen final…')
           : list.length ? h('div', { style: { border: '1px solid #E8E5DC', borderRadius: 12, padding: '4px 10px' } }, list.map(fila))
           : h('div', { style: { fontSize: 13.5, color: '#888', padding: 10 } }, 'Este grupo no tiene alumnos.'),
-        list && list.some(function (o) { return o.e.kind === 'pendiente' || o.e.kind === 'bajo'; }) ? h('div', { style: { fontSize: 12.5, background: '#FFF8E1', border: '1px solid #FFE08A', borderRadius: 10, padding: '8px 10px', color: '#6B4A00', lineHeight: 1.45, fontWeight: 700 } }, '⚠ Revisa su nota en 🎓 Exámenes → Resultados (examen final). El diploma sale solo cuando la nota llega al mínimo.') : null,
+        list && list.some(function (o) { return o.e.kind === 'pendiente'; }) ? h('div', { style: { fontSize: 12.5, background: '#FFF8E1', border: '1px solid #FFE08A', borderRadius: 10, padding: '8px 10px', color: '#6B4A00', lineHeight: 1.45, fontWeight: 700 } }, '⚠ A quien le falta la nota del final, pónsela en 🎓 Exámenes → Resultados (examen final). Su diploma sale solo cuando la nota llega al mínimo.') : null,
         h('div', { style: { display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' } },
           h('button', { type: 'button', style: btnS, onClick: props.onClose }, 'Cerrar'),
           oks.length ? h('button', { type: 'button', onClick: function () { setVer(oks); }, style: { minHeight: 40, borderRadius: 10, border: 0, background: '#B8860B', color: '#fff', fontFamily: 'inherit', fontWeight: 800, fontSize: 13.5, padding: '0 16px', cursor: 'pointer' } }, '🖨️ Ver e imprimir todos (' + oks.length + ')') : null),
@@ -424,6 +428,7 @@
 
   window.JUCUM_DIPLOMA = { NIVELES: NIVELES, nivelOn: nivelOn, examenFinal: examenFinal, notaFinal: notaFinal, estado: estado, emitirGrupo: emitirGrupo, imprimir: imprimir, html: html, montar: montar, firmas: firmas, codigo: codigo, fechaLarga: fechaLarga };
   window.DiplomaEtapaCard = DiplomaEtapaCard;
+  window.useResultadoFinal = useResultadoFinal;
   window.DiplomaGroupButton = DiplomaGroupButton;
   window.DiplomaGroupPanel = DiplomaGroupPanel;
 })();

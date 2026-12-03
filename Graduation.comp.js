@@ -41,12 +41,14 @@ function StudentGraduated({ user, onLogout }) {
   const [qi, setQi] = React.useState(() => Math.floor(Math.random() * G.QUOTES.length));
   const [survey, setSurvey] = React.useState(() => G.myCached(user.studentId));
   const [thanks, setThanks] = React.useState(false);
+  /* 🎓 DIPLOMA-DECIDE-EL-FINAL-V1 (03-dic): en Pre-A1 el promedio del examen final decide si aprobó (diploma.js) */
+  const resFinal = window.useResultadoFinal ? window.useResultadoFinal(student, group) : undefined;
   React.useEffect(() => { document.body.setAttribute('data-level', student ? student.level : ''); G.loadMySurvey(user.studentId).then(r => { if (r) setSurvey(r); }); }, []);
   if (!student || !group) return null;
   const st = grdStudentStats(student);
   const first = student.fullName.split(' ')[0];
   const label = group.finishedLabel || ('Nivel ' + level.code);
-  const failed = G.isFailed(student.id);
+  const failed = resFinal && (resFinal.kind === 'ok' || resFinal.kind === 'reprobo') ? resFinal.kind === 'reprobo' : G.isFailed(student.id);   /* DIPLOMA-DECIDE-EL-FINAL-V1 */
   const closed = !!(G.isClosed && G.isClosed(student.id));
   const nx = G.nextLevel(student.level);
   const msg = failed
@@ -135,7 +137,7 @@ function StudentGraduated({ user, onLogout }) {
             </div>
             )}
             {/* 🎓 DIPLOMA-V1 (03-dic-2026): diploma del aprobado / «Tu diploma te espera» del que reprobó — todo en diploma.js */}
-            {window.DiplomaEtapaCard && React.createElement(window.DiplomaEtapaCard, { student, group, failed })}
+            {window.DiplomaEtapaCard && React.createElement(window.DiplomaEtapaCard, { student, group, failed, estado: resFinal })}
             <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:8}}>
               {[[st.mods.length,'módulos'],[st.acts,'actividades'],[st.time,'de práctica']].map(([b, t]) => (
                 <div key={t} style={{...card,padding:'10px 6px',textAlign:'center',boxShadow:'none'}}><b style={{display:'block',fontFamily:GRD_FONT_T,fontSize:20,color:'#0D1B5A'}}>{b}</b><span style={{fontSize:11.5,color:'#667',fontWeight:700}}>{t}</span></div>
@@ -267,8 +269,8 @@ function FinishGroupModal({ groupId, onClose, onDone }) {
     const r = await G.finishGroup(groupId, { label: finalLabel, date, msg: msg.trim(), msgFail: msgFail.trim(), keep, moves, failed });
     setBusy(false);
     if (!r.ok) { setErr(r.error || 'No se pudo guardar.'); return; }
-    /* 🎓 DIPLOMA-EMITIR-V1: congela el diploma de cada aprobado (también de los que pasan a otro grupo) */
-    try { if (window.JUCUM_DIPLOMA) window.JUCUM_DIPLOMA.emitirGrupo(groupId, Object.keys(fate).filter(sid => fate[sid] === 'grad' || String(fate[sid]).startsWith('move:'))); } catch (e) {}
+    /* 🎓 DIPLOMA-EMITIR-V1: congela el diploma de cada alumno que aprobó el final (también de los que pasan a otro grupo) */
+    try { if (window.JUCUM_DIPLOMA) window.JUCUM_DIPLOMA.emitirGrupo(groupId, Object.keys(fate).filter(sid => fate[sid] !== 'keep'))   /* el final decide quién recibe */; } catch (e) {}
     if (r.fails && r.fails.length) alert('No se pudo mover a: ' + r.fails.join(', ') + '. Muévelos desde Gestionar alumnos.');
     onDone();
   };
