@@ -1310,20 +1310,255 @@ function GradeModal({ assignment, student, sub, onClose }) {
 }
 
 /* ═══════════════════════ ALUMNO ═══════════════════════ */
+/* 📋 MIS-TAREAS-ORDEN-V1 (07-dic-2026, aprobado por la usuaria en «Propuesta · Mis tareas ordenadas (alumno)»):
+ * la lista del alumno ya no es una pila de tarjetas grandes. Orden:
+ *  1. «👉 Lo que sigue» = la RUTA activa (documento con pasos, PASOS-ORDEN-V1: orden = ds.seq / Step), con su barra de
+ *     avance, el paso que toca abierto (subpasos = Practice k of n) y los pasos siguientes en una línea. Sin rutas → la
+ *     tarea que vence primero. La ruta activa = la primera que asignó el profe y aún tiene pasos por hacer.
+ *  2. «🚨 Por vencer» = lo que vence HOY (rojo) o MAÑANA (naranja) y no es lo siguiente de la ruta.
+ *  3. «📅 Esta semana» (próximos 7 días) y «🗓️ Más adelante», en filas cortas; las rutas, en una tarjeta con su barra.
+ *  4. ✨ Extra (TAREA-EXTRA-V1: opcional, nunca «pendiente» ni «no entregada»).
+ * Pestañas: Por entregar · Entregadas · No entregadas (cerraron sin entrega). Lo entregado SALE de la vista principal.
+ * Al tocar una fila se abre la tarjeta de siempre (StudentTaskCard / DocSetTaskCard) ahí mismo; las de documento abren
+ * directo el reproductor (DocSetPlayer). TAREA-REHACER-V1: con otra oportunidad abierta, vuelve a «Por entregar». */
+const MT_DAY = () => window.JUCUM_DAY;
+function mtWhen(iso, withTime) {
+  if (!iso) return '';
+  const d = new Date(iso); if (isNaN(d)) return '';
+  const o = { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Lima' };
+  if (withTime) { o.hour = 'numeric'; o.minute = '2-digit'; }
+  try { return d.toLocaleString('es-PE', o); } catch (e) { return d.toLocaleString('es-PE'); }
+}
+function mtHour(iso) {
+  if (!iso) return '';
+  try { return new Date(iso).toLocaleTimeString('es-PE', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Lima' }); } catch (e) { return ''; }
+}
+/* 0 = vence hoy · 1 = mañana · 2 = próximos 7 días · 3 = más adelante o sin fecha */
+function mtUrg(iso) {
+  const J = MT_DAY(); if (!iso || !J) return 3;
+  const d = J.of(iso), t = J.today();
+  if (d <= t) return 0;
+  if (d === J.add(t, 1)) return 1;
+  if (d <= J.add(t, 7)) return 2;
+  return 3;
+}
+function mtDocName(ds) { return String((ds && (ds.docTitle || ds.file)) || 'Documento de tu profe').replace(/\.(pdf|docx?|txt)$/i, ''); }
+
+/* Arma todo lo que se pinta: estado de cada tarea, rutas con pasos y subpasos, secciones. */
+function mtModel(list, student, T) {
+  const X = window.JUCUM_DOCSETS, now = Date.now();
+  const dsOf = a => (X && X.isDocset(a)) ? X.meta(a) : null;
+  const items = list.map((a, i) => {
+    const ds = dsOf(a), ex = !!(X && X.isExtra && X.isExtra(a));
+    const sub = T.getSubmission(a.id, student.id);
+    let ro = null; try { ro = (ds && sub && X.redoOpen) ? X.redoOpen(ds, student.id, X.unpack(sub.text)) : null; } catch (e) { ro = null; }   // 🔁 TAREA-REHACER-V1
+    const due = (ro && ro.due) || (T.dueFor ? T.dueFor(a, student.id) : a.dueAt) || null;   // TAREA-REABRIR-V1
+    const closed = !!(due && Date.parse(due) < now);
+    const reopened = !!(T.reopenOf && T.reopenOf(a)[student.id] && !closed);
+    const state = (sub && !ro) ? 'done' : (!closed ? 'pend' : (ex ? 'gone' : 'miss'));
+    let prog = 0; try { if (ds && state === 'pend' && typeof dsDraftGet === 'function') { const dr = dsDraftGet(a.id, student.id); prog = ((dr && dr.res) || []).filter(Boolean).length; } } catch (e) {}
+    return { a, i, ds, ex, sub, ro, due, closed, reopened, state, u: mtUrg(due), prog, n: ds && ds.items ? ds.items.length : 0 };
+  });
+  const byId = {}; items.forEach(x => { byId[x.a.id] = x; });
+
+  /* Rutas = documentos 🏠 (no extra) con 2 o más pasos asignados a este alumno */
+  const groups = {};
+  items.forEach(x => { if (!x.ds || x.ex || x.ds.mode === 'class') return; const k = mtDocName(x.ds); (groups[k] = groups[k] || []).push(x); });
+  const routes = [];
+  Object.keys(groups).forEach(k => {
+    if (groups[k].length < 2) return;
+    const units = tbgSeqSort(groups[k].map(x => x.a), dsOf).map(a => byId[a.id]);   // 🔢 PASOS-ORDEN-V1
+    const steps = [], stepOf = {};
+    units.forEach(x => {
+      const pm = String(x.ds.part || '').match(/(\d+)\s*(?:of|de)\s*(\d+)/i);
+      const key = pm ? 's:' + x.ds.step : 'u:' + x.a.id;
+      if (!stepOf[key]) { stepOf[key] = { key, n: steps.length + 1, title: x.ds.title || x.a.title, units: [] }; steps.push(stepOf[key]); }
+      x.p = pm ? +pm[1] : 1; x.pn = pm ? +pm[2] : 1; x.stepN = stepOf[key].n; x.stepTitle = stepOf[key].title;
+      stepOf[key].units.push(x);
+    });
+    const cur = units.find(x => x.state === 'pend') || null;
+    units.forEach(x => { x.route = k; x.nSteps = steps.length; });
+    const first = Math.min.apply(null, units.map(x => Date.parse(x.a.date || x.a.createdAt || '') || (1e15 + x.i)));
+    routes.push({ key: k, title: k, units, steps, cur, first, done: units.filter(x => x.state === 'done').length });
+  });
+  routes.sort((p, q) => p.first - q.first);
+  const inRoute = {}; routes.forEach(r => r.units.forEach(x => { inRoute[x.a.id] = r; }));
+
+  const pend = items.filter(x => x.state === 'pend' && !x.ex);
+  const live = routes.filter(r => r.cur);
+  const next = live[0] || null;
+  const sortU = (p, q) => (p.u - q.u) || ((Date.parse(p.due || '') || 9e15) - (Date.parse(q.due || '') || 9e15));
+  const loose = pend.filter(x => !inRoute[x.a.id]).sort(sortU);
+  const heroTask = next ? null : (loose[0] || null);
+
+  const urgent = [], later = [[], []];
+  loose.forEach(x => { if (x === heroTask) return; if (x.u <= 1) urgent.push({ t: 'task', x }); else later[x.u - 2].push({ t: 'task', x }); });
+  live.forEach(r => { if (r === next) return; if (r.cur.u <= 1) urgent.push({ t: 'task', x: r.cur }); else later[r.cur.u - 2].push({ t: 'route', r }); });
+  urgent.sort((p, q) => sortU(p.x, q.x));
+
+  const extras = items.filter(x => x.ex && x.state === 'pend');
+  const done = items.filter(x => x.state === 'done').sort((p, q) => (Date.parse(q.sub.submittedAt || '') || 0) - (Date.parse(p.sub.submittedAt || '') || 0));
+  const miss = items.filter(x => x.state === 'miss').sort((p, q) => (Date.parse(q.due || '') || 0) - (Date.parse(p.due || '') || 0));
+  return { pend, next, heroTask, urgent, later, extras, done, miss, nUrg: pend.filter(x => x.u <= 1).length };
+}
+function mtName(x) {
+  if (x.route) return x.route + ' · Paso ' + x.stepN + (x.pn > 1 ? ' · Práctica ' + x.p + ' de ' + x.pn : '');
+  return x.a.title || 'Tarea';
+}
+function mtIcon(x) {
+  if (x.ds) return '✍️';
+  const l = (x.a.attachments || []).find(t => t.kind === 'link');
+  const t = String(x.a.title || '').toLowerCase();
+  if (/quizlet|vocab/.test(t)) return '🃏';
+  if (/listen|audio|graba/.test(t)) return '🎧';
+  if (/read|story|lectura/.test(t)) return '📖';
+  return l ? '🔗' : '📝';
+}
+function mtMeta(x) {
+  if (x.ds) return (x.n ? x.n + ' ejercicios' : 'Ejercicios') + (x.prog ? ' · vas ' + x.prog + '/' + x.n : '') + (x.ro ? ' · 🔁 otra oportunidad' : '');
+  const l = (x.a.attachments || []).find(t => t.kind === 'link');
+  if (l) return l.linkType === 'ext' ? 'Enlace externo · entrega una captura' : 'Material JUCUM · tu nota se registra sola';
+  return x.a.gradable ? 'Con nota' : 'Entrega tu trabajo';
+}
+const MT_RED = '#C62828', MT_ORA = '#E65100';
+function mtDue(x, small) {
+  if (x.u === 0) return <span style={{ flex: 'none', alignSelf: 'flex-start', fontSize: small ? 11.5 : 12.5, fontWeight: 900, color: '#fff', background: MT_RED, borderRadius: 10, padding: '3px 9px' }}>⚠️ Vence HOY · {mtHour(x.due)}</span>;
+  if (x.u === 1) return <span style={{ flex: 'none', alignSelf: 'flex-start', fontSize: small ? 11.5 : 12.5, fontWeight: 900, color: '#fff', background: MT_ORA, borderRadius: 10, padding: '3px 9px' }}>⚠️ Vence MAÑANA · {mtHour(x.due)}</span>;
+  return <span style={{ flex: 'none', fontSize: small ? 11.5 : 12.5, fontWeight: 800, color: '#5F6B7A' }}>{x.due ? '⏰ ' + mtWhen(x.due, true) : 'Sin fecha'}</span>;
+}
+const mtPlay = { flex: 'none', minWidth: 46, minHeight: 46, border: 'none', borderRadius: 23, background: 'linear-gradient(135deg,#E11930,#B71C1C)', color: '#fff', fontWeight: 900, fontSize: 15, cursor: 'pointer' };
+const mtSec = { fontFamily: "'Fredoka',sans-serif", fontWeight: 600, fontSize: 17 };
+
+function MtSegs({ units, cur, onBlue }) {
+  return <div style={{ display: 'flex', gap: 3 }}>{units.map(x => <div key={x.a.id} title={mtName(x)} style={{ flex: 1, height: 8, borderRadius: 4, background: x.state === 'done' ? (onBlue ? '#fff' : 'var(--lp)') : x === cur ? '#FFB74D' : x.state === 'miss' ? (onBlue ? 'rgba(255,205,210,.75)' : '#EF9A9A') : (onBlue ? 'rgba(255,255,255,.3)' : '#DDE6F0') }}></div>)}</div>;
+}
+
 function StudentAssignments({ user, onBack }) {
   const { STUDENTS } = window.JUCUM_DATA;
   const T = window.JUCUM_TASKS;
   const student = STUDENTS.find(s => s.id === user.studentId) || STUDENTS[0];
   const [tick, setTick] = tUseState(0);
+  const [tab, setTab] = tUseState('pend');
+  const [openId, setOpenId] = tUseState(null);     // tarjeta completa abierta (en la lista)
+  const [playId, setPlayId] = tUseState(null);     // tarea de documento abierta en el reproductor
+  const [toast, setToast] = tUseState('');
+  const prevPend = tUseRef(null);
   React.useEffect(() => {
     if (window.JUCUM_SYNC && window.JUCUM_SYNC.refreshTasks) {
       window.JUCUM_SYNC.refreshTasks().then(() => setTick(t => t + 1)).catch(() => {});
     }
   }, []);
   const list = T.assignmentsForStudent(student);
-  const isEx = a => !!(window.JUCUM_DOCSETS && window.JUCUM_DOCSETS.isExtra && window.JUCUM_DOCSETS.isExtra(a));   /* ✨ TAREA-EXTRA-V1: la extra no es «pendiente» */
-  const pending = list.filter(a => !T.getSubmission(a.id, student.id) && !isEx(a));
-  const doneList = list.filter(a => T.getSubmission(a.id, student.id));
+  const M = mtModel(list, student, T);   /* ✨ TAREA-EXTRA-V1: la extra no es «pendiente» (va aparte) */
+  /* aviso «✓ Entregaste…» cuando algo pasa de pendiente a entregado */
+  React.useEffect(() => {
+    const ids = {}; M.pend.concat(M.extras).forEach(x => { ids[x.a.id] = 1; });
+    if (prevPend.current) { const hit = M.done.find(x => prevPend.current[x.a.id]); if (hit) { setToast(mtName(hit)); setOpenId(null); } }
+    prevPend.current = ids;
+  }, [tick, list.length]);
+  const refresh = () => setTick(t => t + 1);
+  const byId = {}; list.forEach(a => { byId[a.id] = a; });
+
+  const fullCard = (a) => (window.JUCUM_DOCSETS && window.JUCUM_DOCSETS.isDocset(a) && window.DocSetTaskCard)
+    ? <DocSetTaskCard a={a} student={student} onChange={refresh} />
+    : <StudentTaskCard a={a} student={student} onChange={refresh} />;
+  const go = (x) => { setToast(''); if (x.ds && x.state === 'pend' && window.DocSetPlayer) setPlayId(x.a.id); else setOpenId(openId === x.a.id ? null : x.a.id); };
+  const opened = (x, body) => openId === x.a.id
+    ? <div key={x.a.id}>{fullCard(x.a)}<button type="button" className="att-btn" style={{ marginTop: 6 }} onClick={() => setOpenId(null)}>▲ Cerrar</button></div>
+    : body;
+
+  const row = (x, opt) => opened(x,
+    <div key={x.a.id} style={{ display: 'flex', gap: 11, alignItems: 'center', padding: 12, background: '#fff', border: '1.5px solid ' + (x.u === 0 ? '#EF9A9A' : x.u === 1 ? '#FFCC80' : 'var(--border)'), borderRadius: 14, boxShadow: '0 1px 2px rgba(0,0,0,.06)' }}>
+      {opt && opt.badge
+        ? <div style={{ width: 62, flex: 'none', textAlign: 'center', borderRadius: 11, padding: '6px 2px', background: x.u === 0 ? MT_RED : MT_ORA, color: '#fff', fontSize: 13, fontWeight: 900, lineHeight: 1.2 }}>{x.u === 0 ? 'HOY' : 'MAÑANA'}<span style={{ display: 'block', fontSize: 11, fontWeight: 800 }}>{mtHour(x.due)}</span></div>
+        : <div style={{ width: 42, height: 42, flex: 'none', borderRadius: 11, background: 'var(--ll)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>{mtIcon(x)}</div>}
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        {x.reopened && <span style={{ alignSelf: 'flex-start', fontSize: 11, fontWeight: 900, color: '#6A1B9A', background: '#F3E5F5', borderRadius: 10, padding: '2px 8px' }}>🔓 Tu profe te la abrió de nuevo</span>}
+        <div style={{ fontSize: 14.5, fontWeight: 800, lineHeight: 1.3 }}>{opt && opt.badge ? mtIcon(x) + ' ' : ''}{mtName(x)}</div>
+        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-soft)', lineHeight: 1.35 }}>{mtMeta(x)}</div>
+        {!(opt && opt.badge) && mtDue(x)}
+      </div>
+      <button type="button" onClick={() => go(x)} aria-label={'Abrir ' + mtName(x)} style={mtPlay}>▶</button>
+    </div>);
+
+  /* tarjeta grande de la ruta activa */
+  const nextCard = (r) => {
+    const cur = r.cur;
+    return (
+      <div style={{ background: '#fff', border: '2px solid var(--lp)', borderRadius: 16, overflow: 'hidden', boxShadow: '0 6px 18px var(--lglow, rgba(33,150,243,.25))' }}>
+        <div style={{ background: 'var(--lg)', color: '#fff', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontSize: 11, fontWeight: 900, letterSpacing: '.1em' }}>RUTA · {r.steps.length} PASOS</span>
+            <span style={{ fontSize: 12, fontWeight: 900, background: 'rgba(255,255,255,.22)', borderRadius: 10, padding: '2px 8px' }}>{r.done}/{r.units.length} ✓</span>
+          </div>
+          <div style={{ fontFamily: "'Fredoka',sans-serif", fontWeight: 600, fontSize: 19, lineHeight: 1.25 }}>{r.title}</div>
+          <MtSegs units={r.units} cur={cur} onBlue={true} />
+        </div>
+        <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {r.steps.map(st => {
+            const left = st.units.filter(x => x.state === 'pend');
+            if (!left.length) return null;
+            if (st.units.indexOf(cur) >= 0) return (
+              <div key={st.key} style={{ display: 'flex', flexDirection: 'column', gap: 9, paddingBottom: 6 }}>
+                <div style={{ fontSize: 15, fontWeight: 900, color: 'var(--ld)' }}>Paso {st.n} · {st.title}</div>
+                {st.units.length > 1 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{st.units.map(x => {
+                  const soon = x !== cur && x.state === 'pend' && x.u <= 1;
+                  const sty = x.state === 'done' ? { background: '#fff', color: '#2E7D32', border: '1px solid #A5D6A7' } : x === cur ? { background: 'var(--ld)', color: '#fff', border: '1px solid var(--ld)' } : x.state === 'miss' ? { background: '#FFEBEE', color: MT_RED, border: '1px solid #EF9A9A' } : soon ? { background: '#FFF3E0', color: '#B23C00', border: '1px solid #FFB74D' } : { background: '#fff', color: '#6B6B6B', border: '1px solid #CFD8DC' };
+                  return <span key={x.a.id} style={{ fontSize: 12, fontWeight: 900, borderRadius: 10, padding: '4px 10px', ...sty }}>{x.state === 'done' ? '✓ ' : x === cur ? '▶ ' : x.state === 'miss' ? '✗ ' : ''}Práctica {x.p}{soon ? ' · ' + (x.u === 0 ? 'hoy' : 'mañana') : ''}</span>;
+                })}</div>}
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-soft)' }}>{mtMeta(cur)}</div>
+                {mtDue(cur)}
+                <button type="button" className="btn-save" onClick={() => go(cur)} style={{ minHeight: 48, fontSize: 15, borderRadius: 24 }}>▶ {cur.prog ? 'Seguir' : 'Empezar'}{cur.pn > 1 ? ' práctica ' + cur.p + ' de ' + cur.pn : ' paso ' + st.n}</button>
+              </div>);
+            const x0 = left[0];
+            return (
+              <div key={st.key} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '7px 2px', borderTop: '1px solid #EEF1F5', color: '#5F5F5F' }}>
+                <div style={{ width: 24, height: 24, flex: 'none', borderRadius: 12, border: '1.5px solid #BDBDBD', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11.5, fontWeight: 900 }}>{st.n}</div>
+                <div style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 800, lineHeight: 1.3 }}>{st.title}<span style={{ display: 'block', fontSize: 11.5, fontWeight: 700 }}>{st.n > cur.stepN ? 'Después del paso ' + cur.stepN : 'Te quedó pendiente'}</span></div>
+                {mtDue(x0, true)}
+              </div>);
+          })}
+        </div>
+      </div>);
+  };
+  const routeCard = (r) => (
+    <div key={r.key} style={{ background: '#fff', border: '1px solid var(--lm)', borderTop: '3.5px solid var(--lp)', borderRadius: 14, padding: 12, display: 'flex', flexDirection: 'column', gap: 9 }}>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+        <div style={{ width: 42, height: 42, flex: 'none', borderRadius: 11, background: 'var(--ll)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>✍️</div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 11, fontWeight: 900, letterSpacing: '.1em', color: 'var(--ld)' }}>RUTA · {r.steps.length} PASOS</div>
+          <div style={{ fontSize: 15, fontWeight: 900, lineHeight: 1.3 }}>{r.title}</div>
+        </div>
+        <span style={{ flex: 'none', fontSize: 12, fontWeight: 900, color: 'var(--ld)', background: 'var(--ll)', borderRadius: 10, padding: '3px 8px' }}>{r.done}/{r.units.length} ✓</span>
+      </div>
+      <MtSegs units={r.units} cur={r.cur} />
+      <div style={{ fontSize: 12.5, fontWeight: 800 }}>Empieza por: Paso {r.cur.stepN} · {r.cur.stepTitle}{r.cur.pn > 1 ? ' · Práctica ' + r.cur.p : ''}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ flex: 1 }}>{mtDue(r.cur)}</div>
+        <button type="button" className="btn-save" onClick={() => go(r.cur)} style={{ minHeight: 44, borderRadius: 22 }}>▶ Empezar</button>
+      </div>
+    </div>);
+
+  const doneRow = (x, missed) => opened(x,
+    <button type="button" key={x.a.id} onClick={() => setOpenId(x.a.id)} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 12px', background: '#fff', border: '1px solid var(--border)', borderRadius: 12, textAlign: 'left', width: '100%', cursor: 'pointer', fontFamily: 'inherit' }}>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', fontSize: 13.5, fontWeight: 800, lineHeight: 1.3, color: 'var(--text)' }}>{x.ex ? '✨ ' : ''}{mtName(x)}</span>
+        <span style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: 'var(--text-soft)' }}>{missed ? 'Cerró el ' + mtWhen(x.due, true) + ' sin entrega' : 'Entregada el ' + mtWhen(x.sub.submittedAt, false) + (T.isTeacherMark && T.isTeacherMark(x.sub) ? ' · la marcó tu profe' : '')}</span>
+      </span>
+      {missed
+        ? <span style={{ flex: 'none', fontSize: 11, fontWeight: 900, color: '#fff', background: MT_RED, borderRadius: 10, padding: '3px 8px' }}>✗ No entregada</span>
+        : (typeof x.sub.grade === 'number'
+          ? <span style={{ flex: 'none', fontSize: 11, fontWeight: 900, color: 'var(--ld)', background: 'var(--ll)', borderRadius: 10, padding: '3px 8px' }}>{x.sub.grade}/100</span>
+          : <span style={{ flex: 'none', fontSize: 11, fontWeight: 900, color: '#2E7D32', background: '#E8F5E9', borderRadius: 10, padding: '3px 8px' }}>{x.sub.pendingSync ? '⏳ sin enviar' : 'Tu profe la revisa'}</span>)}
+    </button>);
+
+  const tabBtn = (k, label, n, red) => {
+    const on = tab === k;
+    return <button type="button" onClick={() => { setTab(k); setOpenId(null); if (k !== 'pend') setToast(''); }} style={{ minHeight: 52, border: 'none', borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', fontSize: 12.5, lineHeight: 1.2, fontWeight: on ? 900 : 800, background: on ? (red ? MT_RED : 'var(--lp)') : 'transparent', color: on ? '#fff' : (red ? '#B71C1C' : 'var(--ld)') }}>{label}<span style={{ display: 'block', fontSize: 15 }}>{n}</span></button>;
+  };
+  const nPend = M.pend.length;
+  const hasPendView = M.next || M.heroTask;
+  const playA = playId && byId[playId];
 
   return (
     <main>
@@ -1332,28 +1567,69 @@ function StudentAssignments({ user, onBack }) {
         <div className="welcome-text">
           <div className="eyebrow">📝 Tareas</div>
           <h1>Mis tareas</h1>
-          <p>{pending.length} pendiente{pending.length===1?'':'s'} · {doneList.length} entregada{doneList.length===1?'':'s'}. Entregar suma <b>XP</b>.</p>
+          <p>{nPend ? nPend + ' por entregar' : 'Estás al día 🎉'} · entregar suma <b>XP</b>.</p>
+          {M.nUrg > 0 && <div style={{ display: 'inline-block', marginTop: 6, background: MT_RED, color: '#fff', borderRadius: 20, padding: '5px 12px', fontSize: 12.5, fontWeight: 900 }}>⚠️ {M.nUrg} {M.nUrg === 1 ? 'vence' : 'vencen'} hoy o mañana</div>}
         </div>
       </div>
 
-      {list.length === 0 ? (
-        <div className="scard" style={{marginTop:18}}><div className="empty-state"><div className="icon">🎉</div>No tienes tareas asignadas por ahora.</div></div>
-      ) : (
-        <div style={{marginTop:18, display:'flex', flexDirection:'column', gap:12}}>
-          {stSeqOrder(list, student, T).map(({ a, sq }) => {   /* 🔢 PASOS-ORDEN-V1 */
-            const card = (window.JUCUM_DOCSETS && window.JUCUM_DOCSETS.isDocset(a) && window.DocSetTaskCard)
-              ? <DocSetTaskCard a={a} student={student} onChange={() => setTick(t=>t+1)} />
-              : <StudentTaskCard a={a} student={student} onChange={() => setTick(t=>t+1)} />;
-            if (!sq) return <React.Fragment key={a.id}>{card}</React.Fragment>;
-            return (<div key={a.id} style={{display:'flex', flexDirection:'column', gap:5}}>
-              <div style={{display:'flex', alignItems:'center', gap:8, flexWrap:'wrap', fontSize:12.5, fontWeight:900, color: sq.next ? '#1F3A8A' : '#8a7f6a'}}>
-                <span style={{background: sq.next ? '#1F3A8A' : '#EFEBE2', color: sq.next ? '#fff' : '#6b6453', borderRadius:10, padding:'2px 9px'}}>Paso {sq.k} de {sq.n}</span>
-                {sq.next ? '👉 Te toca este' : sq.done ? '✓ Hecho' : 'Hazlo después del paso ' + (sq.k - 1)}
-              </div>
-              <div style={sq.next ? {borderRadius:16, boxShadow:'0 0 0 3px rgba(31,58,138,.35)'} : null}>{card}</div>
-            </div>); })}
+      <div style={{ maxWidth: 720, margin: '16px auto 0', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 5, background: '#fff', border: '1px solid var(--border)', borderRadius: 14, padding: 5 }}>
+          {tabBtn('pend', 'Por entregar', nPend)}
+          {tabBtn('done', 'Entregadas', M.done.length)}
+          {tabBtn('miss', 'No entregadas', M.miss.length, true)}
         </div>
-      )}
+
+        {toast && <div style={{ background: '#E8F5E9', border: '1.5px solid #A5D6A7', color: '#1B5E20', borderRadius: 12, padding: '10px 12px', fontSize: 13, fontWeight: 800, lineHeight: 1.45 }}>✓ Entregaste «{toast}». Ya no aparece aquí: la encuentras en Entregadas.</div>}
+
+        {tab === 'pend' && <>
+          {M.next && <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: '0 2px', gap: 8 }}><span style={{ ...mtSec, fontSize: 18, color: 'var(--ld)' }}>👉 Lo que sigue</span><span style={{ fontSize: 12, fontWeight: 800, color: '#5F6B7A' }}>en el orden de tu ruta</span></div>
+            {nextCard(M.next)}
+          </div>}
+          {M.heroTask && <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span style={{ ...mtSec, fontSize: 18, color: 'var(--ld)', padding: '0 2px' }}>👉 Lo que sigue</span>
+            {row(M.heroTask)}
+          </div>}
+          {!hasPendView && <div className="scard" style={{ borderTop: '3.5px solid var(--lp)', textAlign: 'center' }}><div style={{ fontSize: 34 }}>🎉</div><div style={{ ...mtSec, fontSize: 19 }}>¡Estás al día!</div><div style={{ fontSize: 13.5, color: 'var(--text-soft)', fontWeight: 700, marginTop: 4 }}>No tienes tareas por entregar.{M.extras.length ? ' Si quieres sumar XP, mira el desafío extra.' : ''}</div></div>}
+
+          {M.urgent.length > 0 && <div style={{ background: '#FFF1F0', border: '2px solid #EF9A9A', borderRadius: 16, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div><div style={{ ...mtSec, fontSize: 18, color: '#B71C1C' }}>🚨 Por vencer</div><div style={{ fontSize: 12.5, fontWeight: 800, color: '#8E2A2A' }}>Vencen hoy o mañana. Hazlas aunque no sean lo siguiente de tu ruta.</div></div>
+            {M.urgent.map(o => row(o.x, { badge: true }))}
+          </div>}
+
+          {[['📅 Esta semana', 'var(--ld)'], ['🗓️ Más adelante', '#5F6B7A']].map(([lab, col], k) => M.later[k].length > 0 && <div key={lab} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: '0 2px' }}><span style={{ ...mtSec, color: col }}>{lab}</span><span style={{ fontSize: 12, fontWeight: 800, color: '#6B6B6B' }}>{M.later[k].length}</span></div>
+            {M.later[k].map(o => o.t === 'route' ? routeCard(o.r) : row(o.x))}
+          </div>)}
+
+          {M.extras.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span style={{ ...mtSec, color: '#7B1FA2', padding: '0 2px' }}>✨ Extra · si quieres más XP</span>
+            {M.extras.map(x => opened(x, <div key={x.a.id} style={{ display: 'flex', gap: 11, alignItems: 'center', padding: 12, background: '#FCF7FD', border: '1.5px dashed #CE93D8', borderRadius: 14 }}>
+              <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 14, fontWeight: 800 }}>{mtName(x)}</div><div style={{ fontSize: 12, fontWeight: 700, color: '#6B4A7A', lineHeight: 1.4 }}>Opcional · no cuenta en tu promedio · +{x.a.xp || 60} XP{x.due ? ' · hasta el ' + mtWhen(x.due, false) : ''}</div></div>
+              <button type="button" onClick={() => go(x)} aria-label={'Abrir ' + mtName(x)} style={{ ...mtPlay, background: '#fff', border: '1.5px solid #BA68C8', color: '#7B1FA2' }}>▶</button>
+            </div>))}
+          </div>}
+
+          {(M.done.length > 0 || M.miss.length > 0) && <div style={{ display: 'flex', flexDirection: 'column', gap: 2, borderTop: '1px dashed var(--border)', paddingTop: 10 }}>
+            {M.done.length > 0 && <button type="button" onClick={() => { setTab('done'); setToast(''); }} style={{ textAlign: 'left', background: 'none', border: 'none', padding: '6px 2px', fontSize: 13, fontWeight: 800, color: '#2E7D32', cursor: 'pointer', fontFamily: 'inherit' }}>✓ Ya entregaste {M.done.length} · verlas ›</button>}
+            {M.miss.length > 0 && <button type="button" onClick={() => { setTab('miss'); setToast(''); }} style={{ textAlign: 'left', background: 'none', border: 'none', padding: '6px 2px', fontSize: 13, fontWeight: 800, color: '#B71C1C', cursor: 'pointer', fontFamily: 'inherit' }}>✗ No entregaste {M.miss.length} · verlas ›</button>}
+          </div>}
+        </>}
+
+        {tab === 'done' && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {M.done.length === 0
+            ? <div className="scard"><div className="empty-state"><div className="icon">📭</div>Todavía no entregaste tareas.</div></div>
+            : <><div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-soft)', padding: '0 2px 4px' }}>Lo más reciente arriba. Toca una para ver tus respuestas y el comentario de tu profe.</div>{M.done.map(x => doneRow(x, false))}</>}
+        </div>}
+
+        {tab === 'miss' && <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {M.miss.length === 0
+            ? <div className="scard"><div className="empty-state"><div className="icon">🌟</div>¡Muy bien! No se te pasó ninguna tarea.</div></div>
+            : <><div style={{ background: '#FFF1F0', border: '1.5px solid #EF9A9A', borderRadius: 12, padding: '10px 12px', fontSize: 13, fontWeight: 800, color: '#8E2A2A', lineHeight: 1.45 }}>Estas tareas se cerraron y no las entregaste. Cuentan como no entregadas en tu avance. Si necesitas otra oportunidad, escríbele a tu profe.</div>{M.miss.map(x => doneRow(x, true))}</>}
+        </div>}
+      </div>
+
+      {playA && <DocSetPlayer a={playA} student={student} onClose={() => { setPlayId(null); refresh(); }} />}
     </main>
   );
 }
