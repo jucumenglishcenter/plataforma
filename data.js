@@ -2408,6 +2408,11 @@ function getClassModuleId(groupId) {
  * Pre-A1 no cambia: ve todo lo que el grupo tiene abierto. */
 function isCyclicLevel(lv) { return lv === 'a1' || lv === 'a2'; }
 const _modAccessCache = {};
+/* 🔁 CICLO-MEDALLAS-V1 (11-dic-2026): con exámenes de A1/A2 registrados se formaba un círculo sin fin
+ * medallas → examen del módulo → apto → módulos que ve → medallas… y la plataforma se congelaba al entrar
+ * (teacher y alumnos de A1/A2). Mientras se calculan las medallas de un alumno, una consulta interna de
+ * «módulos que ve» responde SIN medallas (el «En clase ahora» + los abiertos a mano) y no se guarda en caché. */
+const _modAccessBusy = {};
 function getStudentModuleIds(student) {
   if (!student) return [];
   const gid = student.group || student.closedGroup;
@@ -2420,11 +2425,16 @@ function getStudentModuleIds(student) {
   if (hit && hit.key === key && Date.now() - hit.t < 2000) return hit.v.slice();
   const cls = ids.length ? ids[ids.length - 1] : null;
   let earned = [];
-  try { if (window.JUCUM_BADGES && window.JUCUM_BADGES.earnedIds) earned = window.JUCUM_BADGES.earnedIds(student); } catch (e) {}
+  const dentro = !!_modAccessBusy[student.id];   // CICLO-MEDALLAS-V1
+  if (!dentro) {
+    _modAccessBusy[student.id] = true;
+    try { if (window.JUCUM_BADGES && window.JUCUM_BADGES.earnedIds) earned = window.JUCUM_BADGES.earnedIds(student); } catch (e) {}
+    finally { delete _modAccessBusy[student.id]; }
+  }
   const ok = new Set([cls].concat(earned).filter(Boolean));
   const mods = MODULE_CATALOG[student.level] || [];
   const v = ids.filter(id => ok.has(id)).concat(extra.filter(id => ids.indexOf(id) < 0 && mods.some(m => m.id === id)));
-  _modAccessCache[student.id] = { key, t: Date.now(), v };
+  if (!dentro) _modAccessCache[student.id] = { key, t: Date.now(), v };
   return v.slice();
 }
 function canSeeModule(student, modId) { return getStudentModuleIds(student).indexOf(modId) >= 0; }
