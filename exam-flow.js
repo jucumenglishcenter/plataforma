@@ -418,7 +418,16 @@ function notaOficial(list, ret, desde) {
     const D = window.JUCUM_DATA;
     if (!D || !student) return { apt: false, overall: 0 };
     const mods = (D.MODULE_CATALOG[student.level] || []).map(m => m.id);
-    const ids = ((exam && exam.moduleIds) || []).filter(id => mods.includes(id));
+    let ids = ((exam && exam.moduleIds) || []).filter(id => mods.includes(id));
+    /* 🎯 APTO-MODULO-EXAMEN-A1A2-V1 (11-dic-2026): A1 y A2 no tienen examen final de nivel. Un examen sin
+     * módulo marcado se ata al módulo de su carpeta (/m3/examen → módulo con materiales en /m3/) o, si no,
+     * al «En clase ahora». Nunca se pide el nivel completo ni los módulos anteriores. */
+    if (exam && !ids.length && (student.level === 'a1' || student.level === 'a2')) {
+      const g = carpetaDe(((exam && exam.parts) || []).map(p => p.url));
+      const byFolder = g ? (D.MODULE_CATALOG[student.level] || []).find(m => carpetaDe(((m && m.activities) || []).map(a => a.url)) === g) : null;
+      const mid = byFolder ? byFolder.id : (D.examScopeModuleId ? D.examScopeModuleId(student) : null);
+      if (mid) ids = [mid];
+    }
     if (exam && !ids.length) return D.getStudentReadiness(student, { moduleIds: mods, needCoverage: 100, scopeLabel: 'nivel' });
     if (exam) return D.getStudentReadiness(student, { moduleIds: ids, needCoverage: 60, scopeLabel: 'módulo' });
     return D.getStudentReadiness(student);

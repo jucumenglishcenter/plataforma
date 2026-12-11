@@ -280,7 +280,10 @@ function ModuleFolderRow({ group, module, members, onChange }) {
 function ModuleFolderDetail({ group, module, exam, win, ann, members, date, setDate, from, setFrom, to, setTo, variant, setVariant, onChange }) {
   const D = window.JUCUM_DATA, X = window.JUCUM_EXAMS, F = window.JUCUM_EXAMFLOW;
   const S = window.JUCUM_SYNC;
-  const { getStudentReadiness } = D;
+  /* 🎯 APTO-MODULO-EXAMEN-A1A2-V1: en A1/A2 el apto de esta lista es el de ESTE examen (solo su módulo),
+   * el mismo que decide si el alumno puede entrar. Pre-A1 sigue igual. */
+  const cicloA = group.level === 'a1' || group.level === 'a2';
+  const getStudentReadiness = s => { try { if (cicloA && exam && F.readinessForExam) return F.readinessForExam(s, exam); } catch (e) {} return D.getStudentReadiness(s); };
   const open = F.winEffectiveOpen(win);
   const [live, setLive] = exfUS(null);
   const [liveBusy, setLiveBusy] = exfUS(false);
@@ -461,6 +464,7 @@ function ModuleFolderDetail({ group, module, exam, win, ann, members, date, setD
           </div>
           <div className="settings-hint" style={{margin:'0 0 8px'}}>{ann && ann.free
             ? <>Con <b>🔓 acceso libre</b> no hace falta habilitar a nadie: todo el grupo entra el día programado, sin importar su porcentaje ni los módulos anteriores. Si lo cambias a «solo aptos» en el paso 1, aquí eliges alumno por alumno.</>
+            : cicloA ? <>El % es la preparación en <b>el módulo de este examen</b> ({module.emoji} {module.name}): solo cuenta ese módulo, no los anteriores. Si alguien no llega, <b>habilítalo tú</b> — al hacerlo, si el examen estaba cerrado te ofrece <b>abrirlo ahora</b>. Tienes la última palabra.</>
             : <>El % es la preparación en el <b>módulo activo del grupo</b> (por eso baja al abrir un módulo nuevo: la cobertura empieza de cero). Si este examen es de un módulo anterior, ignora el % y <b>habilítalos tú</b> — al hacerlo, si el examen estaba cerrado te ofrece <b>abrirlo ahora</b>. Tienes la última palabra.</>}</div>
           <ExamResultsPanel exam={exam} members={members} />
           <div className="sm-list">

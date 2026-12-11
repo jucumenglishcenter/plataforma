@@ -1661,8 +1661,40 @@ function getDailyConstancy(student) {
 
 /* 🎯 APTO-POR-EXAMEN-V1 · opts = { moduleIds, needCoverage, scopeLabel } para el apto de UN examen:
  * examen de módulo → solo ese módulo (60%) · examen final → TODO el nivel (100%). Sin opts, igual. */
+/* 🎯 APTO-MODULO-EXAMEN-A1A2-V1 (11-dic-2026, pedido de la usuaria): en A1 y A2 el apto se mide SOLO con el
+ * módulo del examen que viene, nunca con todos los módulos (A1/A2 no tienen examen final de nivel).
+ * Módulo del examen = el que tiene examen anunciado y aún vigente (el más próximo); si no hay, el
+ * «▶ En clase ahora» del grupo. Los demás criterios (constancia, acierto, tareas, 75 % y 60 %) no cambian. */
+function examScopeModuleId(student) {
+  if (!student || !isCyclicLevel(student.level)) return null;
+  const mods = MODULE_CATALOG[student.level] || [];
+  const gid = student.group || student.closedGroup;
+  if (!mods.length || !gid) return null;
+  try {
+    const F = window.JUCUM_EXAMFLOW;
+    if (F && F.getAnn) {
+      const hoy = peruDayStr();
+      let best = null;
+      mods.forEach(m => {
+        const a = F.getAnn(gid, m.id);
+        if (!a || !a.date) return;
+        const fin = (F.annFin ? F.annFin(a) : (a.dateTo || a.date)) || a.date;
+        if (fin < hoy) return;
+        if (!best || a.date < best.date) best = { id: m.id, date: a.date };
+      });
+      if (best) return best.id;
+    }
+  } catch (e) {}
+  const s = getGroupSettings(gid) || {};
+  const ids = ((s.activeModuleIds && s.activeModuleIds.length) ? s.activeModuleIds : (s.activeModuleId ? [s.activeModuleId] : [])).filter(id => mods.some(m => m.id === id));
+  return ids.length ? ids[ids.length - 1] : null;
+}
 function getStudentReadiness(student, opts) {
   if (!student) return { competencies:{}, practiceAvg:0, taskCompliance:null, overall:0, apt:false, threshold:75 };
+  if (!(opts && opts.moduleIds && opts.moduleIds.length) && isCyclicLevel(student.level)) {   // APTO-MODULO-EXAMEN-A1A2-V1
+    const mid = examScopeModuleId(student);
+    if (mid) opts = Object.assign({}, opts || {}, { moduleIds: [mid], needCoverage: (opts && opts.needCoverage) || 60, scopeLabel: 'módulo' });
+  }
   const prog = getStudentProgress(student.id);
   const completed = prog.completed || {};
   const mods = MODULE_CATALOG[student.level] || [];
@@ -2642,6 +2674,7 @@ window.JUCUM_DATA.CLASS_SEQUENCE = CLASS_SEQUENCE;
 
 window.JUCUM_DATA.getStudentLog = getStudentLog;
 window.JUCUM_DATA.inGraceWeek = inGraceWeek;
+window.JUCUM_DATA.examScopeModuleId = examScopeModuleId;   // APTO-MODULO-EXAMEN-A1A2-V1
 window.JUCUM_DATA.getModuleExamWeight = getModuleExamWeight;
 window.JUCUM_DATA.setModuleExamWeight = setModuleExamWeight;
 window.JUCUM_DATA.getModuleStats = getModuleStats;
