@@ -251,7 +251,7 @@ function StudentFormModal({ student, defaultGroup, onClose, onSave }) {
   const isEdit = !!student;
   const [fullName, setFullName] = smUseState(student?.fullName || '');
   const [username, setUsername] = smUseState(student?.username || '');
-  const [groupId, setGroupId] = smUseState(student?.group || defaultGroup || GROUPS[0]?.id || '');
+  const [groupId, setGroupId] = smUseState(student?.group || defaultGroup || jucumFirstOpenId() || '');   // GRUPOS-CERRADOS-FUERA-V1
   const [err, setErr] = smUseState('');
 
   const group = GROUPS.find(g => g.id === groupId);
@@ -295,7 +295,7 @@ function StudentFormModal({ student, defaultGroup, onClose, onSave }) {
           <div className="settings-block">
             <div className="settings-label">Grupo asignado</div>
             <div className="settings-hint">El nivel se hereda automáticamente del grupo.</div>
-            {GROUPS.map(g => {
+            {jucumOpenGroups(student?.group).map(g => {   /* GRUPOS-CERRADOS-FUERA-V1 */
               const lvl = LEVELS[g.level];
               return (
                 <button key={g.id} type="button" className={`mp-btn ${groupId === g.id ? 'on' : ''}`} onClick={() => setGroupId(g.id)}>
@@ -371,7 +371,7 @@ function slugifyName(s) {
 }
 function BulkImportModal({ onClose, onDone }) {
   const { STUDENTS, GROUPS, LEVELS, saveStudents } = window.JUCUM_DATA;
-  const [groupId, setGroupId] = smUseState(GROUPS[0]?.id || '');
+  const [groupId, setGroupId] = smUseState(jucumFirstOpenId() || '');   // GRUPOS-CERRADOS-FUERA-V1
   const [raw, setRaw] = smUseState('');
   const [busy, setBusy] = smUseState(false);
   const [doneMsg, setDoneMsg] = smUseState(null);
@@ -446,7 +446,7 @@ function BulkImportModal({ onClose, onDone }) {
               <div className="settings-label">Grupo de destino</div>
               <div className="settings-hint">Todos los alumnos del lote se crean en este grupo (el nivel se hereda).</div>
               <select className="input-text" style={{width:'100%'}} value={groupId} onChange={e => setGroupId(e.target.value)}>
-                {GROUPS.map(g => <option key={g.id} value={g.id}>{LEVELS[g.level].emoji} {g.name} · {LEVELS[g.level].code}</option>)}
+                {jucumOpenGroups(groupId).map(g => <option key={g.id} value={g.id}>{LEVELS[g.level].emoji} {g.name} · {LEVELS[g.level].code}</option>)}
               </select>
             </div>
             <div className="settings-block">

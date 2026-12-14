@@ -143,7 +143,7 @@ function ClassSequencePanel() {
 function DirectedPracticePanel({ onChange }) {
   const { GROUPS, LEVELS, MODULE_CATALOG } = window.JUCUM_DATA;
   const TT = window.JUCUM_TT;
-  const [groupId, setGroupId] = React.useState(GROUPS[0]?.id || '');
+  const [groupId, setGroupId] = React.useState(jucumFirstOpenId() || '');   // GRUPOS-CERRADOS-FUERA-V1
   const today = window.JUCUM_DAY.today();
   const [openDate, setOpenDate] = React.useState(today);
   const [dueDate, setDueDate] = React.useState('');
@@ -171,7 +171,7 @@ function DirectedPracticePanel({ onChange }) {
       <div className="scard" style={{marginBottom:14}}>
         <div className="settings-hint" style={{marginBottom:10}}>Crea un <b>bloque de práctica</b> que dura varios días: elige grupo, fechas de <b>apertura</b> y <b>cierre</b>, y marca las actividades. El alumno la ve en su panel con su reloj, la hace a su ritmo y gana un <b>bono</b> si la termina a tiempo y aprobada.</div>
         <div className="row-flex" style={{gap:10, flexWrap:'wrap', alignItems:'flex-end'}}>
-          <div><div className="settings-label">Grupo</div><select className="input-text" style={{maxWidth:240}} value={groupId} onChange={e=>{setGroupId(e.target.value); setPicked([]);}}>{GROUPS.map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}</select></div>
+          <div><div className="settings-label">Grupo</div><select className="input-text" style={{maxWidth:240}} value={groupId} onChange={e=>{setGroupId(e.target.value); setPicked([]);}}>{jucumOpenGroups(groupId).map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}</select></div>
           <div><div className="settings-label">Abre</div><input type="date" className="input-text" style={{maxWidth:160}} value={openDate} onChange={e=>setOpenDate(e.target.value)} /></div>
           <div><div className="settings-label">Vence</div><input type="date" className="input-text" style={{maxWidth:160}} value={dueDate} onChange={e=>setDueDate(e.target.value)} /></div>
           <div><div className="settings-label">Bono XP</div><input type="number" min="0" className="input-text" style={{maxWidth:90}} value={bonus} onChange={e=>setBonus(e.target.value)} /></div>
@@ -240,7 +240,7 @@ function DPPickModule({ mod, isPicked, togglePick }) {
 function DailyPracticePanel({ onChange }) {
   const { GROUPS, LEVELS, MODULE_CATALOG } = window.JUCUM_DATA;
   const TT = window.JUCUM_TT;
-  const [groupId, setGroupId] = React.useState(GROUPS[0]?.id || '');
+  const [groupId, setGroupId] = React.useState(jucumFirstOpenId() || '');   // GRUPOS-CERRADOS-FUERA-V1
   const [wd, setWd] = React.useState(new Date().getDay());
   const group = GROUPS.find(g => g.id === groupId);
   const mods = group ? (MODULE_CATALOG[group.level] || []) : [];
@@ -260,7 +260,7 @@ function DailyPracticePanel({ onChange }) {
         <div className="settings-hint" style={{marginBottom:10}}>Elige el <b>grupo</b> y el <b>día</b>, y marca las actividades que quieres dejar para que tus alumnos practiquen ese día. Si no dejas nada, verán una recomendación genérica automática.</div>
         <div className="row-flex" style={{gap:10, flexWrap:'wrap'}}>
           <select className="input-text" style={{maxWidth:260}} value={groupId} onChange={e=>setGroupId(e.target.value)}>
-            {GROUPS.map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
+            {jucumOpenGroups(groupId).map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
           </select>
           <div className="preset-row" style={{flexWrap:'wrap'}}>
             {WD_SHORT.map((d, i) => <button key={i} className={`preset ${wd===i?'on':''}`} onClick={()=>setWd(i)}>{d}</button>)}
@@ -315,7 +315,7 @@ function DPModule({ mod, has, toggle }) {
 function TeacherMaterialsBrowser() {
   const { GROUPS, LEVELS, MODULE_CATALOG } = window.JUCUM_DATA;
   const TT = window.JUCUM_TT;
-  const [groupId, setGroupId] = React.useState(GROUPS[0]?.id || '');
+  const [groupId, setGroupId] = React.useState(jucumFirstOpenId() || '');   // GRUPOS-CERRADOS-FUERA-V1
   const group = GROUPS.find(g => g.id === groupId);
   const mods = group ? (MODULE_CATALOG[group.level] || []) : [];
   return (
@@ -323,7 +323,7 @@ function TeacherMaterialsBrowser() {
       <div className="scard" style={{marginBottom:14}}>
         <div className="settings-hint" style={{marginBottom:10}}>Abre cualquier material para tu clase, <b>sin restricciones</b>. Si te quedas más de <b>5 minutos</b> en uno, se registra solo en tu <b>bitácora</b> (así sabemos qué trabajaste y cuánto). Elige el grupo con el que estás dando clase:</div>
         <select className="input-text" style={{maxWidth:280}} value={groupId} onChange={e=>setGroupId(e.target.value)}>
-          {GROUPS.map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
+          {jucumOpenGroups(groupId).map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
         </select>
       </div>
       {mods.length === 0 ? <div className="scard"><div className="settings-hint">Sin módulos en este nivel.</div></div> :
@@ -430,7 +430,7 @@ function ClassLogPanel({ onChange }) {
 }
 function ManualLogModal({ date, onClose, onSaved }) {
   const { GROUPS, LEVELS } = window.JUCUM_DATA;
-  const [groupId, setGroupId] = React.useState(GROUPS[0]?.id||'');
+  const [groupId, setGroupId] = React.useState(jucumFirstOpenId()||'');   // GRUPOS-CERRADOS-FUERA-V1
   const [name, setName] = React.useState('');
   const [minutes, setMinutes] = React.useState(20);
   const save = () => { if(!name.trim()) return; window.JUCUM_TT.logClassMaterial({ date, groupId, materialName:name.trim(), minutes:parseInt(minutes)||0, source:'manual' }); onSaved(); };
@@ -439,7 +439,7 @@ function ManualLogModal({ date, onClose, onSaved }) {
       <div className="modal settings-modal" style={{maxWidth:460}} onClick={e=>e.stopPropagation()}>
         <div className="modal-head"><div className="modal-title">📆 Registrar en bitácora</div><button className="modal-close" onClick={onClose}>✕</button></div>
         <div className="modal-body">
-          <div className="settings-block" style={{paddingTop:0}}><div className="settings-label">Grupo</div><select className="input-text" style={{width:'100%'}} value={groupId} onChange={e=>setGroupId(e.target.value)}>{GROUPS.map(g=><option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}</select></div>
+          <div className="settings-block" style={{paddingTop:0}}><div className="settings-label">Grupo</div><select className="input-text" style={{width:'100%'}} value={groupId} onChange={e=>setGroupId(e.target.value)}>{jucumOpenGroups(groupId).map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}</select></div>
           <div className="settings-block"><div className="settings-label">¿Qué trabajaste?</div><input className="input-text" style={{width:'100%'}} value={name} onChange={e=>setName(e.target.value)} placeholder="Ej: Story 2 · Past Simple" /></div>
           <div className="settings-block"><div className="settings-label">Minutos</div><input type="number" min="1" className="input-text" style={{width:100}} value={minutes} onChange={e=>setMinutes(e.target.value)} /></div>
           <div className="modal-actions"><button className="btn-cancel" onClick={onClose}>Cancelar</button><button className="btn-save" onClick={save}>Guardar</button></div>
@@ -494,7 +494,7 @@ function TeacherNotesPanel({ onChange }) {
           <div className="row-flex" style={{gap:8, marginBottom:10, flexWrap:'wrap'}}>
             <select className="input-text" style={{maxWidth:240}} value={genGroup} onChange={e=>setGenGroup(e.target.value)}>
               <option value="all">General (todos)</option>
-              {GROUPS.map(g=><option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
+              {jucumOpenGroups(genGroup).map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
             </select>
           </div>
           <textarea className="eval-textarea" rows={3} value={text} onChange={e=>setText(e.target.value)} placeholder="Observaciones de la clase de hoy: qué se vio, qué reforzar la próxima, acuerdos…" />
@@ -542,7 +542,7 @@ function RemindersPanel({ onChange }) {
         <div className="row-flex" style={{gap:8, marginTop:8, flexWrap:'wrap'}}>
           <select className="input-text" style={{maxWidth:220}} value={remGroup} onChange={e=>setRemGroup(e.target.value)}>
             <option value="">General (sin grupo)</option>
-            {GROUPS.map(g=><option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
+            {jucumOpenGroups(remGroup).map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
           </select>
           <input type="date" className="input-text" style={{maxWidth:170}} value={due} onChange={e=>setDue(e.target.value)} />
           <button className="btn-save" onClick={add}>Agregar</button>
@@ -554,7 +554,7 @@ function RemindersPanel({ onChange }) {
           <div className="sec-title">Mis recordatorios</div>
           <select className="input-text" style={{maxWidth:200}} value={scope} onChange={e=>setScope(e.target.value)}>
             <option value="all">Todos</option>
-            {GROUPS.map(g=><option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
+            {jucumOpenGroups(scope).map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
           </select>
         </div>
         {reminders.length===0 ? <div className="empty-state"><div className="icon">🔔</div>Sin recordatorios.</div> : (

@@ -58,7 +58,7 @@ function RegisterStudentForm({ onClose, onDone, prefill }) {
   const [busy, setBusy] = rgUseState(false);
   const set = (k, v) => setF(s => ({ ...s, [k]: v }));
   const isMinor = f.age !== '' && Number(f.age) < 18;
-  const groups = D.GROUPS.filter(g => g.level === f.level);
+  const groups = jucumOpenGroups(f.group, D.GROUPS).filter(g => g.level === f.level);   // GRUPOS-CERRADOS-FUERA-V1
   const username = f.fullName ? window.JUCUM_REG.usernameFrom(f.fullName) : '';
 
   const submit = async () => {
@@ -197,7 +197,7 @@ function ApproveModal({ reg, onClose, onDone }) {
   const [level, setLevel] = rgUseState(reg.level || 'pre-a1');
   const [group, setGroup] = rgUseState('');
   const [busy, setBusy] = rgUseState(false);
-  const groups = D.GROUPS.filter(g => g.level === level);
+  const groups = jucumOpenGroups(group, D.GROUPS).filter(g => g.level === level);   // GRUPOS-CERRADOS-FUERA-V1
   const approve = async () => {
     if (!group) return;
     setBusy(true);

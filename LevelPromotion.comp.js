@@ -81,7 +81,7 @@ function PromCard({ stu, eligible, onPromote }) {
 function PromoteModal({ stu, onClose, onDone }) {
   const { LEVELS, GROUPS, promoteStudent } = window.JUCUM_DATA;
   const nextLevel = stu.level === 'pre-a1' ? 'a1' : stu.level === 'a1' ? 'a2' : null;
-  const nextGroups = GROUPS.filter(g => g.level === nextLevel);
+  const nextGroups = jucumOpenGroups(null, GROUPS).filter(g => g.level === nextLevel);   // GRUPOS-CERRADOS-FUERA-V1
   const [score, setScore] = pUseState(75);
   const [groupId, setGroupId] = pUseState(nextGroups[0]?.id || '');
   const [err, setErr] = pUseState('');

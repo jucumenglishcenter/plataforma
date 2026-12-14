@@ -346,7 +346,7 @@
               </div>
               <select value={gFilter} onChange={e => setGFilter(e.target.value)} style={{ fontFamily: 'inherit', fontWeight: 800, fontSize: 12, color: '#1F3A8A', border: '1.5px solid var(--border)', borderRadius: 9, padding: '7px 9px', cursor: 'pointer', background: '#fff' }}>
                 <option value="all">Todos los grupos</option>
-                {GROUPS.map(g => <option key={g.id} value={g.id}>{(LEVELS[g.level] || {}).code} · {g.name}</option>)}
+                {jucumOpenGroups(gFilter).map(g => <option key={g.id} value={g.id}>{(LEVELS[g.level] || {}).code} · {g.name}</option>)}
               </select>
               <div style={{ display: 'flex', gap: 5 }}>
                 {[['all', 'Todos'], ['pend', '⏳ Por responder' + (pendN ? ' (' + pendN + ')' : '')]].map(([k, l]) => (

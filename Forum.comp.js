@@ -64,7 +64,7 @@ function Forum({ user, groupOverride }) {
 
   const isTeacher = user.role === 'teacher';
   const [selectedGroup, setSelectedGroup] = fUseState(
-    groupOverride || (isTeacher ? GROUPS[0]?.id : STUDENTS.find(s => s.id === user.studentId)?.group)
+    groupOverride || (isTeacher ? (jucumFirstOpenId() || GROUPS[0]?.id) : STUDENTS.find(s => s.id === user.studentId)?.group)
   );
   const [tick, setTick] = fUseState(0);
   const refresh = () => setTick(t => t + 1);
@@ -126,7 +126,7 @@ function Forum({ user, groupOverride }) {
       {isTeacher && GROUPS.length > 1 && (
         <div className="forum-group-picker">
           <span className="settings-label" style={{marginBottom:0,marginRight:8}}>Ver grupo:</span>
-          {GROUPS.map(g => (
+          {jucumOpenGroups(selectedGroup).map(g => (   /* GRUPOS-CERRADOS-FUERA-V1 */
             <button key={g.id} className={`preset ${selectedGroup === g.id ? 'on' : ''}`} onClick={() => setSelectedGroup(g.id)}>
               {LEVELS[g.level].emoji} {g.name}
             </button>

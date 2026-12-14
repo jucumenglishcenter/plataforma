@@ -128,9 +128,9 @@ function ClassPlanner({ onBack, onGoExams }) {
   /* 👥 GROUP-PICKER-V1 · grupo con el que se trabaja (se recuerda en este equipo) → selector + distintivo de nivel */
   const [curGroup, setCurGroupRaw] = React.useState(() => {
     let saved = null; try { saved = localStorage.getItem('jucum_planner_group_v1'); } catch (e) {}
-    if (saved && GROUPS.some(g => g.id === saved)) return saved;
+    if (saved && GROUPS.some(g => g.id === saved && !g.finishedAt)) return saved;   // GRUPOS-CERRADOS-FUERA-V1: uno recordado que ya cerró no vuelve
     const s = (window.gpSortGroups ? window.gpSortGroups(GROUPS) : groupsSorted()).filter(g => !g.finishedAt);
-    return s[0] ? s[0].id : (GROUPS[0] ? GROUPS[0].id : null);
+    return s[0] ? s[0].id : null;
   });
   const setCurGroup = (id) => { if (!id) return; setCurGroupRaw(id); try { if (window.JUCUM_STORE) window.JUCUM_STORE.set('jucum_planner_group_v1', id); else localStorage.setItem('jucum_planner_group_v1', id); } catch (e) {} };
   const badgeGroup = (screen === 'calendar' || screen === 'class' || screen === 'practice' || screen === 'tareas') ? curGroup : (screen === 'classmode' && classModePlan) ? classModePlan.groupId : null;
@@ -206,7 +206,7 @@ function ClassPlanner({ onBack, onGoExams }) {
 function CalendarHub({ groupId: groupIdProp, setGroupId: setGroupIdProp, cursor, setCursor, selDate, setSelDate, onNewClass, onNewPractice, onEditClass, onEditPractice, onClassMode, onOpenTasks, refreshKey, onChange, onGoExams, onReport, isImported }) {
   const TT = window.JUCUM_TT;
   const { GROUPS } = window.JUCUM_DATA;
-  const [groupIdLocal, setGroupIdLocal] = React.useState(GROUPS[0] ? GROUPS[0].id : null);
+  const [groupIdLocal, setGroupIdLocal] = React.useState(jucumFirstOpenId() || null);   // GRUPOS-CERRADOS-FUERA-V1
   const groupId = setGroupIdProp ? groupIdProp : groupIdLocal;
   const setGroupId = setGroupIdProp || setGroupIdLocal;
   const [summaryDate, setSummaryDate] = React.useState(null);   // ✅ resumen de la clase realizada
@@ -497,7 +497,7 @@ function ClassSummaryModal({ date, groupId, onClose, onDuplicate }) {
 function DuplicateClassModal({ plan, onClose, onDone }) {
   const TT = window.JUCUM_TT;
   const { GROUPS, MODULE_CATALOG } = window.JUCUM_DATA;
-  const others = (GROUPS || []).filter(g => g.id !== plan.groupId);
+  const others = jucumOpenGroups(null, GROUPS || []).filter(g => g.id !== plan.groupId);   // GRUPOS-CERRADOS-FUERA-V1
   const [gid, setGid] = React.useState(others[0] ? others[0].id : (plan.groupId || null));
   const [date, setDate] = React.useState(plan.date || todayYMD());
   const dup = () => {
@@ -815,7 +815,7 @@ function ClassPlanEditor({ date, initial, onSaved, onCancel, onClassMode, defaul
   const TT = window.JUCUM_TT;
   const [cfg, setCfg] = React.useState(() => {
     if (initial) return { level: initial.level, groupId: initial.groupId, moduleId: initial.moduleId, themeGroup: initial.themeGroup || '', lengthMin: initial.lengthMin, sessionLabel: initial.sessionLabel, startTime: initial.startTime || '09:00', emphasis: initial.emphasis, date: initial.date };
-    const gid = defaultGroupId || (GROUPS[0] && GROUPS[0].id) || null;
+    const gid = defaultGroupId || jucumFirstOpenId() || null;   // GRUPOS-CERRADOS-FUERA-V1
     const grp = GROUPS.find(g => g.id === gid);
     const lvl = (grp && grp.level) || 'pre-a1'; const mods = MODULE_CATALOG[lvl] || [];
     const cm = window.JUCUM_DATA.getClassModuleId ? window.JUCUM_DATA.getClassModuleId(gid) : null;
@@ -999,7 +999,7 @@ function ClassPlanEditor({ date, initial, onSaved, onCancel, onClassMode, defaul
 function PracticePlanEditor({ date, initial, onSaved, onCancel, defaultGroupId, onGroupSeen }) {
   const { MODULE_CATALOG, GROUPS } = window.JUCUM_DATA;
   const TT = window.JUCUM_TT;
-  const g0 = GROUPS.find(g => g.id === defaultGroupId) || GROUPS[0] || {};
+  const g0 = GROUPS.find(g => g.id === defaultGroupId) || jucumOpenGroups()[0] || {};   // GRUPOS-CERRADOS-FUERA-V1
   const [groupId, setGroupId] = React.useState(initial ? initial.groupId : (g0.id || null));
   /* 19-sep-2026 · NUNCA caer en otro grupo: si el id guardado no existe (grupo
    * borrado, o creado sin nube), groupReal = null y se avisa en pantalla. Antes

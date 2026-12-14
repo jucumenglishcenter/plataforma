@@ -7,6 +7,20 @@
  *  - LevelRibbon: franja fija del color del nivel arriba de toda la pantalla.
  *  - LevelStamp: sello “Nivel A2 · grupo” (se pone en el encabezado de la pantalla).
  */
+/* 🙈 GRUPOS-CERRADOS-FUERA-V1 (14-dic-2026) · Ari: un grupo finalizado (cerrado, el que el panel
+ * de grupos oculta en «Activos») ya no se ofrece para programar exámenes, tareas, clases, sets,
+ * asistencia ni nada. Sigue en 👥 Grupos → 🎓 Finalizados (diplomas, reabrir).
+ *  - jucumOpenGroups(keep, list): grupos NO finalizados. keep = id (o lista de ids) que se conserva
+ *    aunque esté finalizado: solo el que YA está elegido en esa pantalla, para no dejarla en blanco.
+ *  - jucumFirstOpenId(): el primer grupo abierto (para el grupo que una pantalla elige por defecto). */
+function jucumOpenGroups(keep, list) {
+  const all = list || (window.JUCUM_DATA && window.JUCUM_DATA.GROUPS) || [];
+  const ks = [].concat(keep == null ? [] : keep);
+  return all.filter(g => g && (!g.finishedAt || ks.indexOf(g.id) >= 0));
+}
+function jucumFirstOpenId(list) { const o = jucumOpenGroups(null, list); return o[0] ? o[0].id : ''; }
+window.jucumOpenGroups = jucumOpenGroups; window.jucumFirstOpenId = jucumFirstOpenId;
+
 const GP_LV_ORDER = ['pre-a1', 'a1', 'a2'];
 function gpLevel(lv) {
   const L = (window.JUCUM_DATA && window.JUCUM_DATA.LEVELS) || {};
@@ -27,12 +41,13 @@ function GpChip({ level, small }) {
   return <span style={{display:'inline-flex', alignItems:'center', borderRadius:7, padding: small ? '1px 6px' : '2px 8px', fontSize: small ? 10.5 : 11.5, fontWeight:900, whiteSpace:'nowrap', background:L.color + '1F', color:L.dark, border:'1px solid ' + L.color + '66', flex:'none'}}>{L.code}</span>;
 }
 
-function GroupPicker({ value, onChange, groups, allOption, placeholder, invalid, style }) {
+function GroupPicker({ value, onChange, groups, allOption, placeholder, invalid, style, includeFinished }) {
   const [open, setOpen] = React.useState(false);
   const [q, setQ] = React.useState('');
   const boxRef = React.useRef(null);
   const inRef = React.useRef(null);
-  const list = gpSort(groups || ((window.JUCUM_DATA && window.JUCUM_DATA.GROUPS) || []));
+  const base = groups || ((window.JUCUM_DATA && window.JUCUM_DATA.GROUPS) || []);
+  const list = gpSort(includeFinished ? base : jucumOpenGroups(value, base));   // GRUPOS-CERRADOS-FUERA-V1
   const cur = list.find(g => g.id === value) || null;
   React.useEffect(() => {
     if (!open) return;
@@ -121,4 +136,66 @@ function LevelStamp({ groupId }) {
   );
 }
 
-Object.assign(window, { GroupPicker, LevelRibbon, LevelStamp, gpSortGroups: gpSort });
+
+/* 👥 GRUPOS-POR-NIVEL-V1 (14-dic-2026) · Ari: en 🎓 Exámenes las pestañas de grupos se amontonaban.
+ * Ahora todos los grupos ABIERTOS se ven a la vez, ordenados en una fila por nivel (Pre-A1 · A1 · A2),
+ * con nombre corto (sin repetir el nivel). Nada se esconde en un menú. Se recuerda el último elegido. */
+function gpShortName(g) {
+  let n = String(g && g.name || '').replace(/^\s*(pre-?a1|a1|a2)\b\s*/i, '').replace(/^\((\w+)\)\s*[-·–:]\s*/, '$1 · ').replace(/^[-·–:]\s*/, '').trim();
+  return n || String(g && g.name || '');
+}
+/* orden dentro del nivel: por el primer día de clase (lunes → domingo), luego por hora; sin días, al final */
+const GP_DIAS = ['lunes','martes','miercoles','jueves','viernes','sabado','domingo'];
+function gpDayKey(g) {
+  const s = String(g && g.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  let best = 99; GP_DIAS.forEach((d, i) => { const p = s.indexOf(d); if (p >= 0 && i < best) best = i; });
+  const m = s.match(/(\d{1,2}):(\d{2})\s*(am|pm)?/); let h = 99;
+  if (m) { h = (+m[1] % 12) + (m[3] === 'pm' ? 12 : 0) + (+m[2]) / 60; }
+  return best * 100 + h;
+}
+function GroupLevelChooser({ value, onChange, groups, title }) {
+  const list = gpSort(groups || jucumOpenGroups(value)).sort((a, b) => (GP_LV_ORDER.indexOf(a.level) - GP_LV_ORDER.indexOf(b.level)) || (gpDayKey(a) - gpDayKey(b)) || gpShortName(a).localeCompare(gpShortName(b)));
+  const secs = [];
+  list.forEach(g => { const s = gpSection(g); let x = secs.find(y => y.k === s); if (!x) { x = { k: s, items: [] }; secs.push(x); } x.items.push(g); });
+  const ord = k => { const i = GP_LV_ORDER.indexOf(k); return i >= 0 ? i : k === 'otros' ? 8 : k === 'fin' ? 9 : 7; };
+  secs.sort((a, b) => ord(a.k) - ord(b.k));
+  return (
+    <div style={{background:'#fff', border:'1px solid #E3DCC9', borderRadius:16, padding:'12px 14px', display:'flex', flexDirection:'column', gap:8, marginTop:14}}>
+      <div style={{fontSize:11.5, fontWeight:900, letterSpacing:'.04em', textTransform:'uppercase', color:'#8a7f6a'}}>{title || '👥 Elige el grupo'} · {list.length}</div>
+      {secs.map(sec => {
+        const L = sec.k === 'fin' ? { code:'🎓 Finalizados', dark:'#8a7f6a', color:'#C9BFA6' } : sec.k === 'otros' ? { code:'Otros', dark:'#8a7f6a', color:'#C9BFA6' } : gpLevel(sec.k);
+        return (
+          <div key={sec.k} style={{display:'flex', alignItems:'flex-start', gap:10, borderTop:'1px solid #F1ECE0', paddingTop:8}}>
+            <span style={{flex:'0 0 74px', marginTop:7, fontSize:12, fontWeight:900, color:L.dark, display:'inline-flex', alignItems:'center', gap:6}}>
+              <span style={{width:9, height:9, borderRadius:'50%', background:L.color, flex:'none'}}></span>{L.code}
+            </span>
+            <div style={{flex:1, minWidth:0, display:'flex', flexWrap:'wrap', gap:6}}>
+              {sec.items.map(g => {
+                const on = g.id === value, gl = gpLevel(g.level);
+                return (
+                  <button key={g.id} type="button" onClick={() => onChange && onChange(g.id)} title={g.name} aria-pressed={on} style={{
+                    fontFamily:'inherit', fontWeight: on ? 900 : 700, fontSize:12.5, cursor:'pointer', borderRadius:10, minHeight:36,
+                    padding:'6px 11px', textAlign:'left', maxWidth:'100%', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap',
+                    border:'1.5px solid ' + (on ? gl.color : '#E3DCC9'), background: on ? gl.color + '22' : '#FBF9F4', color: on ? gl.dark : '#4A4538',
+                    boxShadow: on ? '0 0 0 2px ' + gl.color + '33' : 'none' }}>
+                    {on ? '✓ ' : ''}{gpShortName(g)}{(sec.k === 'otros' || sec.k === 'fin') ? ' · ' + gl.code : ''}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+      {!list.length && <div style={{fontSize:13, fontWeight:700, color:'#8a7f6a'}}>No hay grupos abiertos.</div>}
+    </div>
+  );
+}
+/* recuerda el grupo elegido en Exámenes (solo si sigue abierto) */
+function gpExamsInitial(initialGroup) {
+  if (initialGroup) return initialGroup;
+  let v = ''; try { v = localStorage.getItem('jucum_exams_group_v1') || ''; } catch (e) {}
+  const op = jucumOpenGroups();
+  return (op.find(g => g.id === v) || op[0] || {}).id || null;
+}
+function gpExamsRemember(id) { try { if (window.JUCUM_STORE) window.JUCUM_STORE.set('jucum_exams_group_v1', id); else localStorage.setItem('jucum_exams_group_v1', id); } catch (e) {} }
+Object.assign(window, { GroupPicker, LevelRibbon, LevelStamp, gpSortGroups: gpSort, GroupLevelChooser, gpExamsInitial, gpExamsRemember, gpShortName });

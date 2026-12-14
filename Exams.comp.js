@@ -69,7 +69,7 @@ function TeacherExams({ onBack, canDefine, hideBack, initialTab }) {
         {canDefine && <button className={`mm-tab ${tab==='weights'?'on':''}`} onClick={() => setTab('weights')}>⚖️ Peso examen</button>}
       </div>
 
-      <ExamReadyBanner />
+      {/* EXAMENES-SIN-LISTOS-V1: sin «Listos para examen» */}
 
       {tab === 'weights' && canDefine ? <ModuleWeightPanel /> : tab === 'define' && canDefine ? (
         exams.length === 0
@@ -356,7 +356,7 @@ function WindowForm({ onClose, onSaved }) {
   const X = window.JUCUM_EXAMS;
   const exams = X.getExams();
   const [examId, setExamId] = exUseState(exams[0]?.id || '');
-  const [groupId, setGroupId] = exUseState(GROUPS[0]?.id || '');
+  const [groupId, setGroupId] = exUseState(jucumFirstOpenId() || '');
   const [mode, setMode] = exUseState('group');
   const [picked, setPicked] = exUseState([]);
   const [closesAt, setClosesAt] = exUseState('');
@@ -386,7 +386,7 @@ function WindowForm({ onClose, onSaved }) {
           <div className="settings-block">
             <div className="settings-label">Grupo</div>
             <select className="input-text" style={{width:'100%'}} value={groupId} onChange={e=>{ setGroupId(e.target.value); setPicked([]); }}>
-              {GROUPS.map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
+              {jucumOpenGroups(groupId).map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
             </select>
           </div>
           <div className="settings-block">
@@ -590,7 +590,7 @@ Object.assign(window, { TeacherExams, StudentExams, WindowCard, ExamGradeModal, 
 function DemoExamModal({ onClose, onDone }) {
   const { GROUPS, LEVELS } = window.JUCUM_DATA;
   const X = window.JUCUM_EXAMS;
-  const [groupId, setGroupId] = exUseState(GROUPS[0]?.id || '');
+  const [groupId, setGroupId] = exUseState(jucumFirstOpenId() || '');
   const [err, setErr] = exUseState('');
   const go = () => {
     const r = X.createDemoExam(groupId);
@@ -608,7 +608,7 @@ function DemoExamModal({ onClose, onDone }) {
           <div className="settings-block">
             <div className="settings-label">Grupo (usa tu grupo de prueba)</div>
             <select className="input-text" style={{width:'100%'}} value={groupId} onChange={e=>setGroupId(e.target.value)}>
-              {GROUPS.map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
+              {jucumOpenGroups(groupId).map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
             </select>
           </div>
           <div className="modal-actions"><button className="btn-cancel" onClick={onClose}>Cancelar</button><button className="btn-save" onClick={go}>🧪 Crear y abrir</button></div>
@@ -621,12 +621,12 @@ function DemoExamModal({ onClose, onDone }) {
 /* ═══ Panel del profesor: exámenes por módulo (anunciar + publicar) ═══ */
 function ModuleExamPanel({ onChange }) {
   const { GROUPS, LEVELS, MODULE_CATALOG } = window.JUCUM_DATA;
-  const [groupId, setGroupId] = exUseState(GROUPS[0]?.id || '');
+  const [groupId, setGroupId] = exUseState(jucumFirstOpenId() || '');
   const [, setTick] = exUseState(0);
   const refresh = () => { setTick(t => t + 1); onChange && onChange(); };
   const group = GROUPS.find(g => g.id === groupId);
   const mods = group ? (MODULE_CATALOG[group.level] || []) : [];
-  if (!GROUPS.length) return <div className="scard"><div className="empty-state"><div className="icon">👥</div>No hay grupos todavía.</div></div>;
+  if (!jucumOpenGroups(groupId).length) return <div className="scard"><div className="empty-state"><div className="icon">👥</div>No hay grupos abiertos.</div></div>;
   return (
     <div className="scard">
       <div className="sec-head">
@@ -635,7 +635,7 @@ function ModuleExamPanel({ onChange }) {
       </div>
       <div className="settings-hint" style={{marginBottom:10}}>Desarrollo sube el examen de cada módulo. Tú solo lo <b>anuncias</b> (con fecha → les llega aviso) y lo <b>publicas</b> (lo abre para el grupo).</div>
       <div className="preset-row" style={{flexWrap:'wrap', marginBottom:14}}>
-        {GROUPS.map(g => <button key={g.id} className={`preset ${groupId===g.id?'on':''}`} onClick={()=>setGroupId(g.id)}>{LEVELS[g.level]?.emoji} {g.name}</button>)}
+        {jucumOpenGroups(groupId).map(g => <button key={g.id} className={`preset ${groupId===g.id?'on':''}`} onClick={()=>setGroupId(g.id)}>{LEVELS[g.level]?.emoji} {g.name}</button>)}
       </div>
       {mods.length===0 ? <div className="settings-hint">Este grupo no tiene módulos.</div> : (
         <div style={{display:'flex', flexDirection:'column', gap:10}}>

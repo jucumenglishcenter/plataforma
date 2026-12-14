@@ -84,14 +84,17 @@ function ecEstado(group, it) {
 
 function ExamsCenter({ onBack, hideBack, initialGroup, canDefine }) {
   const { GROUPS, LEVELS } = window.JUCUM_DATA;
-  const [groupId, setGroupId] = ecUS(initialGroup || (GROUPS[0] ? GROUPS[0].id : null));
+  const [groupId, setGroupIdRaw] = ecUS(() => gpExamsInitial(initialGroup));   // GRUPOS-POR-NIVEL-V1
+  const setGroupId = (id) => { setGroupIdRaw(id); gpExamsRemember(id); };
+  /* GRUPOS-CERRADOS-FUERA-V1 · pestañas = solo grupos abiertos (más el que llegó elegido desde su grupo) */
+  const tabGroups = jucumOpenGroups(initialGroup);
   const [selId, setSelId] = ecUS(null);
   const [classic, setClassic] = ecUS(false);
   const [demoOpen, setDemoOpen] = ecUS(false);
   const [, setTick] = ecUS(0);
   const refresh = () => setTick(t => t + 1);
   ecUE(() => { const f = () => refresh(); window.addEventListener('jucum:examflow', f); return () => window.removeEventListener('jucum:examflow', f); }, []);
-  const group = GROUPS.find(g => g.id === groupId) || GROUPS[0];
+  const group = tabGroups.find(g => g.id === groupId) || tabGroups[0];
 
   if (classic) return (
     <>
@@ -99,7 +102,7 @@ function ExamsCenter({ onBack, hideBack, initialGroup, canDefine }) {
       <TeacherExams onBack={onBack} hideBack canDefine={canDefine} initialTab={typeof classic === 'string' ? classic : undefined} />
     </>
   );
-  if (!group) return <main>{!hideBack && <button className="back-btn" onClick={onBack}>← Volver al panel</button>}<div className="scard"><div className="empty-state"><div className="icon">👥</div>No hay grupos todavía.</div></div></main>;
+  if (!group) return <main>{!hideBack && <button className="back-btn" onClick={onBack}>← Volver al panel</button>}<div className="scard"><div className="empty-state"><div className="icon">👥</div>No hay grupos abiertos.</div></div></main>;
 
   const items = ecItems(group);
   const est = items.map(it => ecEstado(group, it));
@@ -125,24 +128,11 @@ function ExamsCenter({ onBack, hideBack, initialGroup, canDefine }) {
         </div>
       </div>
 
-      {window.ExamReadyBanner && <ExamReadyBanner />}
+      {/* EXAMENES-SIN-LISTOS-V1 (14-dic): se quitó el bloque «Listos para examen» (Ari ya lo ve en otro apartado) */}
 
-      <div style={{display:'flex', flexWrap:'wrap', gap:4, alignItems:'flex-end', padding:'0 10px', position:'relative', zIndex:2, marginTop:14}}>
-        {GROUPS.map(g => {
-          const lv = LEVELS[g.level] || {}; const on = g.id === group.id;
-          return (
-            <button key={g.id} onClick={() => { setGroupId(g.id); setSelId(null); }} style={{
-              border:'1.5px solid ' + (on ? '#D5CDBB' : '#DDD5C4'), borderBottom:'none', background: on ? '#fff' : '#EFEAE0',
-              color: on ? 'var(--text)' : '#6B6455', borderRadius:'11px 11px 0 0', padding: on ? '11px 15px 12px' : '8px 15px 10px',
-              fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:12.5, cursor:'pointer', display:'inline-flex', alignItems:'center', gap:7,
-              marginBottom:-1.5, borderTop: on ? '3px solid ' + (lv.color || '#F9A825') : '1.5px solid #DDD5C4',
-              boxShadow: on ? '0 -3px 8px rgba(0,0,0,.05)' : 'none' }}>
-              <span style={{width:9, height:9, borderRadius:'50%', background: lv.color || '#999', flexShrink:0}}></span>{g.name}
-            </button>
-          );
-        })}
-      </div>
-      <div style={{background:'#fff', border:'1.5px solid #D5CDBB', borderRadius:14, padding:18, position:'relative', zIndex:1, boxShadow:'0 2px 4px rgba(0,0,0,.06),0 8px 20px rgba(0,0,0,.08)'}}>
+      <GroupLevelChooser value={group.id} groups={tabGroups} onChange={id => { setGroupId(id); setSelId(null); }} />
+      <div style={{background:'#fff', border:'1.5px solid #D5CDBB', borderTop:'4px solid ' + ((LEVELS[group.level] || {}).color || '#F9A825'), borderRadius:14, padding:18, marginTop:12, position:'relative', zIndex:1, boxShadow:'0 2px 4px rgba(0,0,0,.06),0 8px 20px rgba(0,0,0,.08)'}}>
+        <div style={{fontFamily:"'Fredoka',sans-serif", fontWeight:600, fontSize:17, marginBottom:8, color:(LEVELS[group.level] || {}).dark || '#333'}}>{(LEVELS[group.level] || {}).code} · {gpShortName(group)}</div>
         <EcReglasStrip group={group} onChange={refresh} />
         <div style={{display:'flex', flexWrap:'wrap', gap:16, alignItems:'flex-start'}}>
           <div style={{flex:'1 1 220px', maxWidth:300, minWidth:0, display:'flex', flexDirection:'column', gap:4}}>

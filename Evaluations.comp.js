@@ -246,7 +246,7 @@ function TeacherEvaluate({ onBack, hideBack }) {
     }
     return true;
   };
-  const shownGroups = GROUPS.filter(g => groupFilter === 'all' || g.id === groupFilter);
+  const shownGroups = jucumOpenGroups(groupFilter).filter(g => groupFilter === 'all' || g.id === groupFilter);   // GRUPOS-CERRADOS-FUERA-V1
 
   return (
     <main>
@@ -270,7 +270,7 @@ function TeacherEvaluate({ onBack, hideBack }) {
             <span className="tt-sort-lab">Grupo</span>
             <select value={groupFilter} onChange={e=>setGroupFilter(e.target.value)}>
               <option value="all">Todos los grupos</option>
-              {GROUPS.map(g => <option key={g.id} value={g.id}>{LEVELS[g.level].code} · {g.name}</option>)}
+              {jucumOpenGroups(groupFilter).map(g => <option key={g.id} value={g.id}>{LEVELS[g.level].code} · {g.name}</option>)}
             </select>
           </div>
         </div>

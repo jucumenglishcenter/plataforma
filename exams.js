@@ -233,6 +233,7 @@ function groupsReadyForExam() {
   const D = window.JUCUM_DATA;
   if (!D) return [];
   return (D.GROUPS || []).map(g => {
+    if (g.finishedAt) return null;   // GRUPOS-CERRADOS-FUERA-V1: un grupo cerrado no da examen
     const members = D.STUDENTS.filter(s => s.group === g.id);
     if (!members.length) return null;
     const readies = members.map(s => D.getStudentReadiness(s));

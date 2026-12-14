@@ -17,7 +17,7 @@ const STATUS = {
 function TeacherAttendance({ onBack, embedded }) {
   const { GROUPS, STUDENTS, LEVELS } = window.JUCUM_DATA;
   const A = window.JUCUM_ATT;
-  const [groupId, setGroupId] = atUseState(GROUPS[0]?.id || '');
+  const [groupId, setGroupId] = atUseState(jucumFirstOpenId() || '');   // GRUPOS-CERRADOS-FUERA-V1
   const [date, setDate] = atUseState(A.todayStr());
   const [, setTick] = atUseState(0);
   const refresh = () => setTick(t => t + 1);
@@ -47,7 +47,7 @@ function TeacherAttendance({ onBack, embedded }) {
           <div>
             <div className="settings-label">Grupo</div>
             <select className="input-text" value={groupId} onChange={e=>setGroupId(e.target.value)}>
-              {GROUPS.map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
+              {jucumOpenGroups(groupId).map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
             </select>
           </div>
           <div>
@@ -138,7 +138,7 @@ function AdminAttendance() {
         <div className="row-flex" style={{marginBottom:12}}>
           <select className="input-text" value={groupId} onChange={e=>setGroupId(e.target.value)}>
             <option value="all">Todos los grupos</option>
-            {GROUPS.map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
+            {jucumOpenGroups(groupId).map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
           </select>
         </div>
         <div className="sm-list">

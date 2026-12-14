@@ -389,7 +389,7 @@ function tiParse(lines, groupId, fileName) {
 }
 function TaskImportModal({ onClose, onParsed, onDocSets }) {
   const { GROUPS } = window.JUCUM_DATA;
-  const [gid, setGid] = tUseState(() => { let v = ''; try { v = localStorage.getItem('jucum_planner_group_v1') || ''; } catch (e) {} return (GROUPS.find(g => g.id === v) || GROUPS[0] || {}).id || ''; });
+  const [gid, setGid] = tUseState(() => { let v = ''; try { v = localStorage.getItem('jucum_planner_group_v1') || ''; } catch (e) {} const op = jucumOpenGroups(); return (op.find(g => g.id === v) || op[0] || {}).id || ''; });   // GRUPOS-CERRADOS-FUERA-V1
   const [busy, setBusy] = tUseState(false); const [err, setErr] = tUseState('');
   const fileRef = tUseRef(null);
   const read = async (f) => {
@@ -410,7 +410,7 @@ function TaskImportModal({ onClose, onParsed, onDocSets }) {
         <div className="modal-body">
           {err && <div className="err" style={{marginBottom:12}}>⚠ {err}</div>}
           <div className="settings-block"><div className="settings-label">1 · ¿Para qué grupo?</div>
-            {window.GroupPicker ? <GroupPicker value={gid} onChange={e => setGid(e.target.value)} /> : <select className="input-text" style={{width:'100%'}} value={gid} onChange={e => setGid(e.target.value)}>{GROUPS.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select>}
+            {window.GroupPicker ? <GroupPicker value={gid} onChange={e => setGid(e.target.value)} /> : <select className="input-text" style={{width:'100%'}} value={gid} onChange={e => setGid(e.target.value)}>{jucumOpenGroups(gid).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select>}
           </div>
           <div className="settings-block"><div className="settings-label">2 · Tu documento (.pdf · .docx · .txt)</div>
             <div onClick={() => !busy && fileRef.current && fileRef.current.click()} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); read(e.dataTransfer.files[0]); }} style={{border:'2px dashed #9FB0DA', borderRadius:14, padding:'22px 14px', textAlign:'center', cursor:'pointer', background:'#F7F9FE', fontWeight:800, color:'#3F5BB8', fontSize:14}}>{busy ? 'Leyendo…' : '📎 Toca o arrastra el archivo aquí'}</div>
@@ -523,7 +523,7 @@ function TeacherAssignments({ onBack, embedded, groupId: gidProp, onGroupChange,
   const [retrying, setRetrying] = tUseState(false);
   const refresh = () => setTick(t => t + 1);
   /* TASKS-BY-GROUP-V1 */
-  const [gidOwn, setGidOwn] = tUseState(() => { let v = ''; try { v = localStorage.getItem('jucum_planner_group_v1') || ''; } catch (e) {} return (GROUPS.find(g => g.id === v) || {}).id || ''; });
+  const [gidOwn, setGidOwn] = tUseState(() => { let v = ''; try { v = localStorage.getItem('jucum_planner_group_v1') || ''; } catch (e) {} return (jucumOpenGroups().find(g => g.id === v) || {}).id || ''; });   // GRUPOS-CERRADOS-FUERA-V1
   const gid = (gidProp !== undefined && GROUPS.some(g => g.id === gidProp)) ? gidProp : gidOwn;
   const setGid = (id) => { setGidOwn(id); setSel([]); setFilt(null); if (onGroupChange) onGroupChange(id); else { try { if (window.JUCUM_STORE) window.JUCUM_STORE.set('jucum_planner_group_v1', id); else localStorage.setItem('jucum_planner_group_v1', id); } catch (e) {} } };
   const [filt, setFilt] = tUseState(null);
@@ -600,7 +600,7 @@ function TeacherAssignments({ onBack, embedded, groupId: gidProp, onGroupChange,
         const infoAll = {}; assignments.forEach(a => { infoAll[a.id] = tbgInfo(a, T, STUDENTS); });
         const revByG = {}; assignments.forEach(a => { if (infoAll[a.id].rev) revByG[a.groupId] = (revByG[a.groupId] || 0) + infoAll[a.id].rev; });
         const pickerEl = GP ? <GP value={gid} onChange={e => setGid(e.target.value)} placeholder="— Elige el grupo —" /> :
-          <select className="input-text" value={gid} onChange={e => setGid(e.target.value)}><option value="">— Elige el grupo —</option>{GROUPS.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select>;
+          <select className="input-text" value={gid} onChange={e => setGid(e.target.value)}><option value="">— Elige el grupo —</option>{jucumOpenGroups(gid).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select>;
         if (!group) {
           const pend = GROUPS.filter(g => revByG[g.id] && !g.finishedAt);
           return (<>
@@ -918,7 +918,7 @@ function AssignmentForm({ onClose, onSaved, initial, prefill }) {
   const [showStruct, setShowStruct] = tUseState(() => { const s0 = initMeta.structured || {}; const { docset, ...rest } = s0; return hasStructured(rest); });
   const [preview, setPreview] = tUseState(false);
   const [due, setDue] = tUseState(toLocalInput(P0?.dueAt));
-  const [groupId, setGroupId] = tUseState(P0?.groupId || GROUPS[0]?.id || '');
+  const [groupId, setGroupId] = tUseState(P0?.groupId || jucumFirstOpenId() || '');   // GRUPOS-CERRADOS-FUERA-V1
   const [mode, setMode] = tUseState((P0?.targetStudentIds || []).length > 0 ? 'students' : 'group');
   const [picked, setPicked] = tUseState(P0?.targetStudentIds || []);
   const [gradable, setGradable] = tUseState(!!P0?.gradable);
@@ -1007,7 +1007,7 @@ function AssignmentForm({ onClose, onSaved, initial, prefill }) {
           <div className="settings-block">
             <div className="settings-label">Grupo</div>
             <select className="input-text" style={{width:'100%'}} value={groupId} onChange={e => { setGroupId(e.target.value); setPicked([]); }}>
-              {GROUPS.map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
+              {jucumOpenGroups(groupId).map(g => <option key={g.id} value={g.id}>{LEVELS[g.level]?.emoji} {g.name}</option>)}
             </select>
           </div>
 

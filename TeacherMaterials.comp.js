@@ -101,7 +101,7 @@ function TeacherMaterials({ onBack }) {
 
       {tab === 'groups' ? (
         <div style={{display:'flex', flexDirection:'column', gap:18}}>
-          {GROUPS.map(g => {
+          {jucumOpenGroups().map(g => {   /* GRUPOS-CERRADOS-FUERA-V1 */
             const lv = LEVELS[g.level];
             const settings = getGroupSettings(g.id);
             const activeIds = (settings.activeModuleIds && settings.activeModuleIds.length)

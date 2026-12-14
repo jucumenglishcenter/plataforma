@@ -206,7 +206,7 @@ function TeacherAssessment({ onBack, canDefine, initialTab }) {
 function PrepNotas() {
   const { GROUPS, STUDENTS, LEVELS, MODULE_CATALOG, getStudentReadiness } = window.JUCUM_DATA;
   const X = window.JUCUM_EXAMS;
-  const [gid, setGid] = React.useState(GROUPS[0] ? GROUPS[0].id : null);
+  const [gid, setGid] = React.useState(jucumFirstOpenId() || null);   // GRUPOS-CERRADOS-FUERA-V1
   const [openId, setOpenId] = React.useState(null);
   const [, setTick] = React.useState(0);
   const refresh = () => setTick(t => t + 1);
@@ -229,7 +229,7 @@ function PrepNotas() {
       <div className="tt-toolbar" style={{marginTop:14}}>
         <span className="tt-sort-lab">Grupo</span>
         <select value={gid || ''} onChange={e => { setGid(e.target.value); setOpenId(null); }} style={{fontFamily:'inherit', fontWeight:800, fontSize:13, border:'1.5px solid var(--border)', borderRadius:10, padding:'8px 11px', cursor:'pointer', background:'#fff'}}>
-          {GROUPS.map(x => <option key={x.id} value={x.id}>{LEVELS[x.level].code} · {x.name}</option>)}
+          {jucumOpenGroups(gid).map(x => <option key={x.id} value={x.id}>{LEVELS[x.level].code} · {x.name}</option>)}
         </select>
         <span className="tt-sort-lab" style={{marginLeft:'auto'}}>{members.length} alumno{members.length === 1 ? '' : 's'}</span>
       </div>

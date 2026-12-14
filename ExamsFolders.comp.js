@@ -47,13 +47,16 @@ function M1FormsButton({ group, onChange }) {
 /* ═══════════════ PROFESOR · Carpetas por grupo ═══════════════ */
 function TeacherExamsFolders({ onBack, hideBack, initialGroup, canDefine }) {
   const { GROUPS, LEVELS } = window.JUCUM_DATA;
-  const [groupId, setGroupId] = exfUS(initialGroup || (GROUPS[0] ? GROUPS[0].id : null));
+  const [groupId, setGroupIdRaw] = exfUS(() => gpExamsInitial(initialGroup));   // GRUPOS-POR-NIVEL-V1
+  const setGroupId = (id) => { setGroupIdRaw(id); gpExamsRemember(id); };
+  /* GRUPOS-CERRADOS-FUERA-V1 · pestañas = solo grupos abiertos (más el que llegó elegido desde su grupo) */
+  const tabGroups = jucumOpenGroups(initialGroup);
   const [demoOpen, setDemoOpen] = exfUS(false);
   const [classic, setClassic] = exfUS(false);
   const [tick, setTick] = exfUS(0);
   const refresh = () => setTick(t => t + 1);
   exfUE(() => { const f = () => refresh(); window.addEventListener('jucum:examflow', f); return () => window.removeEventListener('jucum:examflow', f); }, []);
-  const group = GROUPS.find(g => g.id === groupId) || GROUPS[0];
+  const group = tabGroups.find(g => g.id === groupId) || tabGroups[0];
 
   if (classic) return (
     <>
@@ -61,7 +64,7 @@ function TeacherExamsFolders({ onBack, hideBack, initialGroup, canDefine }) {
       <TeacherExams onBack={onBack} hideBack canDefine={canDefine} initialTab={typeof classic === 'string' ? classic : undefined} />
     </>
   );
-  if (!group) return <main>{!hideBack && <button className="back-btn" onClick={onBack}>← Volver al panel</button>}<div className="scard"><div className="empty-state"><div className="icon">👥</div>No hay grupos todavía.</div></div></main>;
+  if (!group) return <main>{!hideBack && <button className="back-btn" onClick={onBack}>← Volver al panel</button>}<div className="scard"><div className="empty-state"><div className="icon">👥</div>No hay grupos abiertos.</div></div></main>;
 
   return (
     <main>
@@ -80,24 +83,10 @@ function TeacherExamsFolders({ onBack, hideBack, initialGroup, canDefine }) {
         </div>
       </div>
 
-      {window.ExamReadyBanner && <ExamReadyBanner />}
+      {/* EXAMENES-SIN-LISTOS-V1 (14-dic): sin el bloque «Listos para examen» */}
 
-      {/* Pestañas tipo carpeta */}
-      <div style={{display:'flex', flexWrap:'wrap', gap:4, alignItems:'flex-end', padding:'0 10px', position:'relative', zIndex:2, marginTop:14}}>
-        {GROUPS.map(g => {
-          const lv = LEVELS[g.level] || {}; const on = g.id === group.id;
-          return (
-            <button key={g.id} onClick={() => setGroupId(g.id)} style={{
-              border:'1.5px solid ' + (on ? '#D5CDBB' : '#DDD5C4'), borderBottom:'none', background: on ? '#fff' : '#EFEAE0',
-              color: on ? 'var(--text)' : '#6B6455', borderRadius:'11px 11px 0 0', padding: on ? '11px 15px 12px' : '8px 15px 10px',
-              fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:12.5, cursor:'pointer', display:'inline-flex', alignItems:'center', gap:7,
-              marginBottom:-1.5, borderTop: on ? '3px solid ' + (lv.color || '#F9A825') : '1.5px solid #DDD5C4',
-              boxShadow: on ? '0 -3px 8px rgba(0,0,0,.05)' : 'none' }}>
-              <span style={{width:9, height:9, borderRadius:'50%', background: lv.color || '#999', flexShrink:0}}></span>{g.name}
-            </button>
-          );
-        })}
-      </div>
+      <GroupLevelChooser value={group.id} groups={tabGroups} onChange={setGroupId} />
+      <div style={{height:12}}></div>
       <GroupExamFolder key={group.id + ':' + tick} group={group} onChange={refresh} />
 
       <div style={{display:'flex', gap:10, flexWrap:'wrap', alignItems:'center', marginTop:12, fontSize:11.5, fontWeight:700, color:'var(--text-soft)'}}>

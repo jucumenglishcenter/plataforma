@@ -337,7 +337,7 @@ function ClassBoard({ roster, groupId, onSelect }) {
 function LiveClassroom({ groupId, embedded, lockGroup, focusKeys, planId }) {
   const D = window.JUCUM_DATA;
   const GROUPS = D.GROUPS || [];
-  const [gid, setGid] = React.useState(groupId || (GROUPS[0] && GROUPS[0].id) || '');
+  const [gid, setGid] = React.useState(groupId || jucumFirstOpenId(GROUPS) || '');   // GRUPOS-CERRADOS-FUERA-V1
   const [rows, setRows] = React.useState(null);
   /* P1 · VIVO-NUBE-V1 (30-oct): «practicó hoy» también mira daily_sessions de la NUBE (JUCUM_SEG), no solo la copia del equipo */
   const lcS = window.JUCUM_SEG;
@@ -376,7 +376,7 @@ function LiveClassroom({ groupId, embedded, lockGroup, focusKeys, planId }) {
     return () => { stop(); clearInterval(t); };
   }, []);
 
-  const group = GROUPS.find(g => g.id === gid) || GROUPS[0];
+  const group = GROUPS.find(g => g.id === gid) || jucumOpenGroups(null, GROUPS)[0] || GROUPS[0];
   if (!group) return <div className="empty-state"><div className="icon">🏫</div>Aún no hay grupos creados.</div>;
   const level = D.LEVELS[group.level] || { color:'#F9A825', dark:'#E65100' };
   const settings = D.getGroupSettings(group.id);
@@ -470,7 +470,7 @@ function LiveClassroom({ groupId, embedded, lockGroup, focusKeys, planId }) {
                 border:'1.5px solid ' + ((D.LEVELS[group.level] || {}).dark || '#333'), background:'#fff', color:(D.LEVELS[group.level] || {}).dark || '#333'}}>
                 {(D.LEVELS[group.level] || {}).emoji} {group.name} <span style={{fontSize:10, color:'#9A9A9A'}}>· grupo de la clase</span>
               </span>
-            : GROUPS.map(g => {
+            : jucumOpenGroups(gid, GROUPS).map(g => {   /* GRUPOS-CERRADOS-FUERA-V1 */
             const on = g.id === group.id;
             const lv = D.LEVELS[g.level] || {};
             return (
