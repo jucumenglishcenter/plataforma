@@ -84,6 +84,8 @@ function ManageModules({ onBack }) {
       quizOrdenar: String(a.quizOrdenar || '').trim() || undefined,
       open: a.open === true || undefined,
       latent: a.latent === true || undefined,
+      /* 🔁 PREA1-PLAN7-V1: notas que viajan desde las actividades viejas ("Módulo|id") */
+      antes: Array.isArray(a.antes) && a.antes.length ? a.antes.map(x => String(x)) : undefined,
     }));
     const data = {
       name: String(cat.module || cat.name || '').trim(),

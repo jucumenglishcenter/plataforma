@@ -568,6 +568,29 @@ function StudentDashboard({ user, onLogout }) {
     return () => window.removeEventListener('focus', l);
   }, [student.id]);
 
+  /* 🎁 PREA1-PLAN7-V1 · aviso (una vez por módulo) de los temas que el alumno desbloqueó como premio */
+  React.useEffect(() => {
+    if (cloudReady !== 'ready' || student.level !== 'pre-a1' || !window.prea1Desbloqueados || !window.JUCUM_NOTIF) return;
+    try {
+      const prog = getStudentProgress(student.id);
+      const ya = new Set((window.JUCUM_NOTIF.getNotifs(student.id) || []).map(n => n.title));
+      const k0 = 'jucum_plan7_aviso_' + student.id;
+      let vistos = []; try { vistos = JSON.parse(localStorage.getItem(k0) || '[]'); } catch (e) {}
+      let cambio = false;
+      (MODULE_CATALOG['pre-a1'] || []).forEach(m => {
+        const set = window.prea1Desbloqueados(student, m, prog.completed);
+        if (!set.size) return;
+        const title = `🎁 Tema desbloqueado en ${m.emoji || ''} ${m.name}`.replace(/\s+/g, ' ');
+        if (ya.has(title) || vistos.includes(m.id)) return;
+        const temas = [...new Set((m.activities || []).filter(a => set.has(a.id)).map(a => String(a.group || '').replace(/^T\d+\s*·\s*/, '')))];
+        window.JUCUM_NOTIF.pushNotif(student.id, { type: 'achievement', link: 'practica', title,
+          body: `¡Logro! Por terminar este módulo ganaste ${temas.length === 1 ? 'un tema nuevo' : temas.length + ' temas nuevos'}: ${temas.join(' · ')}. Está${temas.length === 1 ? '' : 'n'} dentro del módulo, en Mi práctica. No ${temas.length === 1 ? 'es pendiente' : 'son pendientes'}: hazl${temas.length === 1 ? 'o' : 'os'} cuando quieras y suma XP.` });
+        vistos.push(m.id); cambio = true;
+      });
+      if (cambio) localStorage.setItem(k0, JSON.stringify(vistos));
+    } catch (e) {}
+  }, [student.id, cloudReady]);
+
   // Alarma visual + sonora (1 vez al día): inactividad o racha en peligro
   React.useEffect(() => {
     if (cloudReady !== 'ready') return;   // espera racha/días/minutos reales de la nube
@@ -583,7 +606,7 @@ function StudentDashboard({ user, onLogout }) {
     if (window.JUCUM_SOUND) window.JUCUM_SOUND.alert();
   }, [student.id, cloudReady]);
 
-  const activities = modCountActs(activeModule, progress.completed); /* PREEXAMEN-NO-CUENTA-V1 */
+  const activities = modCountActs(activeModule, progress.completed, student); /* PREEXAMEN-NO-CUENTA-V1 · PREA1-PLAN7-V1 */
   const doneCount = activities.filter(a => entryPassed(progress.completed[`${activeModule?.id}:${a.id}`], student.level, student.group)).length;
   const pctModule = activities.length ? Math.round((doneCount/activities.length)*100) : 0;
 
@@ -1145,25 +1168,42 @@ function DailyRing({ done, target, levelColor, dark }) {
 }
 
 function ModuleProgress({ mod, progress, pct, doneCount, studentId, freeUnlock, unlockMode, unlockedActivities }) {
+  /* 🎁 PREA1-PLAN7-V1: temas que el plan nuevo agregó a un módulo que el alumno ya cerró = premio desbloqueado */
+  const stuPM = window.JUCUM_DATA.STUDENTS.find(s => s.id === studentId);
+  const regalo = (window.prea1Desbloqueados && stuPM) ? window.prea1Desbloqueados(stuPM, mod, progress.completed) : new Set();
+  const temasRegalo = [...new Set((mod.activities || []).filter(a => regalo.has(a.id)).map(a => a.group))];
+  const temasRegaloHechos = temasRegalo.filter(g => (mod.activities || []).filter(a => a.group === g).every(a => { const e = progress.completed[`${mod.id}:${a.id}`]; return e && (a.type === 'summary' || window.JUCUM_DATA.entryPassed(e, stuPM.level, stuPM.group)); }));
+  const nTotal = modCountActs(mod, progress.completed, stuPM).length;
   return (
     <>
       <div className="cur-module">
         <div className="cm-ico">{mod.emoji}</div>
         <div className="cm-body">
           <div className="cm-name">{mod.name}</div>
-          <div className="cm-sub">{doneCount} de {modCountActs(mod, progress.completed).length /* PREEXAMEN-NO-CUENTA-V1 */} actividades · {pct}%</div>
+          <div className="cm-sub">{doneCount} de {nTotal /* PREEXAMEN-NO-CUENTA-V1 · PREA1-PLAN7-V1 */} actividades · {pct}%</div>
           <div className="cm-progress">
             <div className="cm-bar"><div className="cm-fill" style={{width:pct+'%'}}></div></div>
             <div className="cm-pct">{pct}%</div>
           </div>
         </div>
       </div>
+      {temasRegalo.length > 0 && (
+        <div className="regalo-banner">
+          <div className="rg-ico">{temasRegaloHechos.length === temasRegalo.length ? '🏆' : '🎁'}</div>
+          <div className="rg-body">
+            <b>{temasRegaloHechos.length === temasRegalo.length
+              ? (temasRegalo.length === 1 ? '¡Completaste tu tema desbloqueado!' : '¡Completaste tus temas desbloqueados!')
+              : (temasRegalo.length === 1 ? '¡Desbloqueaste un tema nuevo!' : `¡Desbloqueaste ${temasRegalo.length} temas nuevos!`)}</b>
+            <p>Ya terminaste este módulo. Por avanzar, ganaste {temasRegalo.length === 1 ? 'un tema que se sumó' : 'temas que se sumaron'} al curso: {temasRegalo.map(g => String(g).replace(/^T\d+\s*·\s*/, '')).join(' · ')}. Te {temasRegalo.length === 1 ? 'ayudará' : 'ayudarán'} con lo que viene. No {temasRegalo.length === 1 ? 'es pendiente' : 'son pendientes'}: {temasRegalo.length === 1 ? 'tómalo' : 'tómalos'} cuando quieras y suma XP.</p>
+          </div>
+        </div>
+      )}
       {/* 🎓 El examen vive EN el módulo: aviso con cuenta regresiva, Apto/candado y nota */}
       {window.ModuleExamBanner && <ModuleExamBanner mod={mod} studentId={studentId} />}
       <div className="activity-list">
         <div className="al-head">
           <span>Actividades del módulo</span>
-          <span className="al-meta">{doneCount}/{modCountActs(mod, progress.completed).length}</span>
+          <span className="al-meta">{doneCount}/{nTotal}</span>
         </div>
         <div className="al-items">
           {(() => {
@@ -1212,6 +1252,7 @@ function ModuleProgress({ mod, progress, pct, doneCount, studentId, freeUnlock, 
               if (!seg.group) return seg.items.map(it => (window.JUCUM_EXAMFLOW && window.JUCUM_EXAMFLOW.isPreexamActivity(it.a))
                 ? <PreexamChecklistRow key={it.a.id} it={it} mod={mod} studentId={studentId} />
                 : <ChecklistRow key={it.a.id} it={it} mod={mod} studentId={studentId} />);
+              if (seg.items.every(it => regalo.has(it.a.id))) return <TopicGroup key={'g'+si} num={0} regalo name={seg.group} items={seg.items} mod={mod} studentId={studentId} />;   // PREA1-PLAN7-V1
               topicNum++;
               return <TopicGroup key={'g'+si} num={topicNum} name={seg.group} items={seg.items} mod={mod} studentId={studentId} />;
             });
@@ -1367,17 +1408,19 @@ function ChecklistRow({ it, mod, studentId }) {
 }
 
 /* Tema numerado expandible — replica el patrón "Práctica de Gramática → Temas del módulo" */
-function TopicGroup({ num, name, items, mod, studentId }) {
+function TopicGroup({ num, name, items, mod, studentId, regalo }) {
   const doneCount = items.filter(it => it.passed).length;
   const allDone = doneCount === items.length;
   const anyOpen = items.some(it => it.status === 'open' || it.status === 'redo');
   const [open, setOpen] = React.useState(false); // solo aparece el tema; el alumno hace clic para ver sus actividades
+  /* 🎁 PREA1-PLAN7-V1: tema desbloqueado como premio (no es pendiente) */
+  const nombre = regalo ? String(name || '').replace(/^T\d+\s*·\s*/, '') : name;
   return (
-    <div className={`tg ${allDone ? 'tg-done' : ''}`}>
+    <div className={`tg ${allDone ? 'tg-done' : ''} ${regalo ? 'tg-regalo' : ''}`}>
       <button type="button" className="tg-head" onClick={() => setOpen(!open)}>
-        <span className={`tg-num ${allDone ? 'done' : ''}`}>{allDone ? '✓' : num}</span>
-        <span className="tg-tema">Tema</span>
-        <span className="tg-name">{name}</span>
+        <span className={`tg-num ${allDone ? 'done' : ''}`}>{regalo ? (allDone ? '🏆' : '🎁') : allDone ? '✓' : num}</span>
+        <span className="tg-tema">{regalo ? (allDone ? 'Logrado' : 'Desbloqueado') : 'Tema'}</span>
+        <span className="tg-name">{nombre}</span>
         <span className="tg-meta">{doneCount}/{items.length}</span>
         <span className={`tg-arr ${open ? 'open' : ''}`}>▾</span>
       </button>
@@ -2235,6 +2278,9 @@ function ModuleRoute({ student, selectedId, onSelect }) {
   const badges = (BDG && BDG.enabledFor(student)) ? BDG.list(student) : [];
   const hasBadge = (id) => badges.some(b => b.mod.id === id && b.earned);
   const badgeOf = (id) => badges.find(b => b.mod.id === id);
+  /* 🎁 PREA1-PLAN7-V1 · el módulo tiene un tema desbloqueado como premio que el alumno aún no hace */
+  const progRG = window.JUCUM_DATA.getStudentProgress(student.id) || { completed: {} };
+  const regaloPend = (m) => { try { if (!window.prea1Desbloqueados || m.placeholder) return false; const set = window.prea1Desbloqueados(student, m, progRG.completed); return [...set].some(id => !progRG.completed[`${m.id}:${id}`]); } catch (e) { return false; } };
   return (
     <div style={{background:'#fff', border:'1px solid var(--border)', borderRadius:16, padding:'14px 8px 6px', marginTop:4}}>
       <div style={{fontSize:11, fontWeight:800, letterSpacing:'.06em', textTransform:'uppercase', color:'var(--text-mute,#A8A8A8)', margin:'0 10px 4px'}}>🗺️ Tu ruta · Módulo {lastCur + 1} de {route.length} · toca un módulo para ver su contenido</div>
@@ -2253,6 +2299,7 @@ function ModuleRoute({ student, selectedId, onSelect }) {
           return (
             <button key={x.mod.id} onClick={() => onSelect(x.mod.id)} style={{flex:'none', width:108, display:'flex', flexDirection:'column', alignItems:'center', gap:7, position:'relative', cursor:'pointer', background:'none', border:'none', fontFamily:'inherit', padding:0}}>
               {isCur && <span style={{position:'absolute', top:-14, fontSize:9, fontWeight:800, background:'#1F3A8A', color:'#fff', padding:'2px 7px', borderRadius:10, whiteSpace:'nowrap', zIndex:2}}>Aquí vas</span>}
+              {!x.placeholder && regaloPend(x.mod) && <span title="🎁 Desbloqueaste un tema nuevo aquí" style={{position:'absolute', top:-6, left:24, width:20, height:20, borderRadius:'50%', background:'#FFF3C4', fontSize:11, display:'flex', alignItems:'center', justifyContent:'center', zIndex:3, border:'2px solid #E0AE1E'}}>🎁</span>}
               {x.hasReview && <span title="Tienes un repaso pendiente aquí" style={{position:'absolute', top:-4, right:26, width:17, height:17, borderRadius:'50%', background:'#5B3FA0', color:'#fff', fontSize:9, display:'flex', alignItems:'center', justifyContent:'center', zIndex:3, border:'2px solid #fff'}}>🔁</span>}
               {i < route.length - 1 && <span style={{position:'absolute', top:24, left:78, width:54, height:nextGold ? 4 : 3, background:nextGold ? 'linear-gradient(90deg,#E0AE1E,#F5D36B)' : (done||gold)?'#2EA84B':'var(--border)', borderRadius:2, zIndex:0}}></span>}
               <span title={gold ? `🏅 Módulo conseguido${bd && bd.score != null ? ' · ' + bd.score : ''}` : undefined} style={{width:48, height:48, borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', background:ring, zIndex:1, border: isCur ? '3px solid #1F3A8A' : gold ? '3px solid #A67C00' : '3px solid #fff', boxShadow: sel ? '0 0 0 4px rgba(242,148,30,.35)' : 'none'}}>

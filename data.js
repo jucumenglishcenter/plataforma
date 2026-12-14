@@ -74,7 +74,7 @@ function isEligibleForExam(student) {
   if (mods.length === 0) return false;
   const progress = getStudentProgress(student.id);
   return mods.every(m =>
-    modCountActs(m, progress.completed).every(a => entryPassed(progress.completed[`${m.id}:${a.id}`], student.level, student.group)) /* PREEXAMEN-NO-CUENTA-V1 */
+    modCountActs(m, progress.completed, student).every(a => entryPassed(progress.completed[`${m.id}:${a.id}`], student.level, student.group)) /* PREEXAMEN-NO-CUENTA-V1 · PREA1-PLAN7-V1 */
   );
 }
 
@@ -844,12 +844,109 @@ function levelOfModule(moduleId) {
  * - Sin nota (participación: story/quizlet) → siempre cuenta como hecha.
  * - Con nota → solo si llega al umbral del nivel. Se juzga en cada lectura. */
 /* PREEXAMEN-NO-CUENTA-V1 (29-nov-2026): el 🧭 pre-examen no es nota → solo cuenta para el avance del módulo si el alumno YA lo hizo (caso Emir: 20/21 sin nada que hacer) */
-function modCountActs(mod, completed) {
-  const acts = (mod && mod.activities) || [];
+function modCountActs(mod, completed, student) {
+  let acts = (mod && mod.activities) || [];
   const FX = window.JUCUM_EXAMFLOW;
-  if (!FX || !FX.isPreexamActivity) return acts;
-  return acts.filter(a => !FX.isPreexamActivity(a)); /* SIN-PREEXAMEN-V1: fuera siempre, aunque ya lo haya hecho */
+  if (FX && FX.isPreexamActivity) acts = acts.filter(a => !FX.isPreexamActivity(a)); /* SIN-PREEXAMEN-V1: fuera siempre, aunque ya lo haya hecho */
+  /* 🎁 PREA1-PLAN7-V1: en un módulo que el alumno cerró con el orden antiguo, los temas que el plan nuevo le
+   * agregó son un PREMIO desbloqueado: no cuentan como pendientes ni bajan su avance. */
+  const regalo = prea1Desbloqueados(student, mod, completed);
+  return regalo.size ? acts.filter(a => !regalo.has(a.id)) : acts;
 }
+
+/* ══ 🔁 PREA1-PLAN7-V1 (14-dic-2026 · pedido de la usuaria) ══════════════════════════════════════════
+ * Pre-A1 pasa a 7 módulos con la gramática del plan nuevo. Los temas cambian de módulo y de código.
+ * 1) NOTAS QUE VIAJAN: cada actividad nueva del catálogo puede traer  "antes": ["Nombre del módulo|id viejo", …].
+ *    Si el alumno no tiene nota en la actividad nueva, se toma su MEJOR nota de las viejas. La entrada heredada
+ *    se agrega como propiedad NO enumerable: las búsquedas  completed[clave]  la ven (avance, candados, apto),
+ *    pero los recorridos (XP, minutos, rachas, conteos, nube) no la cuentan dos veces ni la guardan.
+ * 2) TEMA DESBLOQUEADO: en un módulo que el alumno trabajó ANTES del cambio y ya cerró (rindió su examen o el
+ *    grupo ya está en un módulo posterior), los temas de gramática que no tiene se muestran como 🎁 premio:
+ *    no son pendientes, no bajan el avance ni el apto, y se avisan con una notificación. */
+const PLAN7_CUTOVER = '2026-12-20';   // trabajo anterior a esta fecha = hecho con el orden antiguo
+const _plan7Alias = { sig: '', map: null };
+function _plan7Sig() {
+  let sig = '';
+  Object.keys(MODULE_CATALOG).forEach(lv => (MODULE_CATALOG[lv] || []).forEach(m => { sig += m.id + ':' + ((m.activities || []).length) + '|'; }));
+  return sig;
+}
+function _plan7AliasMap() {
+  const sig = _plan7Sig();
+  if (_plan7Alias.map && _plan7Alias.sig === sig) return _plan7Alias.map;
+  const map = [];
+  Object.keys(MODULE_CATALOG).forEach(lv => {
+    const mods = MODULE_CATALOG[lv] || [];
+    mods.forEach(m => (m.activities || []).forEach(a => {
+      if (!Array.isArray(a.antes) || !a.antes.length) return;
+      const viejas = [];
+      a.antes.forEach(ref => {
+        const k = String(ref || ''); const cut = k.lastIndexOf('|'); if (cut <= 0) return;
+        const nom = k.slice(0, cut).trim().toLowerCase(), act = k.slice(cut + 1).trim();
+        const om = mods.find(x => String(x.name || '').trim().toLowerCase() === nom);
+        if (om && act) viejas.push(`${om.id}:${act}`);
+      });
+      if (viejas.length) map.push({ nueva: `${m.id}:${a.id}`, viejas });
+    }));
+  });
+  _plan7Alias.sig = sig; _plan7Alias.map = map;
+  return map;
+}
+function _plan7Heredar(completed) {
+  if (!completed) return completed;
+  let map; try { map = _plan7AliasMap(); } catch (e) { return completed; }
+  map.forEach(({ nueva, viejas }) => {
+    if (completed[nueva]) return;
+    let best = null, bestPct = -1;
+    viejas.forEach(k => {
+      const e = Object.prototype.propertyIsEnumerable.call(completed, k) ? completed[k] : null;   // solo notas reales, nunca otra heredada
+      if (!e) return;
+      const p = scorePct(e.score); const v = p === null ? 101 : p;   // participación (sin nota) = hecha
+      if (v > bestPct) { best = e; bestPct = v; }
+    });
+    if (best) { try { Object.defineProperty(completed, nueva, { value: Object.assign({}, best, { heredada: true }), enumerable: false, configurable: true, writable: true }); } catch (e) {} }
+  });
+  return completed;
+}
+/* ¿El alumno ya cerró este módulo con el orden antiguo? */
+function prea1ModuloCerrado(student, mod, completed) {
+  if (!student || !mod || student.level !== 'pre-a1') return false;
+  completed = completed || ((getStudentProgress(student.id) || {}).completed) || {};
+  const pref = mod.id + ':';
+  const antiguo = Object.keys(completed).some(k => k.indexOf(pref) === 0 && completed[k] && String(completed[k].date || '9999') < PLAN7_CUTOVER);
+  if (!antiguo) return false;
+  try { if (getModuleExamResult(student, mod.id)) return true; } catch (e) {}
+  const outline = getLevelOutline('pre-a1').map(o => o.name);
+  const mods = MODULE_CATALOG['pre-a1'] || [];
+  const idx = id => { const m = mods.find(x => x.id === id); return m ? outline.indexOf(m.name) : -1; };
+  const me = idx(mod.id);
+  const cls = getClassModuleId(student.group || student.closedGroup);
+  if (cls && me >= 0 && idx(cls) > me) return true;
+  /* sin grupo a mano: ya trabajó con el orden antiguo un módulo posterior */
+  return mods.some(m => idx(m.id) > me && Object.keys(completed).some(k => k.indexOf(m.id + ':') === 0 && String((completed[k] || {}).date || '9999') < PLAN7_CUTOVER));
+}
+const _plan7Vacio = new Set();
+/* Actividades de gramática (resumen y prácticas) que son 🎁 premio para este alumno en este módulo */
+function prea1Desbloqueados(student, mod, completed) {
+  if (!student || !mod || student.level !== 'pre-a1') return _plan7Vacio;
+  completed = completed || ((getStudentProgress(student.id) || {}).completed) || {};
+  if (!prea1ModuloCerrado(student, mod, completed)) return _plan7Vacio;
+  /* por TEMA: un tema que el alumno ya tenía hecho (con el orden antiguo o heredado) sigue normal;
+   * un tema que le faltaba es premio, aunque después lo complete (conserva su marca 🎁) */
+  const porTema = {};
+  (mod.activities || []).forEach(a => {
+    if (!a.group || (a.type !== 'grammar' && a.type !== 'summary')) return;
+    (porTema[a.group] = porTema[a.group] || []).push(a);
+  });
+  const res = new Set();
+  Object.keys(porTema).forEach(g => {
+    const acts = porTema[g];
+    const todoHecho = acts.every(a => { const e = completed[`${mod.id}:${a.id}`]; return e && (Object.prototype.propertyIsEnumerable.call(completed, `${mod.id}:${a.id}`) ? String(e.date || '') < PLAN7_CUTOVER : true); });
+    if (!todoHecho) acts.forEach(a => res.add(a.id));
+  });
+  return res;
+}
+window.prea1Desbloqueados = prea1Desbloqueados;
+window.prea1ModuloCerrado = prea1ModuloCerrado;
 window.modCountActs = modCountActs;
 function entryPassed(entry, level, groupId) {
   if (!entry) return false;
@@ -892,6 +989,7 @@ function getStudentProgress(studentId) {
   let all = {};
   try { all = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}'); } catch {}
   const base = all[studentId] || { completed: {}, todayMinutes: 0, lastDay: null };
+  _plan7Heredar(base.completed);   // PREA1-PLAN7-V1 · notas de los temas que cambiaron de módulo
   /* Meta diaria multi-equipo: los minutos de HOY también viven en la nube
    * (daily_sessions, escritos por jucum-connect desde los materiales). Se toma
    * el MAYOR entre lo local y lo de la nube. */
@@ -1542,7 +1640,8 @@ function getStudentMastery(student, scopeIds, mopts) {
   }
   if (Array.isArray(scopeIds) && scopeIds.length) { const sc = mods.filter(m => scopeIds.includes(m.id)); if (sc.length) scope = sc; }
   let total = 0, done = 0, scoreSum = 0, scoreN = 0, partN = 0, partial = 0;
-  scope.forEach(m => (m.activities || []).forEach(a => {
+  scope.forEach(m => { const regalo = prea1Desbloqueados(student, m, completed); (m.activities || []).forEach(a => {   // PREA1-PLAN7-V1
+    if (regalo.has(a.id)) return;
     total++;
     const e = completed[`${m.id}:${a.id}`];
     const low = isLowStakesType(a.type);
@@ -1559,7 +1658,7 @@ function getStudentMastery(student, scopeIds, mopts) {
         scoreSum += pct; scoreN++;
       } else partN++;   // participación (story / resumen / quizlet / sin nota)
     }
-  }));
+  }); });
   const coverage = total ? (done + partial * 0.5) / total : 0;
   /* 🎯 FIX 22-ago-2026 · El "nivel de acierto" promedia SOLO lo que tiene nota.
    * Antes la participación (story / resumen / quizlet) entraba como un 70 fijo
@@ -1704,8 +1803,8 @@ function getStudentReadiness(student, opts) {
   const comp = {};
   COMPETENCIES.forEach(c => {
     let total = 0, done = 0, sSum = 0, sN = 0, pN = 0;
-    mods.forEach(mod => (mod.activities || []).forEach(a => {
-      if (!c.types.includes(a.type)) return;
+    mods.forEach(mod => { const regalo = prea1Desbloqueados(student, mod, completed); (mod.activities || []).forEach(a => {   // PREA1-PLAN7-V1
+      if (!c.types.includes(a.type) || regalo.has(a.id)) return;
       total++;
       const e = completed[`${mod.id}:${a.id}`];
       if (e && (entryPassed(e, student.level, student.group) || isLowStakesType(a.type))) { // NEURO-FIX-V1: resumen terminado (pasos 1-3) = hecho con cualquier nota, como en el resto de la plataforma
@@ -1713,7 +1812,7 @@ function getStudentReadiness(student, opts) {
         if (typeof e.score === 'number' && a.type !== 'story' && !isLowStakesType(a.type)) { const pct = scorePct(e.score); sSum += pct; sN++; }
         else pN++;
       }
-    }));
+    }); });
     const coverage = total ? done / total : 0;
     const quality = sN ? (sSum / sN) / 100 : (pN ? 0.7 : 0);   // la participación ya no baja el promedio
     comp[c.key] = total === 0 ? null : Math.round(coverage * quality * 100 * constancyFactor);
@@ -1971,7 +2070,9 @@ function setModuleExamWeight(moduleId, w) {
 function getModuleStats(student, module) {
   const completed = (getStudentProgress(student.id) || {}).completed || {};
   let total = 0, done = 0, sSum = 0, sN = 0, pN = 0;
+  const regalo = prea1Desbloqueados(student, module, completed);   // PREA1-PLAN7-V1
   (module.activities || []).forEach(a => {
+    if (regalo.has(a.id)) return;
     total++;
     const e = completed[`${module.id}:${a.id}`];
     if (e && (entryPassed(e, student.level, student.group) || isLowStakesType(a.type))) { done++; if (typeof e.score === 'number' && a.type !== 'story' && !isLowStakesType(a.type)) { const pct = scorePct(e.score); sSum += pct; sN++; } else pN++; }
@@ -2347,7 +2448,7 @@ function getModuleRoute(student) {
   const info = outline.map((o, i) => {
     const m = mods.find(mm => mm.name === o.name);
     if (m) {
-      const acts = modCountActs(m, prog.completed); /* PREEXAMEN-NO-CUENTA-V1 */
+      const acts = modCountActs(m, prog.completed, student); /* PREEXAMEN-NO-CUENTA-V1 · PREA1-PLAN7-V1 */
       const doneCount = acts.filter(a => { const e = prog.completed[`${m.id}:${a.id}`]; return e && (entryPassed(e, student.level, student.group) || isLowStakesType(a.type)); }).length;
       const allDone = acts.length > 0 && doneCount === acts.length;
       return { mod: m, idx: i, doneCount, total: acts.length, allDone, active: activeIds.includes(m.id), hasReview: reviewMods.has(m.id), placeholder: false };

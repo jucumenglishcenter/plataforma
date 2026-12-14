@@ -62,8 +62,8 @@ function GroupReport({ groupId, onBack }) {
         <tbody>
           {members.map((s, i) => {
             const prog = getStudentProgress(s.id);
-            const totalActs = mods.reduce((t,m) => t + modCountActs(m, prog.completed).length, 0);
-            const done = mods.reduce((acc,m) => acc + modCountActs(m, prog.completed).filter(a => entryPassed(prog.completed[`${m.id}:${a.id}`], s.level, s.group)).length, 0);
+            const totalActs = mods.reduce((t,m) => t + modCountActs(m, prog.completed, s).length, 0);
+            const done = mods.reduce((acc,m) => acc + modCountActs(m, prog.completed, s).filter(a => entryPassed(prog.completed[`${m.id}:${a.id}`], s.level, s.group)).length, 0);
             const pct = totalActs ? Math.round((done/totalActs)*100) : 0;
             const mastery = getStudentMastery(s).pct;
             const flag = getFarmingFlag(s);

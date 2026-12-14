@@ -69,7 +69,7 @@ function ModuleTracker({ stu, group }) {
   const [onlyPending, setOnlyPending] = React.useState(false);
 
   const stats = mods.map(m => {
-    const acts = modCountActs(m, completed); /* PREEXAMEN-NO-CUENTA-V1 */
+    const acts = modCountActs(m, completed, stu); /* PREEXAMEN-NO-CUENTA-V1 · PREA1-PLAN7-V1 */
     const done = acts.filter(a => completed[`${m.id}:${a.id}`]);
     let last = null;
     done.forEach(a => { const d = completed[`${m.id}:${a.id}`].date; if (d && (!last || d > last)) last = d; });
