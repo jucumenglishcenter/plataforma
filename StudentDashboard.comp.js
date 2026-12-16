@@ -642,7 +642,7 @@ function StudentDashboard({ user, onLogout }) {
           <div className="pgtitle">Mi panel de aprendizaje</div>
         </div>
         <div className="app-right st-hdr-right">
-          <span data-tut="bell" style={{display:'inline-flex'}}><NotifBell userId={student.id} live onNotifClick={(n) => { if (n.link === 'forum') setView('forum'); else if (n.link === 'tasks') setView('tasks'); else if (n.link === 'exam') setView('exam'); else if (n.link === 'messages') setView('mensajes'); else if (n.link === 'practica' || n.type === 'daily-reminder' || n.type === 'streak' || n.type === 'achievement') setView('practica'); }} /></span>
+          <span data-tut="bell" style={{display:'inline-flex'}}><NotifBell userId={student.id} live onNotifClick={(n) => { if (n.link === 'forum') setView('forum'); else if (n.link === 'tasks') setView('tasks'); else if (n.link === 'exam') setView('exam'); else if (n.link === 'messages') setView('mensajes'); else if (n.link === 'bosque') setView('bosque'); else if (n.link === 'practica' || n.type === 'daily-reminder' || n.type === 'streak' || n.type === 'achievement') setView('practica'); }} /></span>
           <StudentUserMenu student={student} level={level} group={group} view={view} setView={setView} onLogout={onLogout} payAlert={!!(acct.blocked || acct.state==='por_vencer' || acct.state==='aviso')} />
         </div>
       </header>
@@ -653,6 +653,8 @@ function StudentDashboard({ user, onLogout }) {
         <button type="button" className={`st-it ${view==='dashboard'?'on':''}`} onClick={() => setView('dashboard')}><span className="st-ico">🏠</span>Inicio</button>
         <div className="st-grp">Aprender</div>
         <button type="button" className={`st-it ${view==='practica'?'on':''}`} onClick={() => setView('practica')}><span className="st-ico">📚</span>Mi práctica</button>
+        {/* 🌳 BOSQUE-V1 · Mi bosque (solo A1/A2) con globito 💧 si hay algo listo para regar */}
+        {window.MiBosque && window.JUCUM_BOSQUE && window.JUCUM_BOSQUE.aplica(student) && <button type="button" className={`st-it ${view==='bosque'?'on':''}`} onClick={() => setView('bosque')}><span className="st-ico">🌳</span>Mi bosque{(() => { try { const n = window.JUCUM_BOSQUE.siguientes(window.JUCUM_BOSQUE.modelo(student)).filter(o => o.tipo === 'regar' || o.tipo === 'agua').length; return n ? <span className="nav-dot" style={{background:'#2F7FBF'}}>💧{n}</span> : null; } catch (e) { return null; } })()}</button>}
         <button type="button" className={`st-it ${view==='tasks'?'on':''}`} onClick={() => setView('tasks')}><span className="st-ico">📝</span>Tareas</button>
         {/* 📅 SEGUIMIENTO-V1 (28-oct): lo que me dejaron y si lo cumplí (calendario del mes) */}
         {window.StudentSeguimiento && <button type="button" className={`st-it ${view==='seguimiento'?'on':''}`} onClick={() => setView('seguimiento')}><span className="st-ico">📅</span>Mi seguimiento</button>}
@@ -697,6 +699,8 @@ function StudentDashboard({ user, onLogout }) {
           : <main><div className="empty-state"><div className="icon">✉️</div>El módulo de mensajes aún no está instalado.<br/>Faltan <b>messages.js</b> y <b>messages-ui.comp.js</b> en el servidor.</div></main>
       ) : view === 'practica' ? (
         <StudentPractice student={student} settings={settings} onBack={() => setView('dashboard')} />
+      ) : view === 'bosque' && window.MiBosque ? (
+        <MiBosque student={student} onBack={() => setView('dashboard')} />
       ) : (
       <main>
         {/* 💬 CHAT-MEJORAS-V1: «¡Tu teacher te respondió!» arriba de Inicio hasta que abre el chat */}
@@ -709,6 +713,8 @@ function StudentDashboard({ user, onLogout }) {
         {window.SegAlarmCard && <SegAlarmCard student={student} onGo={() => setView('practica')} />}
         {/* ⏳ RACHA-TIEMPO-V1 → 🏠 INICIO-VISUAL-V1 (09-nov): «Tu día» = minutos que faltan para la racha + reloj del día + saludo + los últimos 7 días */}
         <IvDayCard student={student} level={level} group={group} todayMin={todayMin} target={targetMin} onGo={() => setView('practica')} />
+        {/* 🌳 BOSQUE-V1 · «Tu planta está lista para regar» / «necesita ser regada» (solo si hay algo que hacer) */}
+        {window.BosqueHomeCard && <BosqueHomeCard student={student} onGo={() => setView('bosque')} />}
 
         {/* — 🏫 Actividad de clase abierta por el profe (DOCSETS-V1) — */}
         {window.DocSetLiveBanner && <DocSetLiveBanner student={student} />}
@@ -1233,11 +1239,15 @@ function ModuleProgress({ mod, progress, pct, doneCount, studentId, freeUnlock, 
               const lk = stu ? D.getActivityLock(stu, mod, a, progress) : { locked: false };
               const locked = !done && lk.locked && (lk.sum && lk.prev === lk.sum ? !freeUnlock : (!teacherOpen && !alwaysOpen));
               // PASO 5 · ★ estructura latente: aprobó la previa pero el Transform madura con reposo
-              const lg = D.latentGate(mod, a, i, progress, lvl);
-              const latentLocked = !done && !teacherOpen && lg.latent && !lg.ready && prevDone;
+              /* 🌳 BOSQUE-V1 (16-dic-2026): el candado de 7 días se quitó; el Transform se abre normal y su árbol
+               * florece con el riego en 🌳 Mi bosque (bosque.js). */
+              const lg = { latent: false, ready: true };
+              const latentLocked = false;
+              const B = window.JUCUM_BOSQUE;
+              const bosque = (done && stu && B && B.pendiente(stu, mod, a, progress.completed)) ? B.estadoTema(stu, mod, B.temaDeAct(mod, a), progress.completed, (window.__JEC_DAYACT || {})[stu.id]) : null;
               // PASO 2 · hecho pero bajo el umbral → "a mejorar" (redo), no cuenta como ✓
               const status = done ? (passed ? 'done' : 'redo') : latentLocked ? 'latent' : locked ? 'locked' : 'open';
-              return { a, i, done, passed, status, latent: latentLocked ? lg : null, lockMsg: locked ? lk.msg : null };
+              return { a, i, done, passed, status, latent: latentLocked ? lg : null, lockMsg: locked ? lk.msg : null, bosque };
             });
             // group consecutive items that share a.group into expandable topics
             const segments = [];
@@ -1402,10 +1412,14 @@ function ChecklistRow({ it, mod, studentId }) {
       <span className="al-name">{a.name}{status==='locked' && it.lockMsg ? <span style={{display:'block', fontSize:11.5, fontWeight:700, color:'#8A7F6A', marginTop:1}}>🔒 {it.lockMsg}</span> : null}</span>
       <PhaseTags a={a} />
       {done && <span className="al-score">{done.score}{typeof done.score === 'number' && done.score <= 10 ? '' : '%'}</span>}
+      {it.bosque && <span className="al-score" title="Tu arbolito está en 🌳 Mi bosque: riégalo para que florezca y cuente en tu avance" style={{background: it.bosque.listo ? '#DCEEFF' : '#FFF6D6', color: it.bosque.listo ? '#1E4E74' : '#7A5200', whiteSpace:'nowrap'}}>{it.bosque.listo ? '💧 Riégalo en Mi bosque' : '⏳ Riego en ' + bosqueFalta(it.bosque.faltaMs)}</span>}
       {status==='open' && <span className="al-arr">→</span>}
     </a>
   );
 }
+
+/* 🌳 BOSQUE-V1 · «1 d 16 h» / «5 h 20 min» */
+function bosqueFalta(ms) { const s = Math.max(0, Math.round((ms || 0) / 1000)); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d} d ${h} h` : h ? `${h} h ${m} min` : `${m} min`; }
 
 /* Tema numerado expandible — replica el patrón "Práctica de Gramática → Temas del módulo" */
 function TopicGroup({ num, name, items, mod, studentId, regalo }) {

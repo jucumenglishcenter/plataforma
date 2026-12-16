@@ -14,6 +14,7 @@ const NOTIF_ICONS = {
   'payment-ok':       { icon:'✅', color:'#2E7D32', bg:'#E8F5E9' },
   'assignment':       { icon:'📝', color:'#6A1B9A', bg:'#F3E5F5' },
   'streak':           { icon:'🔥', color:'#FF6F00', bg:'#FFF3E0' },
+  'bosque':           { icon:'🌳', color:'#1F7A33', bg:'#E3F4E6' },   // 🌳 BOSQUE-V1
 };
 
 /* 🔔 26-sep-2026 · Al ABRIR la campanita se dan por vistas todas las notificaciones

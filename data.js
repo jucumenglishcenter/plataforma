@@ -1625,6 +1625,10 @@ function inGraceWeek(student) {
  * Sin scopeIds, igual que siempre: los módulos que el alumno tiene abiertos. */
 /* 🎯 APTO-MEDIA-V1 (09-nov-2026): mopts.halfLow = una práctica con nota 50–74 % vale MEDIA en la cobertura
  * (solo la usa el apto del examen). No entra al promedio de acierto: así nadie baja por esta regla. */
+/* 🌳 BOSQUE-V1 (16-dic-2026): A1/A2 · el Transform aprobado espera su RIEGO (bosque.js) para contar en % y apto. */
+function _bosquePendiente(student, mod, a, completed) {
+  try { const B = window.JUCUM_BOSQUE; return !!(B && B.pendiente && B.pendiente(student, mod, a, completed)); } catch (e) { return false; }
+}
 function getStudentMastery(student, scopeIds, mopts) {
   if (!student) return { pct: 0, coverage: 0, quality: 0, done: 0, partial: 0, total: 0, active7: 0, constancyPct: 0 };
   const prog = getStudentProgress(student.id);
@@ -1644,6 +1648,7 @@ function getStudentMastery(student, scopeIds, mopts) {
     if (regalo.has(a.id)) return;
     total++;
     const e = completed[`${m.id}:${a.id}`];
+    if (e && _bosquePendiente(student, m, a, completed)) return;   // 🌳 BOSQUE-V1: el Transform cuenta al FLORECER (riego)
     const low = isLowStakesType(a.type);
     if (mopts && mopts.halfLow && e && !low && a.type !== 'story' && !entryPassed(e, student.level, student.group)) {
       const lp = scorePct(e.score);
@@ -1807,6 +1812,7 @@ function getStudentReadiness(student, opts) {
       if (!c.types.includes(a.type) || regalo.has(a.id)) return;
       total++;
       const e = completed[`${mod.id}:${a.id}`];
+      if (e && _bosquePendiente(student, mod, a, completed)) return;   // 🌳 BOSQUE-V1
       if (e && (entryPassed(e, student.level, student.group) || isLowStakesType(a.type))) { // NEURO-FIX-V1: resumen terminado (pasos 1-3) = hecho con cualquier nota, como en el resto de la plataforma
         done++;
         if (typeof e.score === 'number' && a.type !== 'story' && !isLowStakesType(a.type)) { const pct = scorePct(e.score); sSum += pct; sN++; }
@@ -2449,7 +2455,7 @@ function getModuleRoute(student) {
     const m = mods.find(mm => mm.name === o.name);
     if (m) {
       const acts = modCountActs(m, prog.completed, student); /* PREEXAMEN-NO-CUENTA-V1 · PREA1-PLAN7-V1 */
-      const doneCount = acts.filter(a => { const e = prog.completed[`${m.id}:${a.id}`]; return e && (entryPassed(e, student.level, student.group) || isLowStakesType(a.type)); }).length;
+      const doneCount = acts.filter(a => { const e = prog.completed[`${m.id}:${a.id}`]; return e && (entryPassed(e, student.level, student.group) || isLowStakesType(a.type)) && !_bosquePendiente(student, m, a, prog.completed); }).length;   // 🌳 BOSQUE-V1
       const allDone = acts.length > 0 && doneCount === acts.length;
       return { mod: m, idx: i, doneCount, total: acts.length, allDone, active: activeIds.includes(m.id), hasReview: reviewMods.has(m.id), placeholder: false };
     }
