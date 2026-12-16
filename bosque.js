@@ -1,6 +1,6 @@
 /* 🌳 BOSQUE-V1 (16-dic-2026 · pedido de la usuaria, espejo «Mi bosque» v6) ═══════════════════════════════
  * Reemplaza el candado de 7 días de las prácticas «latentes» (PASO 5): ya NO se bloquea nada.
- * Solo A1 y A2. Cada tema de gramática de un módulo (grupo «T# · …») es una PARCELA de su ecosistema:
+ * Pre-A1, A1 y A2 (17-dic: todos los niveles y módulos). Cada tema de gramática de un módulo (grupo «T# · …») es una PARCELA de su ecosistema:
  *   tierra seca → 📘 Resumen = semilla → ✏️ Fill in = brote → 🔍 Identification = plantón → 🔁 Transform = arbolito
  *   → 💧 RIEGO (2 noches después) = árbol florecido.
  * · Aprobar el Transform abre el tema siguiente como siempre (candado por nota normal) y cuenta como la práctica del día.
@@ -19,13 +19,16 @@
   var NOCHES = 2, DIAS_SECA = 3, AGUA_DIA = 3, RETO_APRUEBA = 80, VENTANA = 41;
   var INPUT = { story: 1, reading: 1, listening: 1, quizlet: 1 };
   /* Módulos con «reto del tema» listo en GitHub (carpeta <nivel>/<m#>/reto/). Los demás riegan rehaciendo el Transform. */
-  var RETOS = { 'A2/m3': 1 };
+  var RETOS = { 'PRE-A1/m1': 1, 'PRE-A1/m2': 1, 'PRE-A1/m3': 1, 'PRE-A1/m4': 1, 'PRE-A1/m5': 1, 'PRE-A1/m6': 1, 'PRE-A1/m7': 1,
+    'A1/m1': 1, 'A1/m2': 1, 'A1/m3': 1, 'A2/m1': 1, 'A2/m2': 1, 'A2/m3': 1 };
   var ECOS = [
     { k: 'selva', e: '🌴', n: 'Selva amazónica', g: 'f' },
     { k: 'sierra', e: '🏔️', n: 'Sierra andina', g: 'f' },
     { k: 'neblina', e: '☁️', n: 'Bosque de neblina', g: 'm' },
     { k: 'lomas', e: '🌊', n: 'Lomas y costa', g: 'fp' },
     { k: 'manglar', e: '🦀', n: 'Manglar', g: 'm' },
+    { k: 'titicaca', e: '🦩', n: 'Lago Titicaca', g: 'm' },      // Pre-A1 tiene 7 módulos
+    { k: 'seco', e: '🌵', n: 'Bosque seco', g: 'm' },
   ];
 
   function D() { return window.JUCUM_DATA || {}; }
@@ -34,7 +37,7 @@
   function diaDe(x) { return x ? J().of(x) : ''; }
   function msMedianoche(d) { return Date.parse(d + 'T05:00:00Z'); }   // 00:00 de Lima de ese día
   function diasEntre(a, b) { return Math.round((msMedianoche(b) - msMedianoche(a)) / 86400000); }
-  function aplica(student) { return !!student && (student.level === 'a1' || student.level === 'a2'); }
+  function aplica(student) { return !!student && (student.level === 'pre-a1' || student.level === 'a1' || student.level === 'a2'); }
   function pctDe(e) { var p = D().scorePct ? D().scorePct(e && e.score) : null; return p == null ? null : p; }
 
   /* ── temas de un módulo (cache por firma del catálogo) ── */
@@ -70,7 +73,7 @@
   }
   function retoUrl(t) {
     var u = t && t.tr && t.tr.url ? String(t.tr.url) : '';
-    var m = u.match(/^(https?:\/\/[^?#]+?\/(A1|A2)\/(m\d+))\//i);
+    var m = u.match(/^(https?:\/\/[^?#]+?\/(Pre-a1|A1|A2)\/(m\d+))\//i);
     if (!m) return null;
     var k = m[2].toUpperCase() + '/' + m[3].toLowerCase();
     return RETOS[k] ? m[1] + '/reto/index.html?t=' + encodeURIComponent(t.tr.id) : null;

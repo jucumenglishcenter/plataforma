@@ -16,6 +16,9 @@ const TREE = {
   huarango: `<path d="M0 0 C-2 -14 4 -24 0 -36" stroke="#7B5233" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M0 -30 L-14 -40 M1 -34 L14 -42" stroke="#7B5233" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="0" cy="-46" rx="36" ry="9" fill="#6E9B3F"/><ellipse cx="-6" cy="-51" rx="24" ry="7" fill="#7FAE4A"/><ellipse cx="8" cy="-48" rx="16" ry="5" fill="#5E8A35"/>`,
   tara: `<rect x="-3" y="-28" width="6" height="28" rx="2" fill="#6D4A2D"/><circle cx="0" cy="-40" r="16" fill="#5E8E3E"/><circle cx="-11" cy="-34" r="10" fill="#6FA049"/><circle cx="11" cy="-35" r="10" fill="#557F37"/>${[[-8,-42],[6,-46],[12,-34],[-13,-30],[1,-32]].map(([x,y])=>`<path d="M${x} ${y} q3 6 1 10" stroke="#C0392B" stroke-width="3" fill="none" stroke-linecap="round"/>`).join('')}`,
   mangle: `${[-16,-8,0,8,16].map(x=>`<path d="M${x*0.4} -14 Q${x} -6 ${x*1.3} 4" stroke="#6D4A2D" stroke-width="2.6" fill="none"/>`).join('')}<rect x="-3" y="-34" width="6" height="22" fill="#6D4A2D"/><circle cx="0" cy="-46" r="19" fill="#2E6B3A"/><circle cx="-13" cy="-38" r="12" fill="#3A7D45"/><circle cx="13" cy="-40" r="13" fill="#285F33"/>`,
+  totora: `${[-12,-6,0,6,12].map((x,k)=>`<path d="M${x*0.5} 0 Q${x} -26 ${x*1.4} ${-44-(k%2)*10}" stroke="${k%2?'#7FA64A':'#9DBB59'}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`).join('')}${[-8,4,12].map((x,k)=>`<ellipse cx="${x*1.3}" cy="${-46-k*4}" rx="2.6" ry="6" fill="#8D6E4E"/>`).join('')}`,
+  cactus: `<rect x="-6" y="-52" width="12" height="52" rx="6" fill="#4E9A51"/><path d="M-6 -24 h-8 a4 4 0 0 1 -4 -4 v-14 a4 4 0 0 1 8 0 v10 h4" fill="#4E9A51"/><path d="M6 -32 h8 a4 4 0 0 0 4 -4 v-10 a4 4 0 0 0 -8 0 v6 h-4" fill="#4E9A51"/><path d="M-2 -48 v44 M2 -44 v40" stroke="#3B7D3F" stroke-width="1.2"/><circle cx="0" cy="-54" r="4" fill="#F06292"/>`,
+  palosanto: `<path d="M-6 0 C-9 -16 -4 -26 -3 -34 L3 -34 C4 -26 9 -16 6 0Z" fill="#9E9D7A"/><path d="M-2 -32 L-14 -44 M2 -32 L14 -46 M0 -34 L1 -50" stroke="#8C8B69" stroke-width="3" stroke-linecap="round"/><ellipse cx="-14" cy="-48" rx="11" ry="6" fill="#A5C25A"/><ellipse cx="14" cy="-50" rx="12" ry="6" fill="#93B54E"/><ellipse cx="1" cy="-55" rx="10" ry="5.5" fill="#B2CC66"/>`,
   cedro: `<rect x="-4" y="-26" width="8" height="26" fill="#6D4A2D"/><ellipse cx="0" cy="-48" rx="20" ry="28" fill="#2F6B3A"/><ellipse cx="-5" cy="-52" rx="12" ry="18" fill="#3C7D46"/>`,
 };
 const sproutSVG = `<path d="M0 0 C0 -8 0 -12 0 -18" stroke="#3E9B53" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M0 -12 C-9 -12 -13 -18 -12 -23 C-5 -23 0 -19 0 -12Z" fill="#5CC272"/><path d="M0 -15 C9 -15 13 -21 12 -26 C5 -26 0 -22 0 -15Z" fill="#46B260"/>`;
@@ -36,6 +39,7 @@ const sealion = (x, y) => `<g transform="translate(${x},${y})"><g class="breathe
 const flowerPatch = (x, y, c) => `<g transform="translate(${x},${y})">${[[-8,0],[6,4],[0,-6],[10,-4]].map(([a,b])=>`<g transform="translate(${a},${b})"><path d="M0 0 v6" stroke="#5DAA43" stroke-width="1.4"/><circle r="3" fill="${c}"/><circle r="1.2" fill="#E65100"/></g>`).join('')}</g>`;
 const crab = (x, y) => `<g transform="translate(${x},${y})"><g class="hop"><ellipse cx="0" cy="0" rx="7" ry="4.5" fill="#E53935"/><path d="M-7 -1 q-6 -6 -3 -9 M7 -1 q6 -6 3 -9" stroke="#E53935" stroke-width="2.5" fill="none"/><circle cx="-10" cy="-10" r="2.6" fill="#E53935"/><circle cx="10" cy="-10" r="2.6" fill="#E53935"/><path d="M-5 3 l-4 4 M-2 4 l-2 4 M2 4 l2 4 M5 3 l4 4" stroke="#C62828" stroke-width="1.4"/><circle cx="-2" cy="-4" r="1" fill="#111"/><circle cx="2" cy="-4" r="1" fill="#111"/></g></g>`;
 const heron = (x, y) => `<g transform="translate(${x},${y})"><g class="graze"><ellipse cx="0" cy="-18" rx="9" ry="5" fill="#fff" stroke="#CFD8DC"/><path d="M7 -20 q4 -10 0 -16" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="1" cy="-37" r="3.5" fill="#fff" stroke="#CFD8DC"/><path d="M4 -37 l8 1" stroke="#FBC02D" stroke-width="2"/></g><path d="M-2 -13 v13 M2 -13 v13" stroke="#37474F" stroke-width="1.4"/></g>`;
+const flamingo = (x, y, flip) => `<g transform="translate(${x},${y}) scale(${flip?-1:1},1)"><g class="graze"><ellipse cx="0" cy="-20" rx="9" ry="5.5" fill="#F48FB1"/><path d="M6 -22 q6 -12 -2 -18 q-4 -2 -2 2" stroke="#F48FB1" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="2" cy="-40" r="3.4" fill="#F8BBD0"/><path d="M4 -40 q5 1 4 5" stroke="#263238" stroke-width="2" fill="none"/></g><path d="M-1 -15 v15 M2 -15 l2 8 l-2 7" stroke="#EC407A" stroke-width="1.4" fill="none"/></g>`;
 const croc = (x, y) => `<g transform="translate(${x},${y})"><g class="breathe"><path d="M-24 0 q10 -8 30 -6 l12 2 q4 2 0 4 l-12 2 q-20 2 -30 -2z" fill="#5D7A3A"/>${[-16,-10,-4,2].map(a=>`<path d="M${a} -6 l2 -3 l2 3" fill="#4A6330"/>`).join('')}<circle cx="10" cy="-5" r="1.4" fill="#FFEB3B"/></g></g>`;
 const rainbow = `<g class="fadein" opacity="0">${['#F06292','#FFB74D','#FFF176','#81C784','#64B5F6','#9575CD'].map((c,k)=>`<path d="M60 300 A260 230 0 0 1 580 300" stroke="${c}" stroke-width="7" fill="none" opacity=".5" transform="translate(0,${k*7})"/>`).join('')}</g>`;
 const waterfall = (x, y) => `<g class="fadein" opacity="0"><path d="M${x} ${y} q6 60 -2 130" stroke="#64B5F6" stroke-width="11" fill="none" opacity=".85" stroke-linecap="round"/><path d="M${x} ${y+8} q6 60 -2 118" stroke="#E3F2FD" stroke-width="3" fill="none" stroke-dasharray="6 10"><animate attributeName="stroke-dashoffset" from="0" to="-32" dur=".8s" repeatCount="indefinite"/></path></g>`;
@@ -67,6 +71,26 @@ const shade = (hex, f) => { const n = parseInt(hex.slice(1),16); return `rgb(${M
 /* ── frases al florecer: motivadoras, nivel del alumno, con la gramática del tema (clave = carpeta del Transform) ── */
 const MB_F = (why, en, es) => ({ why, en, es });
 const MB_FRASES = {
+  'PRE-A1/m1/t1-pronouns': MB_F('Para hablar de ti y de los demás.', '*You* are strong, and *we* are a team!', 'Tú eres fuerte, ¡y somos un equipo!'),
+  'PRE-A1/m1/t2-to-be': MB_F('Para decir quién eres y cómo estás.', '*I am* a student, and *I am* ready to learn.', 'Soy estudiante y estoy listo para aprender.'),
+  'PRE-A1/m1/t3-to-be-questions': MB_F('Para preguntar y responder sobre personas.', '*Are you* ready? *Yes, you are!*', '¿Estás listo? ¡Sí, lo estás!'),
+  'PRE-A1/m1/possessive-adjectives': MB_F('Para decir de quién es algo.', '*Your* effort is *your* power.', 'Tu esfuerzo es tu poder.'),
+  'PRE-A1/m2/a-an-plurals': MB_F('Para hablar de una cosa o de varias.', '*A* seed is small, but *trees* are big.', 'Una semilla es pequeña, pero los árboles son grandes.'),
+  'PRE-A1/m2/this-that': MB_F('Para señalar cosas cerca y lejos.', '*This* is your forest, and *those* are your trees!', 'Este es tu bosque, ¡y esos son tus árboles!'),
+  'PRE-A1/m2/possessive-s': MB_F('Para decir de quién es algo.', '*Today\'s* effort is *tomorrow\'s* success.', 'El esfuerzo de hoy es el éxito de mañana.'),
+  'PRE-A1/m3/there-is-are': MB_F('Para decir lo que hay en un lugar.', '*There are* new trees in your forest today!', '¡Hay árboles nuevos en tu bosque hoy!'),
+  'PRE-A1/m3/the': MB_F('Para hablar de algo específico.', '*The* sun is up, and *the* forest is green.', 'El sol salió y el bosque está verde.'),
+  'PRE-A1/m3/prepositions-place': MB_F('Para decir dónde está algo.', 'The answer is *in* your head, and the strength is *in* your heart.', 'La respuesta está en tu cabeza y la fuerza en tu corazón.'),
+  'PRE-A1/m4/present-simple-affirmative': MB_F('Para hablar de rutinas.', 'A good student *practices* every day.', 'Un buen estudiante practica todos los días.'),
+  'PRE-A1/m4/present-simple-negative': MB_F('Para decir lo que no haces.', 'A tree *doesn\'t grow* in one day. *Don\'t* stop!', 'Un árbol no crece en un día. ¡No te detengas!'),
+  'PRE-A1/m4/prepositions-time': MB_F('Para decir cuándo pasan las cosas.', '*In* the morning or *at* night, every minute counts.', 'En la mañana o en la noche, cada minuto cuenta.'),
+  'PRE-A1/m5/present-simple-yes-no': MB_F('Para hacer preguntas de sí o no.', '*Do* you *like* your forest? *Yes, you do!*', '¿Te gusta tu bosque? ¡Sí!'),
+  'PRE-A1/m5/present-simple-wh': MB_F('Para preguntar qué, dónde y cuándo.', '*What do* you *want* to learn today?', '¿Qué quieres aprender hoy?'),
+  'PRE-A1/m6/present-continuous-affirmative': MB_F('Para hablar de lo que pasa ahora.', 'You *are learning*, and your forest *is growing*.', 'Estás aprendiendo y tu bosque está creciendo.'),
+  'PRE-A1/m6/present-continuous-negative': MB_F('Para negar y preguntar lo que pasa ahora.', 'You *aren\'t giving up*. You *are growing*!', 'No te estás rindiendo. ¡Estás creciendo!'),
+  'PRE-A1/m6/can': MB_F('Para hablar de lo que puedes hacer.', 'You *can* do it. Yes, you *can*!', 'Puedes hacerlo. ¡Sí, puedes!'),
+  'PRE-A1/m7/was-were': MB_F('Para hablar del pasado.', 'Yesterday it *was* hard. Today it *is* easier.', 'Ayer fue difícil. Hoy es más fácil.'),
+  'PRE-A1/m7/past-verbs': MB_F('Para contar lo que hiciste.', 'You *planted* a seed and you *watered* it. Great job!', 'Plantaste una semilla y la regaste. ¡Buen trabajo!'),
   'A1/m1/t1-imperatives': MB_F('Para dar y entender instrucciones.', '*Believe* in yourself and *try* again!', '¡Cree en ti y vuelve a intentarlo!'),
   'A1/m1/t2-articles': MB_F('Para hablar de cosas en general o de una en particular.', '*A* small step every day is *the* key to *a* big change.', 'Un pequeño paso cada día es la clave de un gran cambio.'),
   'A1/m1/t3-there-is-are-to-be': MB_F('Para describir lo que hay y cómo es.', '*There is* a lot of strength in you. You *are* ready!', 'Hay mucha fuerza en ti. ¡Estás listo!'),
@@ -127,7 +151,7 @@ const MB_GENERICAS = [
   MB_F('Cada tema que dominas te acerca a hablar inglés con confianza.', 'Keep going: your effort is growing roots.', 'Sigue adelante: tu esfuerzo está echando raíces.'),
 ];
 function mbFrase(t) {
-  const m = String((t && t.tr && t.tr.url) || '').match(/\/(A[12])\/(m\d+)\/practicas\/([^/]+)\//i);
+  const m = String((t && t.tr && t.tr.url) || '').match(/\/(Pre-a1|A[12])\/(m\d+)\/practicas\/([^/]+)\//i);
   const k = m ? m[1].toUpperCase() + '/' + m[2].toLowerCase() + '/' + m[3] : '';
   return MB_FRASES[k] || MB_GENERICAS[((t && t.num) || 0) % MB_GENERICAS.length];
 }
@@ -153,6 +177,8 @@ const ECO_ART = {
   neblina: { sky: [[210, 206, 198], [168, 214, 228]], grass: '#4FAE5B', trees: ['helecho', 'orquidea', 'cedro', 'helecho', 'orquidea'] },
   lomas: { sky: [[214, 205, 190], [160, 210, 238]], grass: '#8BC56A', trees: ['huarango', 'tara', 'huarango', 'tara', 'huarango'] },
   manglar: { sky: [[214, 205, 190], [247, 196, 150]], grass: '#5FAF6A', trees: ['mangle', 'mangle', 'mangle', 'mangle', 'mangle'] },
+  titicaca: { sky: [[214, 205, 190], [140, 190, 250]], grass: '#A3C25B', trees: ['totora', 'quenua', 'totora', 'kolle', 'totora'] },
+  seco: { sky: [[220, 205, 180], [170, 208, 236]], grass: '#B9C46A', trees: ['palosanto', 'cactus', 'huarango', 'cactus', 'palosanto'] },
 };
 function mix(a, b, p) { return a.map((v, i) => Math.round(v + (b[i] - v) * p)); }
 function skyOf(art, p, lock) { if (lock || !art) return 'linear-gradient(180deg,#D9D6CF,#ECEAE4)'; const c = mix(art.sky[0], art.sky[1], p); const c2 = mix([236, 229, 214], [228, 244, 248], p); return `linear-gradient(180deg,rgb(${c}) 0%,rgb(${c2}) 78%)`; }
@@ -181,8 +207,10 @@ function sceneSVG(isla, sel, anim, agua, esActual) {
   const k = isla.eco.k;
   let out = '';
   out += `<circle cx="560" cy="62" r="${26 + p * 8}" fill="#FFE082" opacity="${.55 + p * .45}"/><circle cx="560" cy="62" r="${40 + p * 14}" fill="#FFE082" opacity="${.12 + p * .15}"/>`;
-  if (k === 'lomas') out += `<rect x="0" y="330" width="640" height="140" fill="#64B5F6" opacity=".55"/>`;
-  if (k === 'manglar') out += `<rect x="0" y="300" width="640" height="170" fill="#4DB6AC" opacity=".5"/>${p === 1 ? '<circle cx="120" cy="290" r="40" fill="#FF8A65" opacity=".55"/>' : ''}`;
+  if (k === 'lomas') out += `<rect x="-500" y="330" width="1640" height="140" fill="#64B5F6" opacity=".55"/>`;
+  if (k === 'titicaca') out += `<g opacity="${.5 + p * .3}"><polygon points="-500,290 -20,290 120,170 220,250 330,150 470,260 560,180 680,290 1140,290" fill="#A9B9CC"/><polygon points="330,150 352,180 306,180" fill="#fff"/></g><rect x="-500" y="290" width="1640" height="180" fill="#3F86C9" opacity=".6"/>`;
+  if (k === 'seco') out += `<g opacity="${.45 + p * .3}"><ellipse cx="120" cy="300" rx="200" ry="40" fill="#D9C18F"/><ellipse cx="520" cy="310" rx="220" ry="46" fill="#D1B884"/></g>`;
+  if (k === 'manglar') out += `<rect x="-500" y="300" width="1640" height="170" fill="#4DB6AC" opacity=".5"/>${p === 1 ? '<circle cx="120" cy="290" r="40" fill="#FF8A65" opacity=".55"/>' : ''}`;
   if (k === 'sierra') out += `<g opacity="${.55 + p * .35}"><polygon points="-20,300 90,120 170,230 250,90 360,260 450,130 560,240 660,150 680,300" fill="#9FB3C8"/><polygon points="90,120 110,150 70,150" fill="#fff"/><polygon points="250,90 275,128 228,128" fill="#fff"/><polygon points="450,130 470,160 430,160" fill="#fff"/></g>`;
   out += [[30, 40, 1, 48], [0, 95, .8, 62], [-120, 30, 1.2, 80]].map(([dx, y, s, dur], j) => `<g class="mb-cloud" style="animation-duration:${dur}s;animation-delay:-${j * 17}s"><g transform="translate(${dx},${y}) scale(${s})" opacity="${.65 + p * .3}"><ellipse cx="40" cy="20" rx="34" ry="14" fill="#fff"/><ellipse cx="62" cy="12" rx="22" ry="14" fill="#fff"/><ellipse cx="22" cy="14" rx="16" ry="11" fill="#fff"/></g></g>`).join('');
   if (reach(3)) out += rainbow;
@@ -239,6 +267,16 @@ function sceneSVG(isla, sel, anim, agua, esActual) {
       if (reach(0)) out += treeAt.filter((_, j) => j % 2 === 0).map(i => { const a = cellOf(i, L); return `<g class="fadein" opacity="0">${flowerPatch(a.x + 24, a.y + 6, '#FFD600')}</g>`; }).join('');
       if (reach(1)) { const a = spot(1); out += `<g class="fadein" opacity="0">${fox(a.x + 22, a.y + 14)}</g>`; }
       if (reach(2)) { const b = pos(COLS - 1, L.rows - 1, L); out += `<g class="fadein" opacity="0">${sealion(b.x + 40, b.y + 40)}${sealion(b.x + 70, b.y + 20)}</g>`; }
+    }
+    if (k === 'titicaca') {
+      if (reach(0)) out += treeAt.filter((_, j) => j % 2 === 1).map(i => { const a = cellOf(i, L); return `<g class="fadein" opacity="0">${flowerPatch(a.x + 24, a.y + 6, '#AB47BC')}</g>`; }).join('');
+      if (reach(1)) { const b = pos(COLS - 1, L.rows - 1, L); out += `<g class="fadein" opacity="0">${flamingo(b.x + 46, b.y + 46, 0)}${flamingo(b.x + 74, b.y + 30, 1)}${flamingo(b.x + 22, b.y + 62, 0)}</g>`; }
+      if (reach(2)) { const a = spot(1); out += `<g class="fadein" opacity="0">${vicuna(a.x + 24, a.y + 12, 0)}</g>`; }
+    }
+    if (k === 'seco') {
+      if (reach(0)) { const a = spot(0); out += `<g class="fadein" opacity="0">${hummingbird(a.x - 18, a.y - 58, 0)}${hummingbird(a.x + 36, a.y - 36, 1)}</g>`; }
+      if (reach(1)) { const a = spot(2); out += `<g class="fadein" opacity="0">${fox(a.x + 22, a.y + 14)}</g>`; }
+      if (reach(2)) { const a = cellOf(Math.min(5, n - 1), L); out += `<g class="fadein" opacity="0">${[0, 1].map(j => butterfly('#FBC02D', `M${a.x - 100 + j * 40} ${a.y - 40} c 40 -50, 90 30, 140 -10 s 60 -40, 20 -70 s -110 10, -160 80 z`, 10 + j * 2, j)).join('')}</g>`; }
     }
     if (k === 'manglar') {
       if (reach(0)) out += treeAt.filter((_, j) => j % 2 === 1).map(i => { const a = cellOf(i, L); return `<g class="fadein" opacity="0">${crab(a.x + 22, a.y + 10)}</g>`; }).join('');
