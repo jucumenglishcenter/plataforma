@@ -1,4 +1,12 @@
-/* 🪐 MisPlanetas.comp.js · MIS-PLANETAS-V1 (30-oct-2026) — sección «Examen» del alumno aprobada por la usuaria en
+/* 🪐 PLANETAS-TODOS-V1 (16-dic-2026, aprobado por la usuaria en «Espejo · Apto a la vista y planetas dominados»):
+ *  · Se ven TODOS los módulos del nivel (antes solo los que tenían examen); los que aún no existen = «próximamente».
+ *  · 🚩 Planeta DOMINADO (turquesa) sin examen = SOLO por la regla de transición: el alumno trabajó ese módulo ANTES de
+ *    MP_CORTE_DOMINADO y ya no es su módulo actual. Desde el corte, un planeta solo se domina APROBANDO su examen (dorado).
+ *  · Al entrar: zoom a los planetas dominados + el que está por dominar; «▼ Ver los N planetas que faltan» muestra el resto.
+ *  · Sin el recuadro «Meta» (fichas M1…Final): queda «X/Y dominados» arriba y el aviso de Neuro solo cuando hay algo que hacer.
+ *  · «¡Planeta dominado!» sale UNA sola vez por planeta (clave 'dom:<módulo>' en jucum_planetas_vistos_v1).
+ *  · «🚀 Tu nave hacia el examen» (tanque de combustible = apto) va abajo, plegado.
+ * 🪐 MisPlanetas.comp.js · MIS-PLANETAS-V1 (30-oct-2026) — sección «Examen» del alumno aprobada por la usuaria en
  * «Propuesta - Examen del alumno v10 - mis planetas.html»: una galaxia con SOLO los exámenes del nivel (un planeta por
  * examen, en zigzag, unidos por una vía que se pinta de dorado). Aprobado = planeta DORADO con ✓ y su nota; el próximo
  * lleva el anillo verde de «apto»; tocarlo abre su tarjeta. Al aprobar, el planeta se transforma (una sola vez).
@@ -63,6 +71,24 @@
     '.mp-morph{width:120px;height:120px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:52px;animation:mpMorph 2.2s ease-in-out both;position:relative}',
     '@keyframes mpPop{0%,60%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}.mp-morph .mp-ok,.mp-morph .mp-gb{animation:mpPop 2.4s ease-out both}',
     '@keyframes mpConf{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(320deg);opacity:0}}.mp-cf{position:absolute;left:50%;top:50%;width:8px;height:12px;border-radius:2px;animation:mpConf 1.6s 1.4s ease-out both}',
+    /* PLANETAS-TODOS-V1 */
+    '.mp-pl.dom{background:radial-gradient(circle,#DFFBF7 0 62%,#4FD1C5 63%);box-shadow:0 7px 0 #1F7F77,0 0 0 6px rgba(79,209,197,.2)}',
+    '.mp-pl.soon{background:radial-gradient(circle,#2A3C7A 0 62%,#22336B 63%);box-shadow:none;border:2px dashed #5A6CA8}.mp-pl.soon .e{filter:grayscale(1);opacity:.3}',
+    '.mp-flag{position:absolute;right:0;top:-22px;font-size:24px;transform:rotate(8deg);pointer-events:none}',
+    '.mp-tag.t{background:#4FD1C5;color:#0B3B37}',
+    '.mp-map.zoom .mp-pl{width:94px;height:94px}.mp-map.zoom .mp-pl .e{font-size:41px}.mp-map.zoom .mp-apt{width:138px;height:138px}.mp-map.zoom .mp-apt:before{inset:10px}.mp-map.zoom .mp-flag{font-size:28px;top:-26px}.mp-map.zoom .mp-tag{font-size:12.5px;padding:4px 11px}',
+    '.mp-more{display:block;position:relative;margin:0 auto;border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#E8ECF8;border-radius:14px;padding:11px 18px;min-height:46px;font-family:inherit;font-weight:900;font-size:14px;cursor:pointer}',
+    '@keyframes mpIn{from{opacity:0;transform:translate(-50%,-30%) scale(.7)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}.mp-it.in{animation:mpIn .45s var(--d,0ms) ease-out both}',
+    '.mp-fsum{position:relative;display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:#1C2F6B;border:1.5px solid rgba(255,255,255,.14);border-radius:16px;padding:11px 13px;color:#fff;min-height:56px;font-family:inherit;cursor:pointer;margin-top:12px}',
+    '.mp-fsum .x{flex:1;font-size:14px;font-weight:900;display:flex;flex-direction:column}.mp-fsum .x small{font-size:12.5px;font-weight:900}.mp-fsum i{font-style:normal;color:#9AA6CF;font-size:13px}',
+    '.mp-fm{width:16px;height:38px;border-radius:6px;border:2px solid #8EA0D8;flex-shrink:0}',
+    '.mp-fuel{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-top:8px}',
+    '.mp-tank{width:62px;height:178px;border-radius:16px;border:3px solid #8EA0D8;position:relative;overflow:hidden;background:#0E1B48}.mp-tank span{position:absolute;left:0;right:0;bottom:0}',
+    '.mp-tank i{position:absolute;left:0;right:0;border-top:3px dashed #fff}.mp-tank b{position:absolute;left:0;right:0;text-align:center;top:8px;font-family:"Fredoka",sans-serif;font-size:19px;text-shadow:0 2px 0 rgba(0,0,0,.35)}',
+    '.mp-br{display:flex;flex-direction:column;gap:3px;font-size:12.5px;font-weight:800;color:#E8ECF8}.mp-br>div{display:flex;justify-content:space-between;gap:6px}',
+    '.mp-br .t{height:8px;border-radius:5px;background:rgba(255,255,255,.12);position:relative}.mp-br .t span{position:absolute;left:0;top:0;bottom:0;border-radius:5px}',
+    '@keyframes mpPop2{0%{transform:scale(.3)}70%{transform:scale(1.12)}100%{transform:scale(1)}}.mp-pl.pop{width:110px;height:110px;animation:mpPop2 .6s ease-out both;cursor:default}.mp-pl.pop .e{font-size:48px}',
+    '@media (prefers-reduced-motion:reduce){.mp-it.in,.mp-pl.pop{animation:none}}',
     '@media (prefers-reduced-motion:reduce){.mp-apt.open,.mp-apt.tap,.mp-sh,.mp-cf{animation:none}.mp-morph,.mp-morph .mp-ok,.mp-morph .mp-gb{animation-duration:.01s}}',
   ].join('');
   document.head.appendChild(el);
@@ -71,6 +97,17 @@
 /* ✅ Módulos que la teacher dio por COMPLETADOS sin nota (pedido 30-oct-2026, SOLO este grupo): el planeta sale dorado con ✓,
  * sin número, y no festeja. No toca notas ni otras pantallas. Grupo → ids de módulo. */
 const MP_DONE_SIN_NOTA = { 'df4b0fa8-048e-4840-999d-f6e73ec2657b': ['pa1-m1', 'pa1-m2'] };   // Pre-A1 - Lunes y Viernes
+/* 🚩 PLANETAS-TODOS-V1 · regla de transición (pedido 16-dic-2026): lo trabajado ANTES de este día en un módulo que ya
+ * no es el actual = planeta dominado aunque no tenga examen. Desde este día, solo el examen aprobado lo domina. */
+const MP_CORTE_DOMINADO = '2026-12-18';
+function mpLegacyDom(student, mod, focusId) {
+  if (!mod || !mod.id || mod.id === focusId || String(mod.id).indexOf('exam:') === 0) return false;
+  try {
+    const comp = (window.JUCUM_DATA.getStudentProgress(student.id) || {}).completed || {};
+    const pre = mod.id + ':';
+    return Object.keys(comp).some(k => { if (k.indexOf(pre) !== 0) return false; const e = comp[k] || {}; const d = e.date ? window.JUCUM_DAY.of(e.date) : null; return !!d && d < MP_CORTE_DOMINADO; });
+  } catch (e) { return false; }
+}
 const MP_LVL = { 'pre-a1': 'Pre-A1', a1: 'A1', a2: 'A2' };
 const MP_DOW = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 function mpShort(d) { if (!d) return ''; const x = window.JUCUM_DAY.parse(d); return MP_DOW[x.getDay()] + ' ' + x.getDate(); }
@@ -141,10 +178,18 @@ function useMpCloud(student) {
 function mpPlanets(student, rows) {
   const D = window.JUCUM_DATA, F = window.JUCUM_EXAMFLOW, X = window.JUCUM_EXAMS;
   const mods = D.MODULE_CATALOG[student.level] || [], out = [];
-  mods.forEach((m, i) => { if (X.examForModule(m.id, student.level)) out.push({ mod: m, label: 'M' + (i + 1), emoji: m.emoji || '🪐' }); });
+  /* PLANETAS-TODOS-V1: todos los módulos del currículo (con o sin examen); los que aún no existen = «próximamente» */
+  const outline = D.getLevelOutline ? D.getLevelOutline(student.level) : mods.map(m => ({ name: m.name, emoji: m.emoji }));
+  outline.forEach((o, i) => {
+    const m = mods.find(mm => mm.name === o.name);
+    if (m) out.push({ mod: m, label: 'M' + (i + 1), emoji: m.emoji || o.emoji || '🪐' });
+    else out.push({ mod: { id: '__ph' + i, name: o.name, emoji: o.emoji || '🪐', activities: [] }, label: 'M' + (i + 1), emoji: o.emoji || '🪐', soon: true });
+  });
+  const focusId = D.getFocusModuleId ? D.getFocusModuleId(student) : null;
   (F.standaloneExams ? F.standaloneExams(student.level) : []).forEach(e => out.push({ mod: { id: 'exam:' + e.id, name: e.title, emoji: '🎓', activities: [] }, label: 'Final', emoji: '🎓', final: true }));
   const min = F.minGradeFor ? F.minGradeFor(student.group) : 75;
   out.forEach(p => {
+    if (p.soon) { p.info = { phase: 'none' }; p.kind = 'soon'; p.min = min; return; }
     p.info = F.infoForModule(student, p.mod);
     p.att = rows ? mpAtt(student, p.mod, p.info, rows) : null;
     p.min = min;
@@ -164,15 +209,19 @@ function mpPlanets(student, rows) {
     else if (man) { p.grade = mg; p.kind = (mg != null ? mg >= min : !!man.passed) ? 'gold' : 'fail'; p.byMan = true; }
     else p.kind = 'none';
     if ((MP_DONE_SIN_NOTA[student.group] || []).indexOf(p.mod.id) >= 0) { p.kind = 'gold'; p.grade = null; p.noGrade = true; p.byMan = false; }
+    /* 🚩 PLANETAS-TODOS-V1: dominado por la regla de transición (sin examen rendido ni examen abierto ahora) */
+    if (p.kind === 'none' && !(p.info.phase === 'today' || p.info.phase === 'announced' || p.info.paused) && mpLegacyDom(student, p.mod, focusId)) p.kind = 'dom';
+    /* el módulo actual sin examen publicado igual muestra su apto en el anillo */
+    if (!p.info.r && p.mod.id === focusId) { try { p.info = Object.assign({}, p.info, { r: D.getStudentReadiness(student) }); } catch (e) {} }
     p.date = p.att && !p.byMan ? window.JUCUM_DAY.of(p.att.created_at) : (man && man.gradedAt ? window.JUCUM_DAY.of(man.gradedAt) : (p.info.result && p.info.result.date) || null);
   });
-  const live = (p) => p.kind !== 'gold' && !(p.byMan && p.kind === 'fail' && !(p.info.phase === 'today' || p.info.phase === 'announced')) && (p.kind === 'half' || p.info.phase === 'today' || p.info.phase === 'announced' || p.info.paused ||
+  const live = (p) => p.kind !== 'gold' && p.kind !== 'dom' && p.kind !== 'soon' && !(p.byMan && p.kind === 'fail' && !(p.info.phase === 'today' || p.info.phase === 'announced')) && (p.kind === 'half' || p.info.phase === 'today' || p.info.phase === 'announced' || p.info.paused ||
     (p.kind === 'fail' && F.retOpenFor && (() => { const r = F.retOpenFor(student, p.mod.id, true); return r.has && r.inScope && (r.active || F.pDay() < r.ret.from); })()));
   let cur = out.findIndex(live);
   /* auditoría 30-oct: un examen SIN rendir que quedó ANTES de otros ya rendidos no es «el próximo» (caso Jhia: M3 sin
    * rendir con M4–Final dorados) → queda como «sin rendir»; el próximo solo puede estar después del último rendido. */
-  let lastDone = -1; out.forEach((p, i) => { if (p.kind !== 'none') lastDone = i; });
-  if (cur < 0) { const fm = D.getFocusModuleId ? D.getFocusModuleId(student) : null; cur = out.findIndex((p, i) => i > lastDone && p.mod.id === fm && p.kind !== 'gold'); }
+  let lastDone = -1; out.forEach((p, i) => { if (p.kind !== 'none' && p.kind !== 'soon') lastDone = i; });
+  if (cur < 0) { const fm = D.getFocusModuleId ? D.getFocusModuleId(student) : null; cur = out.findIndex((p, i) => i > lastDone && p.mod.id === fm && p.kind !== 'gold' && p.kind !== 'dom'); }
   if (cur < 0) cur = out.findIndex((p, i) => i > lastDone && p.kind === 'none');
   out.forEach((p, i) => {
     p.cur = i === cur;
@@ -189,6 +238,8 @@ function mpHorario(F, ann) {
 function mpTag(p, F) {
   const inf = p.info;
   if (p.kind === 'gold') return ['y', p.label + (p.noGrade ? ' ✓ completado' : ' ✓')];
+  if (p.kind === 'dom') return ['t', p.label + ' ✓ dominado'];
+  if (p.kind === 'soon') return ['', p.label + ' · próximamente'];
   if (p.kind === 'fail') return ['o', (p.grade != null ? p.grade + ' · ' : '') + '¡casi!'];
   if (p.kind === 'half') return ['y', 'Te falta la ' + (p.att && p.att._falta ? p.att._falta : 'otra parte')];
   if (p.kind === 'lock') { const np = p.final && p.info.exam && F.partesDeExamen ? F.partesDeExamen(p.info.exam).length : 0; return ['', p.final ? '🏁 Final' + (np > 1 ? ' · ' + np + ' partes' : '') : p.label]; }
@@ -205,10 +256,11 @@ function MisPlanetas({ student, onBack, onPractice, onTasks }) {
   const cloud = useMpCloud(student);
   const [open, setOpen] = React.useState(null);
   const [celebrate, setCelebrate] = React.useState(null);
+  const [showAll, setShowAll] = React.useState(false);   // PLANETAS-TODOS-V1 · zoom a mis planetas / ver los que faltan
   const lvl = MP_LVL[student.level] || String(student.level).toUpperCase();
   const ready = cloud.rows !== null;
   const { list, cur } = ready ? mpPlanets(student, cloud.rows) : { list: [], cur: -1 };
-  const golds = list.filter(p => p.kind === 'gold').length, total = list.length, all = total > 0 && golds === total;
+  const golds = list.filter(p => p.kind === 'gold' || p.kind === 'dom').length, total = list.length, all = total > 0 && golds === total;
   /* celebración una sola vez por examen aprobado (clave chiquita); los aprobados hace más de 14 días se marcan sin festejo */
   React.useEffect(() => {
     if (!ready || celebrate) return;
@@ -218,24 +270,31 @@ function MisPlanetas({ student, onBack, onPractice, onTasks }) {
     const lim = window.JUCUM_DAY.add(window.JUCUM_DAY.today(), -14);
     let show = null, changed = false;
     list.forEach(p => { const id = p.info.exam && p.info.exam.id; if (p.kind !== 'gold' || !id || mine.indexOf(id) >= 0) return; mine.push(id); changed = true; if (!show && !p.noGrade && (!p.date || p.date >= lim)) show = p; });
+    /* 🚩 PLANETAS-TODOS-V1: los dominados por la regla de transición se anuncian una sola vez (juntos si son varios) */
+    const doms = list.filter(p => p.kind === 'dom' && mine.indexOf('dom:' + p.mod.id) < 0);
+    doms.forEach(p => mine.push('dom:' + p.mod.id));
+    if (doms.length) { changed = true; if (!show) show = Object.assign({}, doms[doms.length - 1], { _doms: doms }); }
     if (changed) { try { if (window.JUCUM_STORE) window.JUCUM_STORE.setJSON(KEY, seen); else localStorage.setItem(KEY, JSON.stringify(seen)); } catch (e) {} }
     if (show) setCelebrate(show);
   }, [ready, golds]);
 
-  const W = 300, ROW = 112, EXTRA = 34, TOP = 62, BOT = 78;
-  const OFF = [0, -70, 52, -60, 64, -46, 56, -64];
+  /* PLANETAS-TODOS-V1 · zoom: al entrar solo los dominados + el que está por dominar (más grandes) */
+  const zoom = !showAll && cur >= 0 && cur < total - 1;
+  const shown = zoom ? list.slice(0, cur + 1) : list, rest = total - shown.length;
+  const W = 300, ROW = zoom ? 165 : 124, EXTRA = zoom ? 40 : 34, TOP = zoom ? 78 : 62, BOT = zoom ? 104 : 78;
+  const OFF = [0, -70, 52, -60, 64, -46, 56, -64].map(v => zoom ? Math.round(v * .85) : v);
   /* el planeta actual (anillo de 112px + etiqueta) lleva espacio extra arriba y abajo */
-  const gaps = list.slice(1).map((p, i) => ROW + ((i === cur || i + 1 === cur) ? EXTRA : 0));
+  const gaps = shown.slice(1).map((p, i) => ROW + ((i === cur || i + 1 === cur) ? EXTRA : 0));
   /* 30-oct (pedido): el recorrido va de ARRIBA hacia ABAJO — M1 arriba, el Final abajo como la recta final */
   const pos = []; let yy = TOP + (cur === 0 ? EXTRA / 2 : 0);
-  list.forEach((p, i) => { if (i) yy += gaps[i - 1]; pos.push({ x: W / 2 + OFF[i % OFF.length], y: yy }); });
-  const H = total ? yy + BOT + (cur === total - 1 ? EXTRA / 2 : 0) : 0;
+  shown.forEach((p, i) => { if (i) yy += gaps[i - 1]; pos.push({ x: W / 2 + OFF[i % OFF.length], y: yy }); });
+  const H = total ? yy + BOT + (cur === shown.length - 1 && !zoom ? EXTRA / 2 : 0) : 0;
   /* al abrir, la página baja sola hasta el planeta actual (o el último dorado) */
   const mapRef = React.useRef(null), scrolled = React.useRef(false);
   React.useEffect(() => {
     if (!ready || scrolled.current || !mapRef.current || !total) return;
     scrolled.current = true;
-    const k = cur >= 0 ? cur : (() => { let g = 0; list.forEach((p, i) => { if (p.kind === 'gold') g = i; }); return g; })();
+    const k = cur >= 0 ? cur : (() => { let g = 0; shown.forEach((p, i) => { if (p.kind === 'gold' || p.kind === 'dom') g = i; }); return g; })();
     const el = mapRef.current, target = el.getBoundingClientRect().top + pos[k].y;
     let sc = el.parentElement; while (sc && sc !== document.body && !(sc.scrollHeight > sc.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
     const vh = (sc && sc !== document.body ? sc.clientHeight : window.innerHeight);
@@ -244,6 +303,7 @@ function MisPlanetas({ student, onBack, onPractice, onTasks }) {
   }, [ready, total]);
   const curP = cur >= 0 ? list[cur] : null;
   const msg = (() => {
+    /* PLANETAS-TODOS-V1: sin recuadro «Meta»; Neuro solo habla cuando hay algo que hacer con el examen */
     if (all) return <span>¡Lo logramos! Completaste todo <b>{lvl}</b>. 🎉</span>;
     if (!curP) return <span>¡Vamos! Tu próximo examen aparecerá aquí.</span>;
     const last = cur === total - 1 ? <><b>¡Es el último examen de {lvl}!</b> </> : null;
@@ -255,8 +315,7 @@ function MisPlanetas({ student, onBack, onPractice, onTasks }) {
     if (inf.phase === 'waitgrade') return <span>Ese examen ya cerró. Toca el planeta para ver qué sigue.</span>;
     const habil = inf.canTake && !r.apt;
     if (inf.phase === 'announced' && (r.apt || habil)) return <span>{last}¡{r.apt ? 'Eres apto' : 'Tu teacher te habilitó'}! Tu examen es el <b>{mpShort(inf.ann && inf.ann.date)}</b>.</span>;
-    if (!r.apt) return <span>{last}Para ser apto te falta <b>{Math.max(0, (r.threshold || 75) - r.overall)} %</b>{r.blocker === 'coverage' ? ' de tus prácticas' : ''}. Toca el planeta y te digo qué hacer.</span>;
-    return <span>{last}¡Eres apto! Tu examen aún no tiene fecha.</span>;
+    return null;   // apto / falta %: lo dicen el anillo del planeta y «🚀 Tu nave» de abajo
   })();
 
   return (
@@ -265,40 +324,38 @@ function MisPlanetas({ student, onBack, onPractice, onTasks }) {
       <div className="mp-wrap">
         <div style={{position:'relative', display:'flex', alignItems:'center', gap:8, padding:'0 4px 10px'}}>
           <span style={{fontFamily:"'Fredoka',sans-serif", fontWeight:600, fontSize:20, flex:1}}>🪐 Mis planetas</span>
-          {total > 0 && <span style={{fontSize:12, fontWeight:900, color:'#FFC531', background:'rgba(255,197,49,.14)', borderRadius:10, padding:'4px 9px', whiteSpace:'nowrap'}}>{golds}/{total} dorados</span>}
+          {total > 0 && <span style={{fontSize:12, fontWeight:900, color:'#FFC531', background:'rgba(255,197,49,.14)', borderRadius:10, padding:'4px 9px', whiteSpace:'nowrap'}}>{golds}/{total} dominados</span>}
         </div>
         {!ready ? <div className="mp-goal" style={{alignItems:'center', padding:'26px 12px', fontWeight:800, color:'#C3CBE6'}}>Cargando tus planetas…</div>
           : !total ? <div className="mp-goal"><div className="mp-nl"><MpNeu /><span>Tu teacher aún no publicó exámenes para {lvl}. Cuando haya, aparecerán aquí como planetas. 🪐</span></div></div>
           : <>
-            <div className="mp-goal">
-              <div className="mp-r1"><span style={{whiteSpace:'nowrap'}}>🏁 Meta: {lvl}</span><b>{golds}/{total} · {all ? '¡completo!' : '¡te falta' + (total - golds > 1 ? 'n ' + (total - golds) : ' 1') + '!'}</b></div>
-              <div className="mp-seg">{list.map((p, i) => {
-                /* 🏁 el Final (2 partes) es UNA ficha partida en dos: cada mitad se pinta al rendir su parte */
-                const ps = p.final && p.info.exam && F.partesDeExamen ? F.partesDeExamen(p.info.exam) : [];
-                if (ps.length > 1) return <span key={i} className={'sp' + (i === cur && p.kind !== 'gold' ? ' nx' : '')} title={'Final · ' + ps.length + ' partes'}>{ps.map((pt, k) => <i key={k} className={p.kind === 'gold' || (p.att && (p.att._detalle || []).some(d => d.part === pt.key)) ? 'on' : ''}>F{k + 1}</i>)}</span>;
-                return <span key={i} className={p.kind === 'gold' ? 'on' : i === cur ? 'nx' : ''}>{p.label}</span>; })}</div>
-              <div className="mp-nl"><MpNeu o={curP && curP.kind === 'fail'} />{msg}</div>
+            {(msg || cloud.err) && <div className="mp-goal" style={{marginBottom:8}}>
+              {msg && <div className="mp-nl"><MpNeu o={curP && curP.kind === 'fail'} />{msg}</div>}
               {cloud.err && <div style={{fontSize:11.5, fontWeight:800, color:'#FFB14D'}}>⚠ No pude traer tus notas de la nube; muestro las de este equipo.</div>}
-            </div>
-            <div className="mp-map" ref={mapRef} style={{width:W, height:H}}>
+            </div>}
+            <div className={'mp-map' + (zoom ? ' zoom' : '')} ref={mapRef} style={{width:W, height:H}}>
               <svg width={W} height={H} style={{position:'absolute', left:0, top:0, zIndex:0}} aria-hidden="true">
+                <defs><linearGradient id="mpFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="rgba(255,255,255,.38)" /><stop offset="1" stopColor="rgba(255,255,255,0)" /></linearGradient></defs>
                 {pos.slice(0, -1).map((a, i) => { const b = pos[i + 1], my = (a.y + b.y) / 2, d = 'M' + a.x + ',' + a.y + ' C' + a.x + ',' + my + ' ' + b.x + ',' + my + ' ' + b.x + ',' + b.y;
-                  return list[i + 1].kind === 'gold' ? <g key={i}><path d={d} stroke="#D9A000" strokeWidth="12" fill="none" strokeLinecap="round" /><path d={d} stroke="#FFC531" strokeWidth="7" fill="none" strokeLinecap="round" /></g>
+                  return (shown[i + 1].kind === 'gold' || shown[i + 1].kind === 'dom') ? <g key={i}><path d={d} stroke="#D9A000" strokeWidth="12" fill="none" strokeLinecap="round" /><path d={d} stroke="#FFC531" strokeWidth="7" fill="none" strokeLinecap="round" /></g>
                     : <path key={i} d={d} stroke="rgba(255,255,255,.38)" strokeWidth="6" fill="none" strokeLinecap="round" strokeDasharray="2 12" />; })}
+                {zoom && rest > 0 && pos.length > 0 && (() => { const a = pos[pos.length - 1], bx = W / 2 + OFF[shown.length % OFF.length] * .6, my = (a.y + H) / 2;
+                  return <path d={'M' + a.x + ',' + a.y + ' C' + a.x + ',' + my + ' ' + bx + ',' + my + ' ' + bx + ',' + H} stroke="url(#mpFade)" strokeWidth="6" fill="none" strokeLinecap="round" strokeDasharray="2 12" />; })()}
               </svg>
-              {list.map((p, i) => {
+              {shown.map((p, i) => {
                 const [tc, tt] = mpTag(p, F);
-                const cls = p.kind === 'gold' ? 'gold' : p.kind === 'half' ? 'half' : (p.kind === 'lock' || p.kind === 'miss') ? 'lock' : 'next';
+                const cls = p.kind === 'gold' ? 'gold' : p.kind === 'dom' ? 'dom' : p.kind === 'soon' ? 'soon' : p.kind === 'half' ? 'half' : (p.kind === 'lock' || p.kind === 'miss') ? 'lock' : 'next';
                 const r = p.info.r || { overall: 0, apt: false };
                 const pct = p.kind === 'half' ? 100 : (r.apt || (p.info.canTake && !r.apt)) ? 100 : Math.min(100, r.overall || 0);
                 const planet = (
-                  <button type="button" className={'mp-pl ' + cls} onClick={() => setOpen(i)} aria-label={(p.final ? 'Examen final' : 'Examen del ' + p.label) + ' · ' + p.mod.name + ' · ' + tt}>
+                  <button type="button" className={'mp-pl ' + cls} onClick={() => setOpen(list.indexOf(p))} aria-label={(p.final ? 'Examen final' : 'Planeta ' + p.label) + ' · ' + p.mod.name + ' · ' + tt}>
                     <span className="e">{p.emoji}</span>
+                    {(p.kind === 'gold' || p.kind === 'dom') && <span className="mp-flag">🚩</span>}
                     {p.kind === 'gold' && <span className="mp-ok"></span>}
                     {(p.kind === 'gold' || p.kind === 'fail') && p.grade != null && <span className={'mp-gb' + (p.kind === 'fail' ? ' o' : '')}>{p.grade}</span>}
                   </button>);
                 return (
-                  <div key={p.mod.id} className="mp-it" style={{left:pos[i].x, top:pos[i].y}}>
+                  <div key={p.mod.id} className={'mp-it' + (showAll && i > cur && cur >= 0 ? ' in' : '')} style={{left:pos[i].x, top:pos[i].y, '--d': Math.max(0, i - cur) * 70 + 'ms'}}>
                     {p.cur && p.kind !== 'fail' ? (
                       <div className={'mp-apt tap' + (p.info.phase === 'today' ? ' open' : '')} style={{'--p': pct}}>
                         {planet}
@@ -308,7 +365,10 @@ function MisPlanetas({ student, onBack, onPractice, onTasks }) {
                   </div>);
               })}
             </div>
-            {all && <div className="mp-goal" style={{marginTop:8, alignItems:'center', textAlign:'center'}}><b style={{fontFamily:"'Fredoka',sans-serif", fontWeight:600, fontSize:20, color:'#FFC531'}}>¡Nivel {lvl} completo!</b><span style={{fontSize:12.5, fontWeight:800, color:'#C3CBE6'}}>Tus {total} planetas son dorados</span></div>}
+            {rest > 0 ? <button type="button" className="mp-more" onClick={() => setShowAll(true)}>▼ Ver {rest === 1 ? 'el planeta que falta' : 'los ' + rest + ' planetas que faltan'}</button>
+              : (showAll && cur >= 0 && cur < total - 1) ? <button type="button" className="mp-more" onClick={() => setShowAll(false)}>▲ Ver solo mis planetas</button> : null}
+            <MpFuel student={student} p={curP} onPractice={onPractice} onTasks={onTasks} />
+            {all && <div className="mp-goal" style={{marginTop:8, alignItems:'center', textAlign:'center'}}><b style={{fontFamily:"'Fredoka',sans-serif", fontWeight:600, fontSize:20, color:'#FFC531'}}>¡Nivel {lvl} completo!</b><span style={{fontSize:12.5, fontWeight:800, color:'#C3CBE6'}}>Tus {total} planetas están dominados</span></div>}
           </>}
       </div>
       {open != null && list[open] && <MpSheet p={list[open]} student={student} lvl={lvl} onClose={() => setOpen(null)} onPractice={onPractice} onTasks={onTasks} />}
@@ -324,10 +384,11 @@ function MpCelebrate({ p, left, lvl, onClose }) {
       <div className="mp-sh" style={{borderRadius:22, alignItems:'center', textAlign:'center', gap:14, padding:'28px 18px 22px', margin:'0 12px'}} onClick={e => e.stopPropagation()}>
         <div style={{position:'relative'}}>
           {c.concat(c, c).map((col, i) => { const a = i / 15 * Math.PI * 2; return <span key={i} className="mp-cf" style={{background:col, '--x': Math.round(Math.cos(a) * 120) + 'px', '--y': Math.round(Math.sin(a) * 110) + 'px'}}></span>; })}
-          <div className="mp-morph">{p.emoji}<span className="mp-ok"></span>{p.grade != null && <span className="mp-gb">{p.grade}</span>}</div>
+          {p._doms ? <span className="mp-pl dom pop"><span className="e">{p.emoji}</span><span className="mp-flag">🚩</span></span>
+            : <div className="mp-morph">{p.emoji}<span className="mp-ok"></span>{p.grade != null && <span className="mp-gb">{p.grade}</span>}</div>}
         </div>
-        <b style={{fontFamily:"'Fredoka',sans-serif", fontWeight:600, fontSize:24, color:'#FFC531', marginTop:6}}>¡Planeta dominado!</b>
-        <span className="mp-s">Aprobaste el examen de <b>{p.mod.name}</b>{p.grade != null ? <> con <b>{p.grade}</b></> : null}. {left > 0 ? <>Te falta{left > 1 ? 'n' : ''} <b style={{color:'#FFC531'}}>{left}</b> para completar {lvl}.</> : <>¡Completaste {lvl}! 🎉</>}</span>
+        <b style={{fontFamily:"'Fredoka',sans-serif", fontWeight:600, fontSize:24, color: p._doms ? '#4FD1C5' : '#FFC531', marginTop:6}}>{p._doms && p._doms.length > 1 ? '¡' + p._doms.length + ' planetas dominados!' : '¡Planeta dominado!'}</b>
+        <span className="mp-s">{p._doms ? <>{p._doms.length > 1 ? <>Trabajaste <b>{p._doms.map(x => x.label).join(', ')}</b>: esos planetas ya son tuyos. 🚩</> : <>Trabajaste <b>{p.mod.name}</b>: ese planeta ya es tuyo. 🚩</>} Desde ahora, cada planeta nuevo se domina aprobando su examen. </> : <>Aprobaste el examen de <b>{p.mod.name}</b>{p.grade != null ? <> con <b>{p.grade}</b></> : null}. </>}{left > 0 ? <>Te falta{left > 1 ? 'n' : ''} <b style={{color:'#FFC531'}}>{left}</b> para completar {lvl}.</> : <>¡Completaste {lvl}! 🎉</>}</span>
         <button type="button" className="mp-cta" onClick={onClose}>Continuar</button>
       </div>
     </div>);
@@ -359,6 +420,45 @@ function MpGuide({ student, p, onPractice, onTasks }) {
     </div>);
 }
 
+/* 🚀 PLANETAS-TODOS-V1 · «Tu nave hacia el examen» = el apto como tanque de combustible, plegado al final de Mis planetas.
+ * Mismo cálculo que todo lo demás: el apto del examen del planeta actual (infoForModule) o getStudentReadiness. */
+function MpFuel({ student, p, onPractice, onTasks }) {
+  const D = window.JUCUM_DATA;
+  const [open, setOpen] = React.useState(false);
+  let r = p && p.info && p.info.r;
+  if (!r) { try { r = D.getStudentReadiness(student); } catch (e) { r = null; } }
+  if (!r || !(r.pillars || []).length) return null;
+  const thr = r.threshold || 75, ov = r.overall || 0;
+  const habil = !!(p && p.info && p.info.canTake && !r.apt), ok = r.apt || habil;
+  const blk = !ok && r.blocker === 'coverage';
+  const fc = ok ? '#58CC02' : blk ? '#FF9600' : ov >= 50 ? '#FFC531' : '#FF5A4E';
+  const lab = p ? (p.final ? 'el examen final' : 'el examen del ' + p.label) : 'tu examen';
+  const est = ok ? (habil && !r.apt ? 'tu teacher te habilitó' : 'lista para despegar') : blk ? 'falta encender el motor' : 'te falta ' + Math.max(0, thr - ov) + ' %';
+  const col = v => v >= 75 ? '#58CC02' : v >= 50 ? '#FFC531' : '#FF5A4E';
+  const guideP = p && p.info && p.info.r ? p : { info: { r }, mod: { id: (D.getFocusModuleId && D.getFocusModuleId(student)) || '' } };
+  return (
+    <div style={{position:'relative', maxWidth:560, margin:'0 auto', display:'flex', flexDirection:'column', gap:8}}>
+      <button type="button" className="mp-fsum" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        <span className="mp-fm" style={{background:'linear-gradient(to top,' + fc + ' ' + Math.min(100, ov) + '%,#0E1B48 0)'}}></span>
+        <span className="x">🚀 Tu nave hacia {lab}<small style={{color: ok ? '#8BE34A' : fc}}>{ov} % · {est}</small></span>
+        <i>{open ? '▲' : '▼'}</i>
+      </button>
+      {open && <div className="mp-card">
+        <div className="mp-fuel">
+          <div className="mp-tank"><span style={{height:Math.min(100, ov) + '%', background:fc}}></span><i style={{bottom:thr + '%'}}></i><b>{ov}%</b></div>
+          <div style={{display:'flex', flexDirection:'column', gap:7}}>
+            <b className="mp-h" style={{'--a': ok ? '#8BE34A' : fc, paddingRight:0}}>🚀 {ok ? 'Combustible completo' : blk ? 'Falta encender el motor' : 'Combustible insuficiente'}</b>
+            <span className="mp-s">{ok ? <>¡Tu nave está lista! Tienes <b>{ov} %</b>. Mantén tu constancia para no bajar.</>
+              : blk ? <>Tienes <b>{ov} %</b>, pero el motor no enciende: llevas <b>{r.coverage || 0} %</b> de tus prácticas aprobadas y se pide <b>{r.needCoverage || 60} %</b>.</>
+              : <>Con <b>{ov} %</b> tu nave no despega. Le falta <b>{Math.max(0, thr - ov)} %</b> de combustible.</>} La línea blanca es el mínimo: {thr} %.</span>
+            {r.pillars.map(x => <div key={x.key} className="mp-br"><div><span>{x.icon} {x.label}</span><span>{x.value} %</span></div><div className="t"><span style={{width:Math.min(100, x.value || 0) + '%', background:col(x.value || 0)}}></span></div></div>)}
+          </div>
+        </div>
+        {!ok && <MpGuide student={student} p={guideP} onPractice={onPractice} onTasks={onTasks} />}
+      </div>}
+    </div>);
+}
+
 /* Tarjeta del planeta (se abre al tocarlo) */
 function MpSheet({ p, student, lvl, onClose, onPractice, onTasks }) {
   const F = window.JUCUM_EXAMFLOW, D = window.JUCUM_DATA;
@@ -374,6 +474,11 @@ function MpSheet({ p, student, lvl, onClose, onPractice, onTasks }) {
   let body;
 
   if (p.noGrade) body = <div className="mp-card">{head('#FFC531', '¡Planeta completado!', <><b>{p.mod.name}</b> quedó completado. ✓</>)}</div>;
+  /* 🚩 PLANETAS-TODOS-V1 */
+  else if (p.kind === 'dom') body = <div className="mp-card">{head('#4FD1C5', '¡Planeta dominado! 🚩', <>Trabajaste <b>{p.mod.name}</b>, así que ese planeta ya es tuyo.{ex ? ' Si tu teacher programa su examen, aquí verás tu nota y el planeta se vuelve dorado.' : ''}</>)}</div>;
+  else if (p.kind === 'soon') body = <div className="mp-card">{head('#9AA6CF', p.label + ' · ' + p.mod.name, <>Próximamente: este módulo aún no tiene materiales.</>)}</div>;
+  else if (p.kind === 'lock' && !ex) body = <div className="mp-card">{head('#9AA6CF', p.label + ' · ' + p.mod.name, <>Este planeta se desbloquea cuando llegues a este módulo. ¡Sigue avanzando! 🚀</>)}</div>;
+  else if (!ex) body = <div className="mp-card">{head('#8EE6F2', p.label + ' · ' + p.mod.name, p.cur ? <>Es tu planeta actual. Se domina <b>aprobando su examen</b>: cuando tu teacher lo publique, aparecerá aquí. Mientras, sube tu % en «🚀 Tu nave hacia el examen».</> : <>Este planeta se domina aprobando su examen. Cuando tu teacher lo publique, aparecerá aquí.</>)}</div>;
   else if (p.kind === 'lock') body = <div className="mp-card">{head('#9AA6CF', title, <>{p.mod.name}<br />Este planeta se desbloquea cuando llegues a este módulo. ¡Sigue avanzando! 🚀</>)}</div>;
   else if ((inf.phase === 'done' && !att) || p.byMan) {
     const res = p.byMan ? Object.assign({}, p.man, { passed: p.kind === 'gold', grade: p.grade }) : (inf.result || {});
@@ -445,7 +550,7 @@ function MpSheet({ p, student, lvl, onClose, onPractice, onTasks }) {
       <div className="mp-sh" role="dialog" aria-label={title} onClick={e => e.stopPropagation()}>
         <button type="button" className="mp-x" onClick={onClose} aria-label="Cerrar">✕</button>
         <div style={{display:'flex', alignItems:'center', gap:10}}>
-          <span className={'mp-pl ' + (p.kind === 'gold' ? 'gold' : p.kind === 'half' ? 'half' : p.kind === 'lock' || p.kind === 'miss' ? 'lock' : 'next')} style={{width:52, height:52, cursor:'default', boxShadow:'none'}}><span className="e" style={{fontSize:24}}>{p.emoji}</span></span>
+          <span className={'mp-pl ' + (p.kind === 'gold' ? 'gold' : p.kind === 'dom' ? 'dom' : p.kind === 'half' ? 'half' : p.kind === 'lock' || p.kind === 'miss' || p.kind === 'soon' ? 'lock' : 'next')} style={{width:52, height:52, cursor:'default', boxShadow:'none'}}><span className="e" style={{fontSize:24}}>{p.emoji}</span></span>
           <span style={{fontSize:12, fontWeight:900, letterSpacing:'.05em', textTransform:'uppercase', color:'#9AA6CF'}}>{p.final ? 'Final' : p.label} · {lvl}</span>
         </div>
         {body}
@@ -469,4 +574,4 @@ function MpUpload({ w, student }) {
     </div>);
 }
 
-Object.assign(window, { MisPlanetas, MpSheet, MpGuide, MpCelebrate, MpUpload, mpPlanets, mpAtt });
+Object.assign(window, { MisPlanetas, MpSheet, MpGuide, MpCelebrate, MpUpload, MpFuel, mpPlanets, mpAtt, mpLegacyDom });

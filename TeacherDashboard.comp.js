@@ -1094,8 +1094,8 @@ function StudentDetail({ studentId, onBack, onContact }) {
       </div>
 
       <ModuleTracker stu={stu} group={group} />
-      {/* 📅 SEGUIMIENTO-V1 (28-oct): el MISMO calendario que ve el alumno en «Mi seguimiento» (cálculo único, nube) */}
-      {window.MiSeguimiento && <div className="scard" style={{marginTop:16}}><MiSeguimiento student={stu} teacher /></div>}
+      {/* 📅 FICHA-SIN-SEGUIMIENTO-V1 (16-dic-2026): el calendario «Seguimiento de…» ya NO va en la ficha (pedido del teacher).
+          Sigue en Planificar (Modo clase, al tocar un alumno) y en «📅 Mi seguimiento» del alumno. */}
       {/* 🧠 NT-V1 · práctica con Neuro del alumno */ window.NeuroStudentCard && window.JUCUM_MIX && window.JUCUM_MIX.enabledFor(stu) && <NeuroStudentCard student={stu} />}
 
       <div style={{marginTop:18}}><ReadinessCard student={stu} forTeacher /></div>

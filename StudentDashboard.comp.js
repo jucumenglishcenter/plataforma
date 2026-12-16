@@ -670,6 +670,9 @@ function StudentDashboard({ user, onLogout }) {
 
       {(acct.state === 'por_vencer' || acct.state === 'aviso') && view !== 'payments' && <PayReminderBar status={acct} onGo={() => setView('payments')} />}
 
+      {/* 🎓 APTO-SIEMPRE-V1 (16-dic): banda «Mi apto» arriba de TODAS las secciones, haya o no examen programado */}
+      {window.AptoBand && !acct.blocked && <AptoBand student={student} k={view} onGo={v => setView(v)} />}
+
       {acct.blocked && !['payments','profile','avance','report','diagnosis','boletin'].includes(view) ? (
         <PayBlockGate status={acct} student={student} setView={setView} onGo={() => setView('payments')} />
       ) : view === 'payments' ? (
@@ -681,7 +684,7 @@ function StudentDashboard({ user, onLogout }) {
       ) : view === 'seguimiento' && window.StudentSeguimiento ? (
         <StudentSeguimiento student={student} onBack={() => setView('dashboard')} />
       ) : view === 'exam' ? (
-        /* 🪐 MIS-PLANETAS-V1 (30-oct): la sección Examen = «Mis planetas» (solo los exámenes del nivel) */
+        /* 🪐 MIS-PLANETAS-V1 (30-oct) · PLANETAS-TODOS-V1 (16-dic): la sección Examen = «Mis planetas» (todos los módulos del nivel) */
         window.MisPlanetas ? <MisPlanetas student={student} onBack={() => setView('dashboard')} onPractice={() => setView('practica')} onTasks={() => setView('tasks')} />
           : <StudentExams user={user} onBack={() => setView('dashboard')} />
       ) : (view === 'avance' || view === 'report' || view === 'diagnosis') ? (
@@ -712,6 +715,8 @@ function StudentDashboard({ user, onLogout }) {
         {/* 🚨 SEGUIMIENTO-V1 · 2B: alerta roja fija desde las 7 pm de la víspera del cierre hasta que termine el set */}
         {window.SegAlarmCard && <SegAlarmCard student={student} onGo={() => setView('practica')} />}
         {/* ⏳ RACHA-TIEMPO-V1 → 🏠 INICIO-VISUAL-V1 (09-nov): «Tu día» = minutos que faltan para la racha + reloj del día + saludo + los últimos 7 días */}
+        {/* 🎓 APTO-SIEMPRE-V1 (16-dic): «¿Listo para tu examen?» SIEMPRE en Inicio (mismo formato que la ficha del teacher) */}
+        {window.AptoHomeCard && <AptoHomeCard student={student} k={view} onGo={v => setView(v)} />}
         <IvDayCard student={student} level={level} group={group} todayMin={todayMin} target={targetMin} onGo={() => setView('practica')} />
         {/* 🌳 BOSQUE-V1 · «Tu planta está lista para regar» / «necesita ser regada» (solo si hay algo que hacer) */}
         {window.BosqueHomeCard && <BosqueHomeCard student={student} onGo={() => setView('bosque')} />}
