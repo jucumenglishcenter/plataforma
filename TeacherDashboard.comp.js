@@ -38,6 +38,8 @@ function TeacherDashboard({ onLogout, user }) {
     return () => { alive = false; clearInterval(iv); };
   }, []);
   React.useEffect(() => { window.JUCUM_TEACHER_NAME = teacherName; }, [teacherName]);
+  /* 📊 EXAM-REPORTE-V1: avisa en la campanita cuando hay un reporte de examen nuevo (al entrar y cada 10 min) */
+  React.useEffect(() => { const run = () => { if (window.erCheckReady) window.erCheckReady(); }; const t0 = setTimeout(run, 8000); const iv = setInterval(run, 600000); return () => { clearTimeout(t0); clearInterval(iv); }; }, []);
 
   // Reset palette — 26-sep-2026: SOLO fuera de grupo/alumno. Los efectos del padre corren
   // DESPUÉS que los del hijo: al recargar dentro de un grupo A1 (vista restaurada), este
@@ -68,7 +70,7 @@ function TeacherDashboard({ onLogout, user }) {
           {/* CHAT-MEJORAS-V1: contador de Chats que se actualiza solo */}
           {window.TeacherChatsNav ? <TeacherChatsNav active={view.kind==='messages'} onOpen={()=>setView({kind:'messages'})} /> : <a className={`nav-link ${view.kind==='messages'?'active':''}`} href="#" onClick={(e)=>{e.preventDefault();setView({kind:'messages'});}} style={{position:'relative'}}>💬 Chats{(() => { const n = window.JUCUM_MSG ? window.JUCUM_MSG.unreadForTeacher() : 0; return n > 0 ? <span className="nav-dot">{n > 9 ? '9+' : n}</span> : null; })()}</a>}
           <TeacherForumNav onOpen={(gid)=>setView({kind:'forum', group:gid})} />
-          <NotifBell userId="teacher" onNotifClick={(n) => { if (n && n.link === 'leads') setView({kind:'leads'}); }} />
+          <NotifBell userId="teacher" onNotifClick={(n) => { if (n && n.link === 'leads') setView({kind:'leads'}); else if (n && typeof n.link === 'string' && n.link.indexOf('forum|') === 0) setView({kind:'forum', group:n.link.slice(6)}); else if (n && typeof n.link === 'string' && n.link.indexOf('exam-report|') === 0) { const p = n.link.split('|'); setView({kind:'exams', group:p[1], mod:p[2], step:4}); } }} />
           <div className="user-pill">
             <div className="ava" style={{background:'linear-gradient(135deg,#3F5BB8,#0D1B5A)'}}>{(teacherName.split(' ').map(n=>n[0]).slice(0,2).join('')||'JM').toUpperCase()}</div>
             <span>{teacherName}</span>
@@ -111,7 +113,7 @@ function TeacherDashboard({ onLogout, user }) {
         <LevelPromotion onBack={() => setView({kind:'groups'})} />
       ) : view.kind === 'exams' ? (
         window.ExamsCenter
-          ? <ExamsCenter onBack={() => setView({kind:'groups'})} initialGroup={view.group} />
+          ? <ExamsCenter key={(view.group || '') + ':' + (view.mod || '')} onBack={() => setView({kind:'groups'})} initialGroup={view.group} initialModule={view.mod} initialStep={view.step} />
           : window.TeacherExamsFolders
           ? <TeacherExamsFolders onBack={() => setView({kind:'groups'})} initialGroup={view.group} />
           : <TeacherExams onBack={() => setView({kind:'groups'})} />
@@ -1099,6 +1101,7 @@ function StudentDetail({ studentId, onBack, onContact }) {
       {/* 🧠 NT-V1 · práctica con Neuro del alumno */ window.NeuroStudentCard && window.JUCUM_MIX && window.JUCUM_MIX.enabledFor(stu) && <NeuroStudentCard student={stu} />}
 
       <div style={{marginTop:18}}><ReadinessCard student={stu} forTeacher /></div>
+      {/* 📊 EXAM-REPORTE-V1: su último examen, lo que más le costó y qué preguntas falló */ window.ErFichaLine && <ErFichaLine student={stu} />}
 
       <div className="two-col">
         <div className="scard">
@@ -1551,9 +1554,11 @@ function TeacherForumNav({ onOpen }) {
     const onClickOut = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
     window.addEventListener('storage', onStorage);
     document.addEventListener('mousedown', onClickOut);
+    if (F && F.loadAfterClose) F.loadAfterClose().then(ok => { if (ok) setTick(t => t + 1); });   // FORO-CIERRE-V1
     return () => { window.removeEventListener('storage', onStorage); document.removeEventListener('mousedown', onClickOut); };
   }, []);
-  const counts = GROUPS.map(g => ({ g, n: F ? F.forumUnreadCount('teacher', g.id) : 0 }));
+  /* GRUPOS-CERRADOS-FUERA-V1 + FORO-CIERRE-V1: grupos abiertos y, aparte, los finalizados que tienen el foro abierto */
+  const counts = jucumOpenGroups().concat(F && F.closedForumGroups ? F.closedForumGroups() : []).map(g => ({ g, n: F ? F.forumUnreadCount('teacher', g.id) : 0 }));
   const totalUnread = counts.reduce((s, c) => s + c.n, 0);
   return (
     <div className="foro-dd" ref={ref}>
@@ -1566,7 +1571,7 @@ function TeacherForumNav({ onOpen }) {
           {counts.map(({ g, n }) => (
             <button key={g.id} className="foro-menu-item" onClick={() => { setOpen(false); onOpen(g.id); }}>
               <span className="foro-menu-emo">{LEVELS[g.level].emoji}</span>
-              <span className="foro-menu-name">{g.name}</span>
+              <span className="foro-menu-name">{g.finishedAt ? '🎓 ' : ''}{g.name}</span>
               {n > 0
                 ? <span className="foro-menu-badge">{n > 9 ? '9+' : n} nuevo{n === 1 ? '' : 's'}</span>
                 : <span className="foro-menu-none">al día</span>}

@@ -184,6 +184,7 @@ function createPost(groupId, post) {
   data[groupId].posts.unshift(newPost);
   saveForum(data);
   if (window.JUCUM_SYNC) window.JUCUM_SYNC.pushPost(groupId, newPost);
+  _notifyMentions(groupId, newPost.body, newPost.authorId, newPost.authorName, newPost.title, []);   // FORO-ETIQUETAS-V1
   return newPost.id;
 }
 function addReply(groupId, postId, reply) {
@@ -200,8 +201,10 @@ function addReply(groupId, postId, reply) {
   p.replies.push(newReply);
   saveForum(data);
   if (window.JUCUM_SYNC) window.JUCUM_SYNC.pushReply(postId, newReply);
+  // 🏷️ FORO-ETIQUETAS-V1: los @etiquetados reciben su aviso (el autor etiquetado no recibe dos)
+  const tagged = _notifyMentions(groupId, newReply.body, reply.authorId, reply.authorName, p.title, []);
   // Aviso en la campanita del AUTOR cuando responden a SU publicación
-  if (window.JUCUM_NOTIF && p.authorId && p.authorId !== reply.authorId && p.authorRole === 'student') {
+  if (window.JUCUM_NOTIF && p.authorId && p.authorId !== reply.authorId && p.authorRole === 'student' && tagged.indexOf(p.authorId) < 0) {
     const snippet = (reply.body || '').slice(0, 80);
     window.JUCUM_NOTIF.pushNotif(p.authorId, {
       type: 'forum-reply',
@@ -459,6 +462,122 @@ function studentPolls(student) {
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 }
 
+
+/* ── 🏷️ FORO-ETIQUETAS-V1 (17-dic-2026, pedido de Ari) ─────────────────────────────────────────
+ * @etiquetar a un compañero del grupo o al teacher en publicaciones y respuestas. La etiqueta va
+ * escrita en el texto (@Ana, @Teacher; si dos se llaman igual: @Ana F.) y quien es etiquetado
+ * recibe un aviso en su campanita. No necesita columnas nuevas. */
+function _firstName(n) { return String(n || '').trim().split(/\s+/)[0] || ''; }
+function forumMembers(groupId) {
+  const D = window.JUCUM_DATA || {};
+  const studs = (D.STUDENTS || []).filter(s => s.group === groupId && !s.closedAt)
+    .sort((a, b) => String(a.fullName || '').localeCompare(String(b.fullName || '')));
+  const cnt = {}; studs.forEach(s => { const f = _firstName(s.fullName).toLowerCase(); cnt[f] = (cnt[f] || 0) + 1; });
+  const list = studs.map(s => {
+    const w = String(s.fullName || '').trim().split(/\s+/);
+    const handle = cnt[w[0].toLowerCase()] > 1 && w[1] ? w[0] + ' ' + w[1][0].toUpperCase() + '.' : w[0];
+    return { id: s.id, name: s.fullName, handle, role: 'student' };
+  });
+  return [{ id: 'teacher', name: 'Teacher', handle: 'Teacher', role: 'teacher' }].concat(list);
+}
+function _escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function mentionRegex(groupId) {
+  const hs = forumMembers(groupId).map(m => m.handle).filter(Boolean).sort((a, b) => b.length - a.length).map(_escRe);
+  return hs.length ? new RegExp('@(' + hs.join('|') + ')(?![\\wÁÉÍÓÚáéíóúÑñ])', 'g') : null;
+}
+function mentionsIn(text, groupId) {
+  const re = mentionRegex(groupId); if (!re || !text) return [];
+  const byH = {}; forumMembers(groupId).forEach(m => { byH[m.handle] = m; });
+  const out = []; let m;
+  while ((m = re.exec(text))) { const mem = byH[m[1]]; if (mem && out.indexOf(mem) < 0) out.push(mem); }
+  return out;
+}
+function _notifyMentions(groupId, text, authorId, authorName, title, skip) {
+  const ids = [];
+  try {
+    if (!window.JUCUM_NOTIF) return ids;
+    const who = authorId === 'teacher' ? 'El teacher' : (_firstName(authorName) || 'Un compañero');
+    const snippet = String(text || '').slice(0, 90) + (String(text || '').length > 90 ? '…' : '');
+    mentionsIn(text, groupId).forEach(m => {
+      if (m.id === authorId || (skip || []).indexOf(m.id) >= 0) return;
+      ids.push(m.id);
+      window.JUCUM_NOTIF.pushNotif(m.id, {
+        type: 'forum-mention',
+        title: `🏷️ ${who} te etiquetó en el foro`,
+        body: `En “${title || 'el foro'}”: ${snippet}`,
+        link: m.id === 'teacher' ? 'forum|' + groupId : 'forum',
+      });
+    });
+  } catch (e) { console.warn('JUCUM_FORUM etiquetas:', e.message); }
+  return ids;
+}
+
+/* ── 😀 FORO-REACC-RESP-V1 (17-dic-2026): reacciones en cada RESPUESTA (1 por persona; otra la reemplaza).
+ * Tabla forum_reply_reacts (script 42). Copia local: { replyId: [{u, e}] }. */
+const RREACT_KEY = 'jucum_rreacts_v1';
+function _rrLoad() { try { return JSON.parse(localStorage.getItem(RREACT_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function getReplyReactions(replyId) { return _rrLoad()[replyId] || []; }
+function toggleReplyReaction(groupId, postId, replyId, userId, emoji) {
+  const all = _rrLoad();
+  let list = (all[replyId] || []).slice();
+  const mine = list.find(r => r.u === userId);
+  let added = false;
+  if (mine && mine.e === emoji) list = list.filter(r => r.u !== userId);
+  else if (mine) { list = list.map(r => r.u === userId ? { u: userId, e: emoji } : r); added = true; }
+  else { list.push({ u: userId, e: emoji }); added = true; }
+  if (list.length) all[replyId] = list; else delete all[replyId];
+  try { localStorage.setItem(RREACT_KEY, JSON.stringify(all)); } catch (e) {}
+  if (window.JUCUM_SYNC && window.JUCUM_SYNC.pushReplyReact) window.JUCUM_SYNC.pushReplyReact(replyId, userId, added ? emoji : null, groupId);
+  if (added && window.JUCUM_NOTIF) {
+    try {
+      const p = (getGroupForum(groupId).posts || []).find(x => x.id === postId);
+      const r = p && (p.replies || []).find(x => x.id === replyId);
+      if (r && r.authorId && r.authorId !== userId && r.authorRole === 'student') {
+        window.JUCUM_NOTIF.pushNotif(r.authorId, { type: 'forum-like', title: `${emoji} A ${_forumName(userId)} le gustó tu respuesta`, body: `En “${p.title}”: ${String(r.body || '').slice(0, 70)}`, link: 'forum' });
+      }
+    } catch (e) {}
+  }
+  return list;
+}
+
+/* ── 🎓 FORO-CIERRE-V1 (17-dic-2026): el foro de un grupo FINALIZADO puede seguir abierto.
+ * Modo por grupo: 'open' (leen, publican, responden, reaccionan) · 'read' (solo leen) · 'off' (como antes).
+ * Sin elegir = 'off'. Se guarda en app_settings 'forum_after_close' = { groupId: modo } + copia local. */
+const AFTERC_KEY = 'jucum_forum_afterclose_v1';
+function _acLoad() { try { return JSON.parse(localStorage.getItem(AFTERC_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function _acSave(m) { try { localStorage.setItem(AFTERC_KEY, JSON.stringify(m)); } catch (e) {} }
+function forumMode(groupId) {
+  const g = ((window.JUCUM_DATA || {}).GROUPS || []).find(x => x.id === groupId);
+  if (!g || !g.finishedAt) return 'open';
+  const m = _acLoad()[groupId];
+  return m === 'open' || m === 'read' ? m : 'off';
+}
+function closedForumGroups() {
+  return ((window.JUCUM_DATA || {}).GROUPS || []).filter(g => g.finishedAt && forumMode(g.id) !== 'off');
+}
+async function loadAfterClose() {
+  const c = _annSB(); if (!c) return false;
+  try {
+    const r = await c.from('app_settings').select('value').eq('key', 'forum_after_close').maybeSingle();
+    if (r.error) throw r.error;
+    const v = r.data && r.data.value; _acSave(v && typeof v === 'object' ? v : {}); return true;
+  } catch (e) { console.warn('JUCUM_FORUM cierre:', e.message); return false; }
+}
+async function setAfterClose(groupId, mode) {
+  const m = _acLoad();
+  if (mode === 'open' || mode === 'read') m[groupId] = mode; else delete m[groupId];
+  _acSave(m);
+  const c = _annSB(); if (!c) return true;
+  try {
+    const r = await c.from('app_settings').select('value').eq('key', 'forum_after_close').maybeSingle();   // mezcla con lo que haya en la nube
+    const cloud = Object.assign({}, (r && r.data && r.data.value) || {});
+    if (mode === 'open' || mode === 'read') cloud[groupId] = mode; else delete cloud[groupId];
+    const w = await c.from('app_settings').upsert({ key: 'forum_after_close', value: cloud }, { onConflict: 'key' });
+    if (w && w.error) throw w.error;
+    _acSave(cloud); return true;
+  } catch (e) { console.warn('JUCUM_FORUM cierre:', e.message); return false; }
+}
+
 window.JUCUM_FORUM = {
   getGroupForum, createPost, addReply, togglePin, deletePost, deleteReply,
   isMuted, setMute, getMutes, toggleLike, postLikes, getReactions, toggleReaction,
@@ -467,4 +586,7 @@ window.JUCUM_FORUM = {
   MAX_TITLE: FORUM_MAX_TITLE, MAX_BODY: FORUM_MAX_BODY,   // FORO-LIMITE-V1
   isAnnActive, annReads, loadAnnReads, markAnnRead, endAnn, studentAnns, annDay: _annDay,   // FORO-AVISOS-V1
   isPoll, pollOpen, getVotes, loadVotes, vote, endPoll, studentPolls,   // FORO-ENCUESTAS-V1
+  forumMembers, mentionRegex, mentionsIn,   // FORO-ETIQUETAS-V1
+  getReplyReactions, toggleReplyReaction,   // FORO-REACC-RESP-V1
+  forumMode, closedForumGroups, loadAfterClose, setAfterClose,   // FORO-CIERRE-V1
 };

@@ -169,6 +169,7 @@
     replies:     (g = forumGroupOf(sessionUser())) => forumRows('forum_replies', ['id'], g),
     likes:       (g = forumGroupOf(sessionUser())) => forumRows('forum_likes', ['post_id', 'user_id'], g),
     mutes:       () => SB().from('forum_mutes').select('*'),
+    rreacts:     (g = forumGroupOf(sessionUser())) => selectAll('forum_reply_reacts', 'reply_id,user_id,emoji,group_id', ['reply_id', 'user_id'], g ? (q => q.eq('group_id', g)) : null),   // FORO-REACC-RESP-V1 (script 42)
     flags:       () => SB().from('forum_flags').select('*').order('created_at', { ascending: false }).limit(300),
     assignments: () => selectAll('assignments', '*', ['id']),
     submissions: () => selectAll('submissions', '*', ['id']),
@@ -231,6 +232,7 @@
     const pEvals = take('evals', Q.evals);
     const pForum = Promise.all([fTake('posts', Q.posts), fTake('replies', Q.replies), fTake('likes', Q.likes), take('mutes', Q.mutes)]);
     const pFlags = take('flags', Q.flags);
+    const pRReacts = fTake('rreacts', Q.rreacts);   // FORO-REACC-RESP-V1
     const pTasks = pullTasks();
     const pExams = Promise.all([take('exams', Q.exams), take('windows', Q.windows)]);
     const pAtt = take('attendance', Q.attendance);
@@ -326,6 +328,13 @@
     const mutesMap = {};
     (mutes || []).forEach(m => mutesMap[m.user_id] = { until: m.until, reason: m.reason || null, since: m.created_at || null });
     if (!muErr) write(KEYS.mutes, mutesMap);
+
+    // 😀 FORO-REACC-RESP-V1 · reacciones en las respuestas (script 42). Sin la tabla: se conserva la copia local.
+    try {
+      const { data: rr, error: rrErr } = await pRReacts;
+      if (rrErr) console.warn('hydrate reacciones de respuestas:', rrErr.message, '— ¿corriste el script 42?');
+      else { const m = {}; (rr || []).forEach(x => { (m[x.reply_id] = m[x.reply_id] || []).push({ u: x.user_id, e: x.emoji || '👍' }); }); write('jucum_rreacts_v1', m); }
+    } catch (e) {}
 
     // 🚩 Moderación · registro de intentos de lenguaje inapropiado (script 27).
     // Si la tabla aún no existe, se conserva la copia local tal cual.
@@ -451,6 +460,10 @@
     if (emojiOrNull) safe(SB().from('forum_likes').upsert({ post_id: postId, user_id: userId, emoji: emojiOrNull }, { onConflict: 'post_id,user_id' }));
     else safe(SB().from('forum_likes').delete().eq('post_id', postId).eq('user_id', userId));
   }
+  function pushReplyReact(replyId, userId, emojiOrNull, groupId) {   // FORO-REACC-RESP-V1
+    if (emojiOrNull) safe(SB().from('forum_reply_reacts').upsert({ reply_id: replyId, user_id: userId, emoji: emojiOrNull, group_id: groupId || null }, { onConflict: 'reply_id,user_id' }));
+    else safe(SB().from('forum_reply_reacts').delete().eq('reply_id', replyId).eq('user_id', userId));
+  }
   function pushMute(userId, until, reason) {
     if (until) {
       // Con motivo (script 27). Si la columna reason aún no existe, reintenta sin ella.
@@ -470,7 +483,7 @@
 
   window.JUCUM_SYNC = {
     hydrate, prefetch, roster, pullNotifs, pushSettings, pushProgress, pushNotif, markNotifRead, markAllNotifRead,
-    pushEvaluation, pushPost, pushPostFields, pushReply, pushPin, deletePostDb, deleteReplyDb, pushLike, pushMute, pushFlag, deleteFlagsDb,
+    pushEvaluation, pushPost, pushPostFields, pushReply, pushPin, deletePostDb, deleteReplyDb, pushLike, pushReplyReact, pushMute, pushFlag, deleteFlagsDb,
     pushModule, deleteModuleDb, fetchModules, fetchActivityParts, fetchModuleProgress, fetchModuleParts, computeStats,    pushAssignment, deleteAssignmentDb, tombTaskCloud, pushSubmission, gradeSubmissionDb, uploadAttachments, refreshTasks, refreshProgress,
     pushExam, deleteExamDb, pushWindow, deleteWindowDb,
     pushAttendance, pushSurvey,

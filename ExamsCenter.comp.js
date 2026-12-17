@@ -82,13 +82,13 @@ function ecEstado(group, it) {
   return { step: 1, c: '#9A9384', bg: '#F0F0EA', t: 'Por programar' };
 }
 
-function ExamsCenter({ onBack, hideBack, initialGroup, canDefine }) {
+function ExamsCenter({ onBack, hideBack, initialGroup, canDefine, initialModule, initialStep }) {
   const { GROUPS, LEVELS } = window.JUCUM_DATA;
   const [groupId, setGroupIdRaw] = ecUS(() => gpExamsInitial(initialGroup));   // GRUPOS-POR-NIVEL-V1
   const setGroupId = (id) => { setGroupIdRaw(id); gpExamsRemember(id); };
   /* GRUPOS-CERRADOS-FUERA-V1 · pestañas = solo grupos abiertos (más el que llegó elegido desde su grupo) */
   const tabGroups = jucumOpenGroups(initialGroup);
-  const [selId, setSelId] = ecUS(null);
+  const [selId, setSelId] = ecUS(initialModule || null);   // EXAM-REPORTE-V1: la campanita abre el examen en su paso 4
   const [classic, setClassic] = ecUS(false);
   const [demoOpen, setDemoOpen] = ecUS(false);
   const [, setTick] = ecUS(0);
@@ -144,12 +144,12 @@ function ExamsCenter({ onBack, hideBack, initialGroup, canDefine }) {
                 <span style={{fontSize:19, textAlign:'center'}}>{it.mod.emoji || '📘'}</span>
                 <span style={{minWidth:0}}>
                   <span style={{display:'block', fontFamily:"'Fredoka',sans-serif", fontWeight:600, fontSize:13.5, lineHeight:1.2, color:'var(--text)'}}>{it.label}{it.solo && ecNParts(it.exam) > 1 ? ' · ' + ecNParts(it.exam) + ' partes' : ''}</span>
-                  <span style={{display:'flex', alignItems:'center', gap:6, fontSize:11.5, fontWeight:800, color: e.c, marginTop:2}}><span style={{width:8, height:8, borderRadius:'50%', background: e.c, flexShrink:0}}></span>{e.t}</span>
+                  <span style={{display:'flex', alignItems:'center', gap:6, fontSize:11.5, fontWeight:800, color: e.c, marginTop:2}}><span style={{width:8, height:8, borderRadius:'50%', background: e.c, flexShrink:0}}></span>{e.t}{e.step === 3 && !e.forms && window.ExamReport ? ' · 📊' : ''}</span>
                 </span>
               </button>); })}
           </div>
           <div style={{flex:'999 1 480px', minWidth:0}}>
-            {cur ? <EcFicha key={group.id + ':' + cur.mod.id} group={group} it={cur} est={est[curIdx]} onChange={refresh} /> : <div className="empty-state"><div className="icon">📚</div>Este nivel no tiene módulos.</div>}
+            {cur ? <EcFicha key={group.id + ':' + cur.mod.id} group={group} it={cur} est={est[curIdx]} onChange={refresh} startStep={initialModule && cur.mod.id === initialModule ? initialStep : null} /> : <div className="empty-state"><div className="icon">📚</div>Este nivel no tiene módulos.</div>}
           </div>
         </div>
       </div>
@@ -174,9 +174,10 @@ function EcReglasStrip({ group, onChange }) {
 }
 
 function EcSteps({ step, auto, onStep }) {
-  const L = ['Programar y avisar', 'Día del examen', 'Notas y recuperación'];
+  /* 📊 EXAM-REPORTE-V1 (16-dic-2026): paso 4 «📊 Reporte» = en qué fallaron más (ExamReport.comp.js) */
+  const L = ['Programar y avisar', 'Día del examen', 'Notas y recuperación'].concat(window.ExamReport ? ['📊 Reporte'] : []);
   return (
-    <div style={{display:'grid', gridTemplateColumns:'repeat(3,minmax(0,1fr))', margin:'16px 0 18px'}}>
+    <div style={{display:'grid', gridTemplateColumns:'repeat(' + L.length + ',minmax(0,1fr))', margin:'16px 0 18px'}}>
       {L.map((t, i) => { const n = i + 1, done = n < auto, on = n === step; return (
         <button key={t} onClick={() => onStep(n)} style={{background:'none', border:0, cursor:'pointer', display:'flex', flexDirection:'column', alignItems:'center', gap:5, position:'relative', fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:12, color: on ? 'var(--text)' : '#A39C8C', padding:'0 4px', textAlign:'center'}}>
           {i > 0 && <span style={{position:'absolute', top:13, left:'-50%', right:'50%', height:3, background: n <= auto ? '#2E7D32' : '#E6DFCC'}}></span>}
@@ -187,9 +188,9 @@ function EcSteps({ step, auto, onStep }) {
   );
 }
 
-function EcFicha({ group, it, est, onChange }) {
+function EcFicha({ group, it, est, onChange, startStep }) {
   const D = window.JUCUM_DATA;
-  const [step, setStep] = ecUS(est.step || 1);
+  const [step, setStep] = ecUS(startStep || est.step || 1);
   const members = D.STUDENTS.filter(s => s.group === group.id);
   const n = ecNParts(it.exam);
   const head = (
@@ -211,6 +212,7 @@ function EcFicha({ group, it, est, onChange }) {
       {step === 1 && <EcProgramar group={group} it={it} est={est} members={members} onChange={onChange} goStep={setStep} />}
       {step === 2 && <EcEnVivo group={group} it={it} members={members} onChange={onChange} goStep={setStep} />}
       {step === 3 && <EcModResults group={group} module={it.mod} members={members} onChange={onChange} />}
+      {step === 4 && window.ExamReport && <ExamReport group={group} exam={it.exam} mod={it.mod && String(it.mod.id).indexOf('exam:') !== 0 ? it.mod : null} members={members} />}
     </div>
   );
 }

@@ -44,6 +44,9 @@ function StudentGraduated({ user, onLogout }) {
   /* 🎓 DIPLOMA-DECIDE-EL-FINAL-V1 (03-dic): en Pre-A1 el promedio del examen final decide si aprobó (diploma.js) */
   const resFinal = window.useResultadoFinal ? window.useResultadoFinal(student, group) : undefined;
   React.useEffect(() => { document.body.setAttribute('data-level', student ? student.level : ''); G.loadMySurvey(user.studentId).then(r => { if (r) setSurvey(r); }); }, []);
+  /* 🎓 FORO-CIERRE-V1 (17-dic-2026): si el teacher dejó abierto el foro del grupo finalizado, el alumno entra desde aquí */
+  const [, setFt] = React.useState(0);
+  React.useEffect(() => { const F = window.JUCUM_FORUM; if (F && F.loadAfterClose) F.loadAfterClose().then(ok => { if (ok) setFt(x => x + 1); }); }, []);
   if (!student || !group) return null;
   const st = grdStudentStats(student);
   const first = student.fullName.split(' ')[0];
@@ -58,6 +61,7 @@ function StudentGraduated({ user, onLogout }) {
     ? `Hola, soy ${student.fullName}. Terminé la etapa de ${label} con el grupo ${group.name} y quiero información para volver a llevar el nivel en un nuevo horario.`
     : `Hola, soy ${student.fullName}. Terminé ${label} con el grupo ${group.name} y quiero conocer los nuevos horarios.`;
   const go = (v) => { setMenu(false); setView(v); try { window.scrollTo(0, 0); } catch (e) {} };
+  const forumOn = !closed && !!(window.JUCUM_FORUM && window.JUCUM_FORUM.forumMode && window.JUCUM_FORUM.forumMode(group.id) !== 'off' && window.Forum);   // FORO-CIERRE-V1
   const card = {background:'#fff',border:'1px solid #E8E5DC',borderRadius:16,padding:16,boxShadow:'0 1px 2px rgba(0,0,0,.06),0 2px 6px rgba(0,0,0,.07)'};
   const back = <button className="back-btn" onClick={() => go('home')}>← Volver</button>;
 
@@ -69,7 +73,7 @@ function StudentGraduated({ user, onLogout }) {
           <div className="pgtitle">{closed ? 'Mi recorrido' : 'Mi etapa completada'}</div>
         </div>
         <div className="app-right st-hdr-right">
-          {window.NotifBell && <NotifBell userId={student.id} />}
+          {window.NotifBell && <NotifBell userId={student.id} onNotifClick={(n) => { if (n && n.link === 'forum' && forumOn) go('forum'); }} />}
           <div className="st-um">
             <button type="button" className={`user-pill st-um-btn ${menu ? 'on' : ''}`} onClick={() => setMenu(m => !m)}>
               <div className="ava" style={{background:`linear-gradient(135deg,${level.color}80,${level.dark})`}}>{student.fullName.split(' ').map(n => n[0]).slice(0, 2).join('')}</div>
@@ -79,6 +83,7 @@ function StudentGraduated({ user, onLogout }) {
               <div className="st-um-pop" role="menu">
                 <div className="st-um-who"><b>{student.fullName}</b>{level.code} · {group.name}</div>
                 <button type="button" className={`st-um-it ${view==='home'?'on':''}`} onClick={() => go('home')}><span className="st-ico">{closed ? '🗺️' : '🎓'}</span>{closed ? 'Mi recorrido' : 'Mi etapa'}</button>
+                {forumOn && <button type="button" className={`st-um-it ${view==='forum'?'on':''}`} onClick={() => go('forum')}><span className="st-ico">💬</span>Foro del grupo</button>}
                 {window.StudentAvance && <button type="button" className={`st-um-it ${view==='avance'?'on':''}`} onClick={() => go('avance')}><span className="st-ico">📈</span>Mi avance</button>}
                 {window.StudentBoletin && <button type="button" className={`st-um-it ${view==='boletin'?'on':''}`} onClick={() => go('boletin')}><span className="st-ico">📔</span>Boletín</button>}
                 {window.StudentProfile && <button type="button" className={`st-um-it ${view==='profile'?'on':''}`} onClick={() => go('profile')}><span className="st-ico">👤</span>Mi perfil</button>}
@@ -99,7 +104,11 @@ function StudentGraduated({ user, onLogout }) {
         </div>
       )}
 
-      {view === 'avance' && window.StudentAvance ? <StudentAvance user={user} student={student} onBack={() => go('home')} />
+      {view === 'forum' && forumOn ? (<>
+        <button className="back-btn" onClick={() => go('home')} style={{padding:'10px 28px 0'}}>← Volver a mi etapa</button>
+        <Forum user={user} groupOverride={group.id} />
+      </>)
+      : view === 'avance' && window.StudentAvance ? <StudentAvance user={user} student={student} onBack={() => go('home')} />
       : view === 'boletin' && window.StudentBoletin ? <StudentBoletin user={user} student={student} onBack={() => go('home')} />
       : view === 'profile' && window.StudentProfile ? <StudentProfile user={user} onBack={() => go('home')} />
       : view === 'payments' && closed && window.StudentPayments ? <StudentPayments user={user} onBack={() => go('home')} />
@@ -138,6 +147,7 @@ function StudentGraduated({ user, onLogout }) {
             )}
             {/* 🎓 DIPLOMA-V1 (03-dic-2026): diploma del aprobado / «Tu diploma te espera» del que reprobó — todo en diploma.js */}
             {window.DiplomaEtapaCard && React.createElement(window.DiplomaEtapaCard, { student, group, failed, estado: resFinal })}
+            {forumOn && window.GradForumCard && <GradForumCard student={student} group={group} onOpen={() => go('forum')} />}
             <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:8}}>
               {[[st.mods.length,'módulos'],[st.acts,'actividades'],[st.time,'de práctica']].map(([b, t]) => (
                 <div key={t} style={{...card,padding:'10px 6px',textAlign:'center',boxShadow:'none'}}><b style={{display:'block',fontFamily:GRD_FONT_T,fontSize:20,color:'#0D1B5A'}}>{b}</b><span style={{fontSize:11.5,color:'#667',fontWeight:700}}>{t}</span></div>

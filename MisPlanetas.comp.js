@@ -162,7 +162,7 @@ function useMpCloud(student) {
       let res = null;
       try {
         res = await Promise.race([
-          sb.from('diagnostic_attempts').select('score,correct,total,sections,created_at,activity_id,module_id,attempt_no').eq('user_id', student.id).order('created_at', { ascending: true }).limit(1000),
+          sb.from('diagnostic_attempts').select('score,correct,total,sections,answers,created_at,activity_id,module_id,attempt_no').eq('user_id', student.id).order('created_at', { ascending: true }).limit(1000),
           new Promise(r => setTimeout(() => r({ timeout: true }), 12000)),
         ]);
       } catch (e) { res = { error: e }; }
@@ -543,6 +543,8 @@ function MpSheet({ p, student, lvl, onClose, onPractice, onTasks }) {
       {!ok && <MpGuide student={student} p={p} onPractice={go(onPractice)} onTasks={go(onTasks)} />}
       <button type="button" className="mp-cta off" disabled>{inf.ann && inf.ann.date ? 'Se abre el ' + mpShort(inf.ann.date) + (inf.ann.from ? ' · ' + F.fmtHora(inf.ann.from) : '') : 'Tu teacher pondrá la fecha'}</button></div>;
   }
+  /* 📊 EXAM-REPORTE-V1: «Lo que más te costó» (sus partes y sus preguntas falladas) al tocar el planeta del examen rendido */
+  if (window.ErStudentBlock && att && !att.fromProgress && !att._parcial && ex && !p.noGrade && !p.byMan) body = <>{body}<ErStudentBlock student={student} exam={ex} att={att} mod={p.mod} /></>;
   const X = window.JUCUM_EXAMS;
   const canUp = !!(inf.win && F.winEffectiveOpen && F.winEffectiveOpen(inf.win) && X && X.canTakeWindow && X.canTakeWindow(student, inf.win) && window.TaskFilePicker && p.kind !== 'lock');
   return (
