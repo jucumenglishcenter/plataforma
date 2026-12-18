@@ -61,7 +61,26 @@
     '.er-fq .p{font-weight:800}.er-fq .a{color:#C62828}.er-fq .c{color:#2E7D32}.er-fq .w{color:#555}',
     '.er-dark .er-fq{background:rgba(255,255,255,.06);border:0;color:#E8ECF8}.er-dark .er-fq .a{color:#FF8A80}.er-dark .er-fq .c{color:#8BE34A}.er-dark .er-fq .w{color:#C3CBE6}',
     '.er-dark .er-tr{background:rgba(255,255,255,.12)}',
+    /* ER-VENTANAS-V1: filas cortas + ventana emergente */
+    '.er-qh:hover,.er-fr:hover{background:#FFF6E3}.er-qh .go,.er-fr .go{font-size:18px;font-weight:900;color:#B9AE96}',
+    '.er-qh{grid-template-columns:34px minmax(0,1fr) 112px 14px}',
+    '.er-qh .p .t,.er-fr .p .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
+    '.er-modal{max-width:640px;max-height:88vh}.er-modal .modal-title{padding-right:40px;font-size:17px;line-height:1.3}',
+    '.er-msub{font-size:12px;font-weight:800;color:#8a7f6a;margin-top:4px;line-height:1.4}',
+    '.er-mfoot{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1.5px solid var(--border,#EFE7D2);background:#FFFCF6}',
+    '.er-mfoot .c{flex:1;text-align:center;font-size:12px;font-weight:900;color:#8a7f6a}',
+    '.er-mq{background:#FFFCF6;border:1px solid #EFE7D2;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:800;line-height:1.45;color:#2A2A2A;white-space:pre-line}',
+    '.er-ans{border-radius:11px;padding:8px 11px;font-size:13px;font-weight:700;line-height:1.45}.er-ans b{font-weight:900}',
+    '.er-ans.a{background:#FDECEA;color:#9B1C1C}.er-ans.c{background:#E8F5E9;color:#1B5E20}',
+    '.er-lb{font-size:11.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#8a7f6a;margin-top:2px}',
+    '.er-who{display:flex;flex-wrap:wrap;gap:6px}.er-who button{border:1.5px solid #D9E2F6;background:#fff;color:#1F3A8A;border-radius:20px;padding:5px 11px;min-height:32px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}.er-who button:hover{background:#F3F6FD}',
+    '.er-fr{display:grid;grid-template-columns:38px minmax(0,1fr) 14px;gap:10px;align-items:center;width:100%;border:1px solid #EFE7D2;border-radius:12px;background:#FFFCF6;text-align:left;padding:8px 10px;min-height:48px;cursor:pointer;font-family:inherit;margin-bottom:6px}',
+    '.er-fr .n{height:26px;border-radius:8px;background:#FDECEA;color:#B71C1C;font-weight:900;font-size:11.5px;display:flex;align-items:center;justify-content:center}',
+    '.er-fr .p{font-size:12.5px;font-weight:800;line-height:1.35;color:#2A2A2A}.er-fr .p small{display:block;font-size:11px;font-weight:800;color:#8a7f6a;margin-top:2px}',
+    '.er-fg{font-size:12.5px;font-weight:900;color:#1F3A8A;margin:8px 0 6px;display:flex;gap:6px;align-items:baseline}.er-fg small{font-size:11px;color:#8a7f6a;font-weight:800}',
+    '.er-hm td.nm button{text-decoration:underline;text-decoration-color:#C9BFA6;text-underline-offset:3px}',
     '@media (max-width:560px){.er-qh{grid-template-columns:30px minmax(0,1fr)}.er-qh .f{grid-column:2;text-align:left}.er-qb{padding-left:13px}.er-rw{grid-template-columns:minmax(0,1fr) 90px 40px}.er-td{grid-template-columns:28px minmax(0,1fr)}.er-td .er-btn{grid-column:2;justify-self:start}}',
+    '@media (max-width:560px){.er-qh{grid-template-columns:30px minmax(0,1fr) 12px}.er-qh .f{grid-column:2;grid-row:2;text-align:left}.er-qh .go{grid-column:3;grid-row:1}.er-mfoot .er-btn{padding:8px 9px;font-size:12px}}',
   ].join('');
   document.head.appendChild(el);
 })();
@@ -287,7 +306,7 @@ function erStudentModel(firsts, banks, mod) {
     const { qs, bv } = erQsFor(banks, r); const tm = erTemasOf(bv);
     (Array.isArray(r.answers) ? r.answers : []).forEach(a => {
       const q = qs[a.i]; if (!q || a.ok || q.type === 'caza') return;
-      fails.push({ q, part: q.part, mine: erAns(q, a.p) || '(sin responder)', ok: erCorr(q), why: erStrip(q.why), tema: ((tm && tm[a.i]) || []).map(t => erTemaName(bv, t, mod)) });
+      fails.push({ i: a.i, q, part: q.part, mine: erAns(q, a.p) || '(sin responder)', ok: erCorr(q), why: erStrip(q.why), tema: ((tm && tm[a.i]) || []).map(t => erTemaName(bv, t, mod)) });
     });
   });
   const secs = ER_PARTS.filter(([k]) => ss[k]).map(([k, l]) => ({ k, l, v: erPct(ss[k].h, ss[k].t) })).sort((a, b) => a.v - b.v);
@@ -378,10 +397,107 @@ function ErRefuerzo({ group, exam, mod, rep, label }) {
 }
 
 /* ── 📊 Paso 4 del examen: el reporte del grupo ── */
+/* ══ 🪟 ER-VENTANAS-V1 (18-dic-2026 · pedido de Ari) ══════════════════════════════════════════════════
+ * En vez de abrir todo debajo de la fila, «Las preguntas que más fallaron» y el detalle de cada alumno
+ * («Mapa por alumno» y la ficha) se abren en una ventana emergente. Esc o tocar afuera la cierra;
+ * ‹ › (o las flechas del teclado) pasan a la anterior / siguiente. */
+function ErModal({ title, sub, onClose, onPrev, onNext, foot, width, scrollKey, children }) {
+  const ref = React.useRef({}); ref.current = { onClose, onPrev, onNext };
+  const closeBtn = React.useRef(null), bodyRef = React.useRef(null);
+  React.useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; }, [scrollKey]);
+  React.useEffect(() => {
+    const k = (e) => {
+      const r = ref.current;
+      if (e.key === 'Escape') { e.preventDefault(); r.onClose && r.onClose(); }
+      else if (e.key === 'ArrowLeft' && r.onPrev && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); r.onPrev(); }
+      else if (e.key === 'ArrowRight' && r.onNext && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); r.onNext(); }
+    };
+    document.addEventListener('keydown', k);
+    const ov = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    const back = document.activeElement;
+    try { closeBtn.current && closeBtn.current.focus({ preventScroll: true }); } catch (e) {}
+    return () => { document.removeEventListener('keydown', k); document.body.style.overflow = ov; try { back && back.focus && back.focus({ preventScroll: true }); } catch (e) {} };
+  }, []);
+  const box = (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal er-modal" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : 'Detalle'} style={width ? { maxWidth: width } : undefined} onClick={e => e.stopPropagation()}>
+        <div className="modal-head"><div className="modal-title">{title}</div>{sub ? <div className="er-msub">{sub}</div> : null}<button ref={closeBtn} type="button" className="modal-close" onClick={onClose} aria-label="Cerrar">✕</button></div>
+        <div className="modal-body" ref={bodyRef}>{children}</div>
+        {foot ? <div className="er-mfoot">{foot}</div> : null}
+      </div>
+    </div>);
+  return window.ReactDOM && ReactDOM.createPortal ? ReactDOM.createPortal(box, document.body) : box;
+}
+function ErNav({ pos, total, onPrev, onNext, what }) {
+  return (<>
+    <button type="button" className="er-btn s" onClick={onPrev} disabled={!onPrev}>‹ Anterior</button>
+    <span className="c">{what} {pos} de {total}</span>
+    <button type="button" className="er-btn s" onClick={onNext} disabled={!onNext}>Siguiente ›</button>
+  </>);
+}
+const erShort = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+
+/* Ventana de UNA de las preguntas que más fallaron */
+function ErQuestionModal({ x, mod, pos, total, onPrev, onNext, onClose, onStudent }) {
+  const picks = Object.values(x.picks).sort((a, b) => b.c - a.c).slice(0, 6), why = erStrip(x.q.why), tm = erTemasOf(x.bv);
+  const tema = tm && tm[x.i] ? tm[x.i].map(t => erTemaName(x.bv, t, mod)).join(' · ') : '';
+  const wrong = picks.find(p => !p.ok);
+  return (
+    <ErModal scrollKey={pos} title={'#' + (x.i + 1) + ' · ' + x.fail + ' de ' + x.n + ' la fallaron'}
+      sub={(ER_PL[x.q.part] || x.q.part) + ' · ' + (ER_TIPOS[erTipo(x.q)] || x.q.type) + (tema ? ' · 📚 ' + tema : '')}
+      onClose={onClose} onPrev={onPrev} onNext={onNext}
+      foot={<ErNav what="Pregunta" pos={pos} total={total} onPrev={onPrev} onNext={onNext} />}>
+      <div className="er-mq">{erPrompt(x.q)}</div>
+      <div className="er-ans c">✅ Respuesta correcta: <b>{erCorr(x.q)}</b></div>
+      {wrong && <div className="er-ans a">❌ La respuesta equivocada más elegida: <b>{wrong.t}</b> ({wrong.c} de {x.n})</div>}
+      {picks.length > 0 && <><div className="er-lb">Qué respondieron</div>
+        {picks.map((p, j) => <div key={j} className="er-op"><span>{p.t}{p.ok ? ' ✓' : ''}</span><div className="er-tr" style={{height:9}}><span style={{width:(p.c / x.n * 100) + '%', background: p.ok ? '#2EA84B' : '#E53935'}}></span></div><b>{p.c}</b></div>)}</>}
+      {why && <div className="er-why">💡 {why}</div>}
+      {x.who.length > 0 && <><div className="er-lb">La fallaron · toca un nombre para ver su detalle</div>
+        <div className="er-who">{x.who.map(s => <button key={s.id} type="button" onClick={() => onStudent && onStudent(s.id)}>{(s.fullName || '').split(' ').slice(0, 2).join(' ')}</button>)}</div></>}
+    </ErModal>);
+}
+
+/* Ventana de UN alumno: sus partes, la lista corta de lo que falló y, al tocar una, su detalle */
+function ErStudentModal({ name, score, min, examTitle, model, nav, onClose }) {
+  const [fi, setFi] = React.useState(null);
+  const { secs, fails } = model;
+  const f = fi != null ? fails[fi] : null;
+  const aprobo = score != null && score >= min;
+  const groups = []; fails.forEach((x, k) => { const g = groups[groups.length - 1]; if (g && g.part === x.part) g.items.push(k); else groups.push({ part: x.part, items: [k] }); });
+  const prevQ = f && fi > 0 ? () => setFi(fi - 1) : null, nextQ = f && fi < fails.length - 1 ? () => setFi(fi + 1) : null;
+  const title = f ? '#' + (f.i + 1) + ' · ' + name : name + (score != null ? ' · ' + score : '');
+  const sub = f ? (ER_PL[f.part] || f.part) + ' · ' + (ER_TIPOS[erTipo(f.q)] || f.q.type) : (score != null ? (aprobo ? '✓ aprobó' : '✗ no aprobó') + ' (mín. ' + min + ')' : '') + (examTitle ? (score != null ? ' · ' : '') + examTitle : '');
+  return (
+    <ErModal scrollKey={name + ':' + (fi == null ? 'l' : fi)} title={title} sub={sub} onClose={onClose}
+      onPrev={f ? prevQ : (nav && nav.prev)} onNext={f ? nextQ : (nav && nav.next)}
+      foot={f ? <><button type="button" className="er-btn s" onClick={() => setFi(null)}>← Todas</button><ErNav what="Pregunta" pos={fi + 1} total={fails.length} onPrev={prevQ} onNext={nextQ} /></>
+        : nav ? <ErNav what="Alumno" pos={nav.pos} total={nav.total} onPrev={nav.prev} onNext={nav.next} /> : null}>
+      {f ? (<>
+        <div className="er-mq">{erPrompt(f.q)}</div>
+        <div className="er-ans a">Respondió: <b>{f.mine}</b></div>
+        <div className="er-ans c">Correcta: <b>{f.ok}</b></div>
+        {f.why && <div className="er-why">💡 {f.why}</div>}
+        {f.tema.length > 0 && <div style={{fontSize:12.5, fontWeight:800, color:'#555'}}>📚 Tema: {f.tema.join(' · ')}</div>}
+      </>) : (<>
+        {secs.length > 0 && <div>{secs.map(x => <div key={x.k} className="er-rw" style={{marginBottom:6}}><span>{x.l}</span><div className="er-tr"><span style={{width:x.v + '%', background:erCol(x.v)}}></span>{min ? <i style={{left:min + '%'}}></i> : null}</div><em style={{color:erCol(x.v)}}>{x.v}%</em></div>)}</div>}
+        <div className="er-lb" style={{color:'#1F3A8A'}}>🔁 Preguntas que falló · {fails.length} · toca una para ver qué respondió</div>
+        {!fails.length && <div className="settings-hint">No falló ninguna pregunta (o aún no pude abrir las preguntas del examen).</div>}
+        {groups.map(g => <div key={g.part + g.items[0]}>
+          <div className="er-fg">{ER_PL[g.part] || g.part}<small>{g.items.length} pregunta{g.items.length === 1 ? '' : 's'}</small></div>
+          {g.items.map(k => { const x = fails[k]; return <button key={k} type="button" className="er-fr" onClick={() => setFi(k)}>
+            <span className="n">#{x.i + 1}</span>
+            <span className="p"><span className="t">{erShort(erPrompt(x.q), 140)}</span><small>{ER_TIPOS[erTipo(x.q)] || x.q.type}{x.tema.length ? ' · ' + x.tema.join(' · ') : ''}</small></span>
+            <span className="go" aria-hidden="true">›</span></button>; })}
+        </div>)}
+      </>)}
+    </ErModal>);
+}
+
 function ExamReport({ group, exam, mod, members }) {
   const D = window.JUCUM_DATA, F = window.JUCUM_EXAMFLOW, X = window.JUCUM_EXAMS;
   const [st, setSt] = React.useState({ rows: null, banks: null, err: '' });
-  const [openQ, setOpenQ] = React.useState(0);
+  const [openQ, setOpenQ] = React.useState(-1);   /* ER-VENTANAS-V1: nada abierto al entrar */
   const [stu, setStu] = React.useState(null);
   const [tick, setTick] = React.useState(0);
   React.useEffect(() => {
@@ -418,6 +534,9 @@ function ExamReport({ group, exam, mod, members }) {
     } catch (e) { return null; }
   })();
   const stSel = stu != null ? rep.students.find(x => x.s.id === stu) : null;
+  const qSel = openQ >= 0 ? rep.qList[openQ] : null;
+  const ranked = rep.students.filter(x => !x.none).sort((a, b) => (a.sc || 0) - (b.sc || 0));   /* mismo orden que el mapa */
+  const stPos = stSel ? ranked.findIndex(x => x.s.id === stSel.s.id) : -1;
   const cols = rep.secList.map(x => x.k).sort((a, b) => ER_PARTS.findIndex(p => p[0] === a) - ER_PARTS.findIndex(p => p[0] === b));
   return (
     <div className="er">
@@ -438,31 +557,31 @@ function ExamReport({ group, exam, mod, members }) {
         {rep.temaList.length > 0 && <div className="er-card"><div className="er-h"><b>Por tema de gramática</b><small>temas del módulo</small></div><ErBars list={rep.temaList} thr={min} /></div>}
       </div>
       {rep.qList.length > 0 && <div className="er-card"><div className="er-h"><b>Las preguntas que más fallaron</b><small>toca una para ver qué respondieron</small></div>
-        {rep.qList.map((x, k) => { const open = openQ === k, pct = Math.round(x.fail / x.n * 100), picks = Object.values(x.picks).sort((a, b) => b.c - a.c).slice(0, 5), why = erStrip(x.q.why), tm = erTemasOf(x.bv);
+        {rep.qList.map((x, k) => { const pct = Math.round(x.fail / x.n * 100), tm = erTemasOf(x.bv);
           return <div key={x.key} className="er-q">
-            <button type="button" className="er-qh" onClick={() => setOpenQ(open ? -1 : k)} aria-expanded={open}><span className="n">#{x.i + 1}</span>
-              <span className="p">{erPrompt(x.q)}<small>{ER_PL[x.q.part] || x.q.part} · {ER_TIPOS[erTipo(x.q)] || x.q.type}{tm && tm[x.i] ? ' · ' + tm[x.i].map(t => erTemaName(x.bv, t, mod)).join(' · ') : ''}</small></span>
-              <span className="f">{x.fail} de {x.n} fallaron<span className="er-tr"><span style={{width:pct + '%'}}></span></span></span></button>
-            {open && <div className="er-qb">
-              <div style={{fontSize:12.5, fontWeight:900, color:'#2E7D32'}}>Respuesta correcta: {erCorr(x.q)}</div>
-              {picks.map((p, j) => <div key={j} className="er-op"><span>{p.t}{p.ok ? ' ✓' : ''}</span><div className="er-tr" style={{height:9}}><span style={{width:(p.c / x.n * 100) + '%', background: p.ok ? '#2EA84B' : '#E53935'}}></span></div><b>{p.c}</b></div>)}
-              {why && <div className="er-why">💡 {why}</div>}
-              <div style={{fontSize:12, fontWeight:800, color:'#666'}}>La fallaron: {x.who.map(s => (s.fullName || '').split(' ')[0]).join(', ')}</div>
-            </div>}
+            <button type="button" className="er-qh" onClick={() => setOpenQ(k)} aria-haspopup="dialog"><span className="n">#{x.i + 1}</span>
+              <span className="p"><span className="t">{erPrompt(x.q)}</span><small>{ER_PL[x.q.part] || x.q.part} · {ER_TIPOS[erTipo(x.q)] || x.q.type}{tm && tm[x.i] ? ' · ' + tm[x.i].map(t => erTemaName(x.bv, t, mod)).join(' · ') : ''}</small></span>
+              <span className="f">{x.fail} de {x.n} fallaron<span className="er-tr"><span style={{width:pct + '%'}}></span></span></span>
+              <span className="go" aria-hidden="true">›</span></button>
           </div>; })}
       </div>}
+      {qSel && <ErQuestionModal x={qSel} mod={mod} pos={openQ + 1} total={rep.qList.length}
+        onPrev={openQ > 0 ? () => setOpenQ(openQ - 1) : null} onNext={openQ < rep.qList.length - 1 ? () => setOpenQ(openQ + 1) : null}
+        onClose={() => setOpenQ(-1)} onStudent={(id) => { setOpenQ(-1); setStu(id); }} />}
       <div className="er-two">
         {rep.tipoList.length > 0 && <div className="er-card"><div className="er-h"><b>Por tipo de actividad</b><small>qué formato les cuesta</small></div><ErBars list={rep.tipoList} thr={min} /></div>}
         <div className="er-card"><div className="er-h"><b>Mapa por alumno</b><small>% de acierto por competencia</small></div>
           <div className="er-hm"><table><thead><tr><th>Alumno</th>{cols.map(k => <th key={k}>{(ER_PL[k] || k).split(' ')[0]} {k}</th>)}<th>Nota</th></tr></thead><tbody>
             {rep.students.slice().sort((a, b) => (a.none ? 1 : 0) - (b.none ? 1 : 0) || (a.sc || 0) - (b.sc || 0)).map(x => x.none
               ? <tr key={x.s.id}><td className="nm" style={{color:'#999'}}>{(x.s.fullName || '').split(' ')[0]}</td><td colSpan={cols.length + 1} style={{background:'#F3F0E8', color:'#999', fontSize:11.5}}>aún no rinde</td></tr>
-              : <tr key={x.s.id}><td className="nm"><button type="button" onClick={() => setStu(stu === x.s.id ? null : x.s.id)} style={{color: stu === x.s.id ? '#1F3A8A' : undefined}}>{stu === x.s.id ? '▸ ' : ''}{(x.s.fullName || '').split(' ').slice(0, 2).join(' ')}</button></td>
+              : <tr key={x.s.id}><td className="nm"><button type="button" onClick={() => setStu(x.s.id)} aria-haspopup="dialog">{(x.s.fullName || '').split(' ').slice(0, 2).join(' ')}</button></td>
                 {cols.map(k => { const y = x.ss[k]; const v = y ? erPct(y.h, y.t) : null; return <td key={k} className={v == null ? '' : erCls(v)}>{v == null ? '—' : v}</td>; })}
                 <td className={x.sc >= min ? 'er-c2' : 'er-c0'}><b>{x.sc}</b></td></tr>)}
           </tbody></table></div>
-          {stSel && !stSel.none ? <div className="er-st" style={{marginTop:10}}><span className="h">{stSel.s.fullName} · {stSel.sc} {stSel.sc >= min ? '✓ aprobó' : '✗ no aprobó'}</span><ErStudentDetail model={erStudentModel(stSel.firsts, st.banks || {}, mod)} max={5} /></div>
-            : <div style={{fontSize:11.5, fontWeight:800, color:'#888', marginTop:6}}>Toca un nombre para ver su detalle. Rojo &lt;60 % · amarillo 60–74 % · verde 75 % o más.</div>}
+          <div style={{fontSize:11.5, fontWeight:800, color:'#888', marginTop:6}}>Toca un nombre para ver su detalle. Rojo &lt;60 % · amarillo 60–74 % · verde 75 % o más.</div>
+          {stSel && !stSel.none && <ErStudentModal name={stSel.s.fullName} score={stSel.sc} min={min} model={erStudentModel(stSel.firsts, st.banks || {}, mod)}
+            nav={{ pos: stPos + 1, total: ranked.length, prev: stPos > 0 ? () => setStu(ranked[stPos - 1].s.id) : null, next: stPos < ranked.length - 1 ? () => setStu(ranked[stPos + 1].s.id) : null }}
+            onClose={() => setStu(null)} />}
         </div>
       </div>
       <div className="er-card"><div className="er-h"><b>Qué hacer ahora</b><small>armado con lo que más fallaron</small></div>
@@ -525,8 +644,8 @@ function ErFichaLine({ student }) {
         <span className="mm-chip" style={{background: sc >= min ? '#E8F5E9' : '#FFEBEE', color: sc >= min ? '#2E7D32' : '#C62828'}}>{sc}</span>
       </div>
       <div style={{fontSize:13, fontWeight:700, color:'var(--text-soft)', margin:'6px 0 8px'}}>Lo que más le costó: {low.length ? low.map(x => x.l + ' ' + x.v + ' %').join(' · ') : 'nada por debajo de 75 % 🎉'} · falló {model.fails.length} pregunta{model.fails.length === 1 ? '' : 's'}.</div>
-      <button className="er-btn s" onClick={() => setOpen(o => !o)}>{open ? 'Ocultar detalle' : '🔎 Ver qué preguntas falló'}</button>
-      {open && <div className="er-st" style={{marginTop:10}}><ErStudentDetail model={model} max={12} /></div>}
+      <button className="er-btn s" onClick={() => setOpen(true)} aria-haspopup="dialog">🔎 Ver qué preguntas falló</button>
+      {open && <ErStudentModal name={student.fullName} score={sc} min={min} examTitle={st.exam.title} model={model} onClose={() => setOpen(false)} />}
     </div>);
 }
 
