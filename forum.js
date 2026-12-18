@@ -555,12 +555,22 @@ function forumMode(groupId) {
 function closedForumGroups() {
   return ((window.JUCUM_DATA || {}).GROUPS || []).filter(g => g.finishedAt && forumMode(g.id) !== 'off');
 }
+/* 👩‍🏫 FORO-FINALIZADOS-TEACHER-V1 (18-dic-2026): el teacher SIEMPRE puede leer el foro de sus grupos finalizados,
+ * aunque esté 🔒 cerrado para los alumnos (el modo solo decide qué hacen los egresados). Más reciente primero. */
+function finishedForumGroups() {
+  return ((window.JUCUM_DATA || {}).GROUPS || []).filter(g => g.finishedAt).sort((a, b) => String(b.finishedAt).localeCompare(String(a.finishedAt)));
+}
+/* app_settings.value puede venir como texto (script 19) o como jsonb: se acepta cualquiera de los dos */
+function _acParse(v) {
+  if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { v = null; } }
+  return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+}
 async function loadAfterClose() {
   const c = _annSB(); if (!c) return false;
   try {
     const r = await c.from('app_settings').select('value').eq('key', 'forum_after_close').maybeSingle();
     if (r.error) throw r.error;
-    const v = r.data && r.data.value; _acSave(v && typeof v === 'object' ? v : {}); return true;
+    _acSave(_acParse(r.data && r.data.value)); return true;   // FORO-FINALIZADOS-TEACHER-V1: también si viene como texto
   } catch (e) { console.warn('JUCUM_FORUM cierre:', e.message); return false; }
 }
 async function setAfterClose(groupId, mode) {
@@ -570,7 +580,7 @@ async function setAfterClose(groupId, mode) {
   const c = _annSB(); if (!c) return true;
   try {
     const r = await c.from('app_settings').select('value').eq('key', 'forum_after_close').maybeSingle();   // mezcla con lo que haya en la nube
-    const cloud = Object.assign({}, (r && r.data && r.data.value) || {});
+    const cloud = Object.assign({}, _acParse(r && r.data && r.data.value));
     if (mode === 'open' || mode === 'read') cloud[groupId] = mode; else delete cloud[groupId];
     const w = await c.from('app_settings').upsert({ key: 'forum_after_close', value: cloud }, { onConflict: 'key' });
     if (w && w.error) throw w.error;
@@ -589,4 +599,5 @@ window.JUCUM_FORUM = {
   forumMembers, mentionRegex, mentionsIn,   // FORO-ETIQUETAS-V1
   getReplyReactions, toggleReplyReaction,   // FORO-REACC-RESP-V1
   forumMode, closedForumGroups, loadAfterClose, setAfterClose,   // FORO-CIERRE-V1
+  finishedForumGroups,   // FORO-FINALIZADOS-TEACHER-V1
 };

@@ -175,6 +175,7 @@ function Forum({ user, groupOverride }) {
   );
   const [tick, setTick] = fUseState(0);
   const refresh = () => setTick(t => t + 1);
+  const [showFin, setShowFin] = fUseState(false);   /* FORO-FINALIZADOS-PLEGADO-V1 */
 
   fUseEffect(() => {
     const onStorage = (e) => {
@@ -238,19 +239,18 @@ function Forum({ user, groupOverride }) {
       {isTeacher && GROUPS.length > 1 && (
         <div className="forum-group-picker">
           <span className="settings-label" style={{marginBottom:0,marginRight:8}}>Ver grupo:</span>
-          {jucumOpenGroups(F.forumMode && F.forumMode(selectedGroup) !== 'off' ? null : selectedGroup).map(g => (   /* GRUPOS-CERRADOS-FUERA-V1 */
+          {jucumOpenGroups().map(g => (   /* GRUPOS-CERRADOS-FUERA-V1 · los finalizados van aparte (FORO-FINALIZADOS-TEACHER-V1) */
             <button key={g.id} className={`preset ${selectedGroup === g.id ? 'on' : ''}`} onClick={() => setSelectedGroup(g.id)}>
               {LEVELS[g.level].emoji} {g.name}
             </button>
           ))}
-          {F.closedForumGroups && F.closedForumGroups().length > 0 && <>
-            <span className="settings-label" style={{margin:'0 6px 0 10px'}}>🎓 Cerrados con foro abierto:</span>
-            {F.closedForumGroups().map(g => (   /* FORO-CIERRE-V1 */
-              <button key={g.id} className={`preset ${selectedGroup === g.id ? 'on' : ''}`} style={{borderStyle:'dashed'}} onClick={() => setSelectedGroup(g.id)}>
-                {LEVELS[g.level].emoji} {g.name}{F.forumMode(g.id) === 'read' ? ' · 👁' : ''}
-              </button>
-            ))}
-          </>}
+          {(() => { const fin = F.finishedForumGroups ? F.finishedForumGroups() : (F.closedForumGroups ? F.closedForumGroups() : []); const shown = showFin || (group && group.finishedAt); return fin.length > 0 && <>
+            <button type="button" className="preset" aria-expanded={!!shown} onClick={() => setShowFin(v => !v)} disabled={!!(group && group.finishedAt)} style={{marginLeft:10, fontWeight:800}}>🎓 {shown ? 'Grupos finalizados ▴' : 'Ver grupos finalizados (' + fin.length + ') ▾'}</button>   {/* FORO-FINALIZADOS-PLEGADO-V1 */}
+            {shown && fin.map(g => { const md = F.forumMode ? F.forumMode(g.id) : 'off'; return (   /* FORO-CIERRE-V1 · FORO-FINALIZADOS-TEACHER-V1 */
+              <button key={g.id} className={`preset ${selectedGroup === g.id ? 'on' : ''}`} style={{borderStyle:'dashed'}} onClick={() => setSelectedGroup(g.id)} title={md === 'open' ? 'Abierto para los egresados' : md === 'read' ? 'Solo lectura para los egresados' : 'Cerrado para los alumnos: solo tú lo ves'}>
+                {LEVELS[g.level].emoji} {g.name}{md === 'read' ? ' · 👁' : md === 'off' ? ' · 🔒' : ''}
+              </button>); })}
+          </>; })()}
         </div>
       )}
       {isTeacher && <ForumAfterCloseCfg onChange={refresh} />}

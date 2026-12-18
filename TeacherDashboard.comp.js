@@ -120,7 +120,7 @@ function TeacherDashboard({ onLogout, user }) {
       ) : view.kind === 'forum' ? (
         <>
           <button className="back-btn" onClick={() => setView({kind:'groups'})} style={{padding:'10px 28px 0'}}>← Volver al panel</button>
-          <Forum user={{ role:'teacher' }} groupOverride={view.group} />
+          <Forum key={view.group || 'foro'} user={{ role:'teacher' }} groupOverride={view.group} />   {/* FORO-FINALIZADOS-PLEGADO-V1: elegir otro grupo en el menú cambia el foro */}
         </>
       ) : (
       <main>
@@ -1548,6 +1548,7 @@ function TeacherForumNav({ onOpen }) {
   const F = window.JUCUM_FORUM;
   const [open, setOpen] = React.useState(false);
   const [, setTick] = React.useState(0);
+  const [showFin, setShowFin] = React.useState(false);   /* FORO-FINALIZADOS-PLEGADO-V1: los finalizados solo al hacer clic */
   const ref = React.useRef(null);
   React.useEffect(() => {
     const onStorage = (e) => { if (e.key && (e.key.startsWith('jucum_forum') || e.key.startsWith('jucum_likes'))) setTick(t => t + 1); };
@@ -1558,8 +1559,20 @@ function TeacherForumNav({ onOpen }) {
     return () => { window.removeEventListener('storage', onStorage); document.removeEventListener('mousedown', onClickOut); };
   }, []);
   /* GRUPOS-CERRADOS-FUERA-V1 + FORO-CIERRE-V1: grupos abiertos y, aparte, los finalizados que tienen el foro abierto */
-  const counts = jucumOpenGroups().concat(F && F.closedForumGroups ? F.closedForumGroups() : []).map(g => ({ g, n: F ? F.forumUnreadCount('teacher', g.id) : 0 }));
-  const totalUnread = counts.reduce((s, c) => s + c.n, 0);
+  const fin = F && F.finishedForumGroups ? F.finishedForumGroups() : (F && F.closedForumGroups ? F.closedForumGroups() : []);   /* FORO-FINALIZADOS-TEACHER-V1: todos, aunque estén cerrados para los alumnos */
+  const finCounts = fin.map(g => ({ g, n: F ? F.forumUnreadCount('teacher', g.id) : 0 }));
+  const finUnread = finCounts.reduce((s2, c) => s2 + c.n, 0);
+  const counts = jucumOpenGroups().map(g => ({ g, n: F ? F.forumUnreadCount('teacher', g.id) : 0 }));
+  const finTag = (g) => { const md = F && F.forumMode ? F.forumMode(g.id) : 'off'; return md === 'open' ? 'abierto a egresados' : md === 'read' ? '👁 solo lectura' : '🔒 cerrado a alumnos'; };
+  const totalUnread = counts.reduce((s, c) => s + c.n, 0);   /* el punto rojo de «Foro» cuenta solo los grupos activos; lo nuevo de los finalizados se ve en su botón */
+  const TfnItem = ({ g, n }) => (
+    <button className="foro-menu-item" onClick={() => { setOpen(false); onOpen(g.id); }}>
+      <span className="foro-menu-emo">{LEVELS[g.level].emoji}</span>
+      <span className="foro-menu-name">{g.name}{g.finishedAt ? <span style={{display:'block', fontSize:10.5, fontWeight:700, color:'var(--text-mute)', marginTop:2}}>{finTag(g)}</span> : null}</span>
+      {n > 0
+        ? <span className="foro-menu-badge">{n > 9 ? '9+' : n} nuevo{n === 1 ? '' : 's'}</span>
+        : <span className="foro-menu-none">al día</span>}
+    </button>);
   return (
     <div className="foro-dd" ref={ref}>
       <a className="nav-link" href="#" onClick={(e)=>{e.preventDefault();setOpen(o=>!o);}} style={{position:'relative'}}>
@@ -1568,15 +1581,13 @@ function TeacherForumNav({ onOpen }) {
       {open && (
         <div className="foro-menu">
           <div className="foro-menu-head">Foros por grupo</div>
-          {counts.map(({ g, n }) => (
-            <button key={g.id} className="foro-menu-item" onClick={() => { setOpen(false); onOpen(g.id); }}>
-              <span className="foro-menu-emo">{LEVELS[g.level].emoji}</span>
-              <span className="foro-menu-name">{g.finishedAt ? '🎓 ' : ''}{g.name}</span>
-              {n > 0
-                ? <span className="foro-menu-badge">{n > 9 ? '9+' : n} nuevo{n === 1 ? '' : 's'}</span>
-                : <span className="foro-menu-none">al día</span>}
-            </button>
-          ))}
+          {counts.map(({ g, n }) => <TfnItem key={g.id} g={g} n={n} />)}
+          {fin.length > 0 && <button type="button" className="foro-menu-item" aria-expanded={showFin} onClick={() => setShowFin(v => !v)} style={{borderTop:'1px solid var(--border)', background:'#FAF7EF'}}>
+            <span className="foro-menu-emo">🎓</span>
+            <span className="foro-menu-name" style={{fontWeight:800}}>{showFin ? 'Ocultar grupos finalizados' : 'Ver grupos finalizados (' + fin.length + ')'}</span>
+            {!showFin && finUnread > 0 ? <span className="foro-menu-badge">{finUnread > 9 ? '9+' : finUnread} nuevo{finUnread === 1 ? '' : 's'}</span> : <span className="foro-menu-none">{showFin ? '▴' : '▾'}</span>}
+          </button>}
+          {showFin && finCounts.map(({ g, n }) => <TfnItem key={g.id} g={g} n={n} />)}
         </div>
       )}
     </div>
