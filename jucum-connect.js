@@ -1165,3 +1165,135 @@
     load(start);                   // práctica: se puede mirar, sin registrar
   });
 })();
+
+/* ═══ STORY-COPIA-TEACHER-V1 (18-dic-2026) ═══
+ * Stories: solo el TEACHER (abre con ?jucum_teacher=1 desde la plataforma) puede seleccionar y copiar
+ * el texto, y tiene el botón «📋 Copiar story» (inglés, + español, + diálogo) para pegarlo en ChatGPT.
+ * Alumnos y cualquier otro usuario: sin seleccionar, sin copiar/cortar, sin menú del clic derecho.
+ * Solo actúa en páginas story (archivo con «story» en el nombre y datos STORYDATA). */
+(function () {
+  try {
+    if (!/story/i.test(decodeURIComponent(location.pathname))) return;
+    var SD = (typeof STORYDATA !== 'undefined' && STORYDATA) || (window.LECTOR && window.LECTOR.data) || null;
+    if (!SD || typeof SD !== 'object') return;
+    var isTeacher = new URLSearchParams(location.search).get('jucum_teacher') === '1';
+    function onReady(fn) { if (document.body) fn(); else document.addEventListener('DOMContentLoaded', fn); }
+    function css(t) { var s = document.createElement('style'); s.textContent = t; (document.head || document.documentElement).appendChild(s); }
+    function editable(el) { return !!(el && el.closest && el.closest('input,textarea,select,[contenteditable="true"],.jec-copy-ok')); }
+
+    if (!isTeacher) {
+      // ── Alumnos y demás: texto protegido ──
+      css('body,body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}' +
+          'input,textarea,select,[contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important}');
+      var last = 0;
+      function aviso() {
+        var now = Date.now(); if (now - last < 2500) return; last = now;
+        var t = document.createElement('div');
+        t.textContent = '🔒 Material protegido © JUCUM EC';
+        t.style.cssText = 'position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:1000003;background:#222;color:#fff;padding:9px 16px;border-radius:20px;font:700 13px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none';
+        document.body.appendChild(t); setTimeout(function () { t.remove(); }, 1800);
+      }
+      ['copy', 'cut'].forEach(function (ev) {
+        document.addEventListener(ev, function (e) { if (editable(e.target)) return; e.preventDefault(); try { e.clipboardData && e.clipboardData.setData('text/plain', ''); } catch (x) {} aviso(); }, true);
+      });
+      document.addEventListener('contextmenu', function (e) { if (editable(e.target)) return; e.preventDefault(); aviso(); }, true);
+      document.addEventListener('selectstart', function (e) { if (!editable(e.target)) e.preventDefault(); }, true);
+      document.addEventListener('dragstart', function (e) { if (!editable(e.target)) e.preventDefault(); }, true);
+      return;
+    }
+
+    // ── Teacher: puede seleccionar y copiar ──
+    css('body *:not(button):not(.jec-cp-btn){-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}' +
+        '#jec-cp-fab{position:fixed;left:62px;bottom:14px;z-index:999996;display:flex;align-items:center;gap:6px;border:none;border-radius:22px;background:#1F3A8A;color:#fff;font:800 13px system-ui,sans-serif;padding:9px 15px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}' +
+        '@media(max-width:759px){#jec-cp-fab{left:auto;right:0;bottom:auto;top:42%;border-radius:14px 0 0 14px;padding:11px 9px 11px 11px;font-size:18px;opacity:.92}#jec-cp-fab span{display:none}}' +
+        '#jec-cp-ov{position:fixed;inset:0;z-index:1000004;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:14px;font-family:system-ui,sans-serif}' +
+        '#jec-cp-ov .bx{background:#fff;border-radius:18px;max-width:520px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.3);padding:18px 18px 16px;position:relative;color:#222}' +
+        '#jec-cp-ov h3{margin:0 0 2px;font:800 17px system-ui;color:#1F3A8A}#jec-cp-ov .sb{font-size:12.5px;color:#666;margin-bottom:12px;line-height:1.4}' +
+        '#jec-cp-ov .x{position:absolute;top:10px;right:12px;border:none;background:none;font-size:20px;color:#999;cursor:pointer}' +
+        '#jec-cp-ov .ops{display:flex;flex-wrap:wrap;gap:8px 14px;background:#F3F5FB;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13px;font-weight:700}' +
+        '#jec-cp-ov .ops label{display:flex;align-items:center;gap:6px;cursor:pointer}' +
+        '#jec-cp-ov .rw{display:flex;align-items:center;gap:10px;border:1.5px solid #E3E6EF;border-radius:12px;padding:9px 11px;margin-bottom:8px}' +
+        '#jec-cp-ov .rw.cur{border-color:#1F3A8A;background:#F3F6FF}#jec-cp-ov .rw .t{flex:1;min-width:0;font-size:13.5px;font-weight:800}' +
+        '#jec-cp-ov .rw .t small{display:block;font-weight:700;color:#777;font-size:11.5px}' +
+        '#jec-cp-ov .cb{border:none;border-radius:10px;background:#1F3A8A;color:#fff;font:800 12.5px system-ui;padding:8px 12px;cursor:pointer;white-space:nowrap}' +
+        '#jec-cp-ov .cb.ok{background:#2E7D32}#jec-cp-ov .all{width:100%;margin-top:4px;background:#fff;color:#1F3A8A;border:1.5px solid #1F3A8A}' +
+        '#jec-cp-ov textarea{width:100%;box-sizing:border-box;height:150px;margin-top:10px;border:1.5px solid #E3E6EF;border-radius:10px;padding:8px;font:13px/1.45 system-ui;display:none}');
+
+    var keys = Object.keys(SD).filter(function (k) { return SD[k] && SD[k].paras; });
+    function clean(s) { return String(s == null ? '' : s).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(); }
+    function storyText(k, withEs, withDlg) {
+      var d = SD[k], out = [];
+      out.push('Story ' + k + ' · ' + clean(d.sTitle) + (withEs && d.sTitleEs ? ' (' + clean(d.sTitleEs) + ')' : ''));
+      out.push('');
+      d.paras.forEach(function (p) { out.push(p.map(function (x) { return clean(x[0]); }).join(' ')); out.push(''); });
+      if (withEs) {
+        out.push('— Traducción al español —'); out.push('');
+        d.paras.forEach(function (p) { out.push(p.map(function (x) { return clean(x[1]); }).join(' ')); out.push(''); });
+      }
+      if (withDlg && d.dlg && d.dlg.length) {
+        out.push('Diálogo ' + k + (d.dTitle ? ' · ' + clean(d.dTitle) : '') + (withEs && d.dTitleEs ? ' (' + clean(d.dTitleEs) + ')' : ''));
+        out.push('');
+        d.dlg.forEach(function (t) { out.push(clean(t[0]) + ': ' + clean(t[1]) + (withEs && t[2] ? '  →  ' + clean(t[2]) : '')); });
+        out.push('');
+      }
+      return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    }
+    function current() {
+      try { if (typeof storyId !== 'undefined' && SD[storyId]) { var pk = document.getElementById('stpick'); if (!pk || pk.style.display === 'none') return String(storyId); } } catch (e) {}
+      var txt = ''; try { txt = document.body.innerText || ''; } catch (e) {}
+      for (var i = 0; i < keys.length; i++) {
+        var d = SD[keys[i]], first = d.paras[0] && d.paras[0][0] ? clean(d.paras[0][0][0]) : '';
+        if (first && txt.indexOf(first) >= 0) return keys[i];
+      }
+      return null;
+    }
+    function copy(text, btn, ta) {
+      function ok() { if (!btn) return; var o = btn.textContent; btn.textContent = '✓ Copiado'; btn.classList.add('ok'); setTimeout(function () { btn.textContent = o; btn.classList.remove('ok'); }, 1600); }
+      function manual() { ta.style.display = 'block'; ta.value = text; ta.focus(); ta.select(); if (btn) btn.textContent = 'Copia del cuadro ↓'; }
+      function fallback() {
+        ta.style.display = 'block'; ta.value = text; ta.focus(); ta.select();
+        var done = false; try { done = document.execCommand('copy'); } catch (e) {}
+        if (done) { ok(); } else { manual(); }
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback); else fallback();
+    }
+    function open() {
+      if (document.getElementById('jec-cp-ov')) return;
+      var cur = current(), hasDlg = keys.some(function (k) { return SD[k].dlg && SD[k].dlg.length; });
+      var order = cur ? [cur].concat(keys.filter(function (k) { return k !== cur; })) : keys;
+      var ov = document.createElement('div'); ov.id = 'jec-cp-ov'; ov.className = 'jec-copy-ok';
+      ov.innerHTML = '<div class="bx"><button class="x" title="Cerrar">✕</button><h3>📋 Copiar story</h3>' +
+        '<div class="sb">Copia el texto para pegarlo en ChatGPT. Solo tú (teacher) ves este botón; los alumnos no pueden copiar.</div>' +
+        '<div class="ops"><label><input type="checkbox" id="jec-cp-es"> Incluir español</label>' +
+        (hasDlg ? '<label><input type="checkbox" id="jec-cp-dl"> Incluir el diálogo</label>' : '') + '</div>' +
+        order.map(function (k) {
+          var d = SD[k];
+          return '<div class="rw' + (k === cur ? ' cur' : '') + '"><div class="t">Story ' + k + ' · ' + clean(d.sTitle) +
+            '<small>' + (k === cur ? '📖 La que tienes abierta · ' : '') + d.paras.length + ' párrafos</small></div>' +
+            '<button class="cb" data-k="' + k + '">📋 Copiar</button></div>';
+        }).join('') +
+        (keys.length > 1 ? '<button class="cb all" data-k="*">📋 Copiar las ' + keys.length + ' stories</button>' : '') +
+        '<textarea readonly></textarea></div>';
+      document.body.appendChild(ov);
+      var ta = ov.querySelector('textarea');
+      function close() { ov.remove(); document.removeEventListener('keydown', esc, true); }
+      function esc(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+      document.addEventListener('keydown', esc, true);
+      ov.addEventListener('click', function (e) {
+        if (e.target === ov || e.target.classList.contains('x')) return close();
+        var b = e.target.closest && e.target.closest('.cb'); if (!b) return;
+        var es = !!(ov.querySelector('#jec-cp-es') || {}).checked, dl = !!(ov.querySelector('#jec-cp-dl') || {}).checked;
+        var k = b.getAttribute('data-k');
+        var text = k === '*' ? keys.map(function (x) { return storyText(x, es, dl); }).join('\n\n\n') : storyText(k, es, dl);
+        copy(text, b, ta);
+      });
+    }
+    onReady(function () {
+      if (document.getElementById('jec-cp-fab')) return;
+      var b = document.createElement('button'); b.id = 'jec-cp-fab'; b.className = 'jec-cp-btn'; b.type = 'button';
+      b.innerHTML = '📋<span> Copiar story</span>'; b.title = 'Copiar el texto de la story (solo teacher)';
+      b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); open(); });
+      document.body.appendChild(b);
+    });
+  } catch (e) { try { console.warn('STORY-COPIA-TEACHER-V1', e); } catch (x) {} }
+})();
