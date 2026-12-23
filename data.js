@@ -1797,7 +1797,7 @@ function getStudentReadiness(student, opts) {
   if (!student) return { competencies:{}, practiceAvg:0, taskCompliance:null, overall:0, apt:false, threshold:75 };
   if (!(opts && opts.moduleIds && opts.moduleIds.length) && isCyclicLevel(student.level)) {   // APTO-MODULO-EXAMEN-A1A2-V1
     const mid = examScopeModuleId(student);
-    if (mid) opts = Object.assign({}, opts || {}, { moduleIds: [mid], needCoverage: (opts && opts.needCoverage) || 60, scopeLabel: 'módulo' });
+    if (mid) opts = Object.assign({}, opts || {}, { moduleIds: [mid], needCoverage: (opts && opts.needCoverage) || 100, scopeLabel: 'módulo' });   // MODULO-COMPLETO-A1A2-V1: módulo terminado
   }
   const prog = getStudentProgress(student.id);
   const completed = prog.completed || {};

@@ -429,7 +429,9 @@ function notaOficial(list, ret, desde) {
       if (mid) ids = [mid];
     }
     if (exam && !ids.length) return D.getStudentReadiness(student, { moduleIds: mods, needCoverage: 100, scopeLabel: 'nivel' });
-    if (exam) return D.getStudentReadiness(student, { moduleIds: ids, needCoverage: 60, scopeLabel: 'módulo' });
+    /* ✅ MODULO-COMPLETO-A1A2-V1 (23-dic-2026, pedido de Ari): en A1 y A2 el examen de fin de módulo pide el módulo
+     * del examen TERMINADO (100 % de sus prácticas aprobadas). Pre-A1 sigue con 60 %. El 75 % de preparación no cambia. */
+    if (exam) return D.getStudentReadiness(student, { moduleIds: ids, needCoverage: (student.level === 'a1' || student.level === 'a2') ? 100 : 60, scopeLabel: 'módulo' });
     return D.getStudentReadiness(student);
   }
   function infoForModule(student, mod) {

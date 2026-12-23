@@ -453,7 +453,7 @@ function ModuleFolderDetail({ group, module, exam, win, ann, members, date, setD
           </div>
           <div className="settings-hint" style={{margin:'0 0 8px'}}>{ann && ann.free
             ? <>Con <b>🔓 acceso libre</b> no hace falta habilitar a nadie: todo el grupo entra el día programado, sin importar su porcentaje ni los módulos anteriores. Si lo cambias a «solo aptos» en el paso 1, aquí eliges alumno por alumno.</>
-            : cicloA ? <>El % es la preparación en <b>el módulo de este examen</b> ({module.emoji} {module.name}): solo cuenta ese módulo, no los anteriores. Si alguien no llega, <b>habilítalo tú</b> — al hacerlo, si el examen estaba cerrado te ofrece <b>abrirlo ahora</b>. Tienes la última palabra.</>
+            : cicloA ? <>El % es la preparación en <b>el módulo de este examen</b> ({module.emoji} {module.name}): solo cuenta ese módulo, no los anteriores, y para ser Apto hay que tenerlo <b>terminado (100 %)</b>. Si alguien no llega, <b>habilítalo tú</b> — al hacerlo, si el examen estaba cerrado te ofrece <b>abrirlo ahora</b>. Tienes la última palabra.</>
             : <>El % es la preparación en el <b>módulo activo del grupo</b> (por eso baja al abrir un módulo nuevo: la cobertura empieza de cero). Si este examen es de un módulo anterior, ignora el % y <b>habilítalos tú</b> — al hacerlo, si el examen estaba cerrado te ofrece <b>abrirlo ahora</b>. Tienes la última palabra.</>}</div>
           <ExamResultsPanel exam={exam} members={members} />
           <div className="sm-list">
