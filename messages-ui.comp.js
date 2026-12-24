@@ -329,7 +329,7 @@
     return (
       <main style={{ maxWidth: 1160 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 12 }}>
-          <button className="back-btn" onClick={onBack} style={{ marginBottom: 0 }}>← Volver al panel</button>
+          <button className="back-btn back-panel" onClick={onBack} style={{ marginBottom: 0 }}>← Volver al panel</button>
           <div style={{ flex: 1 }}>
             <h1 style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 24, margin: 0 }}>💬 Chats</h1>
             <div style={{ fontSize: 12.5, color: 'var(--text-soft)', fontWeight: 700 }}>Conversa con tus alumnos · texto, foto, video y nota de voz</div>
@@ -424,7 +424,7 @@
     return (
       <main>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 12 }}>
-          {onBack && <button className="back-btn" onClick={onBack} style={{ marginBottom: 0 }}>← Mi panel</button>}
+          {onBack && <button className="back-btn back-panel" onClick={onBack} style={{ marginBottom: 0 }}>← Mi panel</button>}
           <div style={{ flex: 1 }}>
             <h1 style={{ fontFamily: "'Fredoka',sans-serif", fontSize: 24, margin: 0 }}><span className="jwave" style={{ display: 'inline-block' }}>👨‍🏫</span> Hablemos</h1>
             <div style={{ fontSize: 12.5, color: 'var(--text-soft)', fontWeight: 700 }}>Habla con tu teacher{threads.length > 1 ? ' y tus grupos de trabajo' : ''} · foto, video o nota de voz 🎤</div>

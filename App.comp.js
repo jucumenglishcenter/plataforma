@@ -62,6 +62,7 @@ function App() {
     if (!D.loadMaintenanceFromCloud) return;
     const pull = () => D.loadMaintenanceFromCloud().then(v => { if (alive && v) setMaint(v); }).catch(() => {});
     pull();
+    if (window.JUCUM_FORUM && window.JUCUM_FORUM.loadAfterClose) window.JUCUM_FORUM.loadAfterClose().then(ok => { if (ok && alive) setMaint(m => ({ ...m })); });   // FORO-HS-ABIERTO-V1
     const iv = setInterval(() => { if (document.visibilityState === 'visible') pull(); }, 20000);
     const onVis = () => { if (document.visibilityState === 'visible') pull(); };
     document.addEventListener('visibilitychange', onVis);
@@ -252,6 +253,7 @@ function App() {
 
   // ⚡ Sin sesión, el formulario de ingreso NO espera a que bajen todos los datos.
   if (!ready && !(rosterReady && !user)) {
+    if (window.__J2_LLEGA && window.JEspera) return <JEspera />;   // IFAZ-V1: la nave espera los datos
     return (
       <div style={{minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:14,fontFamily:'Nunito,sans-serif',color:'#777'}}>
         <img src={window.JUCUM_LOGO || 'logo-jucum.png'} alt="JUCUM EC" style={{height:80}} />
@@ -290,8 +292,8 @@ function App() {
     return <Login onLogin={onLogin} />;
   }
   // Con sesión iniciada: el dev SIEMPRE pasa (puede trabajar y apagar el modo).
-  // Cualquier otro rol queda bloqueado mientras el mantenimiento esté activo.
-  if (maint.active && user.role !== 'dev') return <MaintenanceScreen maint={maint} user={user} onLogout={onLogout} />;
+  // AUDITORES-V1: también los grupos de prueba y, si el dev lo permite, el equipo. El resto queda fuera.
+  if (maint.active && !(window.JUCUM_DATA.maintenanceLets ? window.JUCUM_DATA.maintenanceLets(user, maint) : user.role === 'dev')) return <MaintenanceScreen maint={maint} user={user} onLogout={onLogout} />;
   if (user.role === 'admin') return <AdminDashboard user={user} onLogout={onLogout} />;
   if (user.role === 'dev') return <DevDashboard user={user} onLogout={onLogout} />;
   if (user.role === 'teacher') return <TeacherDashboard onLogout={onLogout} user={user} />;
@@ -300,19 +302,24 @@ function App() {
   return <StudentDashboard user={user} onLogout={onLogout} />;
 }
 
-/* Pantalla que ve todo el mundo (menos el dev) mientras el mantenimiento está activo. */
+/* Pantalla que ve todo el mundo (menos el dev) mientras el mantenimiento está activo. EN-OBRA-V1: Neuro y la familia trabajando */
 function MaintenanceScreen({ maint, user, onLogout, onStaff }) {
+  const F = window.JUCUM_FORUM, foro = !user && F && F.closedForumGroups ? F.closedForumGroups() : [];   // FORO-HS-ABIERTO-V1
+  const obra = React.useMemo(() => (window.JUCUM_UI && window.JUCUM_UI.obra ? window.JUCUM_UI.obra() : ''), []);   // no se redibuja al consultar la nube: la animación no salta
   return (
-    <div style={{minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:18,fontFamily:'Nunito,sans-serif',color:'#3A3340',background:'#F4EFE9',textAlign:'center',padding:'40px 22px'}}>
-      <img src={window.JUCUM_LOGO || 'logo-jucum.png'} alt="JUCUM EC" style={{height:78}} />
-      <div style={{fontSize:46,lineHeight:1}}>🛠️</div>
-      <div style={{fontFamily:"'Fredoka',sans-serif",fontWeight:700,fontSize:24,letterSpacing:'-.01em'}}>Página en mantenimiento</div>
-      <div style={{fontSize:15,fontWeight:600,color:'#6B6B6B',maxWidth:440,lineHeight:1.55}}>{maint.message || 'Estamos haciendo mejoras. Volvemos en un ratito 💛'}</div>
-      {user ? (
-        <button onClick={onLogout} style={{marginTop:8,padding:'11px 22px',borderRadius:22,border:'1px solid #E0D6CF',background:'#fff',color:'#6B6B6B',fontWeight:800,fontSize:13.5,cursor:'pointer'}}>⏋ Cerrar sesión</button>
-      ) : (
-        <button onClick={onStaff} style={{marginTop:8,padding:'9px 18px',borderRadius:22,border:'none',background:'transparent',color:'#B7AEB4',fontWeight:700,fontSize:12.5,cursor:'pointer',textDecoration:'underline'}}>Acceso del equipo</button>
+    <div className="j2 mant">
+      <img className="ml" src={window.JUCUM_LOGO || 'logo-jucum.png'} alt="JUCUM EC" />
+      {obra && <div className="me" dangerouslySetInnerHTML={{ __html: obra }} />}
+      <h1>¡Estamos en obra!</h1>
+      <p>{maint.message || 'Estamos haciendo mejoras. Volvemos en un ratito 💛'}</p>
+      {foro.length > 0 && (
+        <div className="mf">
+          <div>El foro sigue abierto para {foro.map(g => g.name).join(' y ')}.</div>
+          <button type="button" className="mb" onClick={onStaff}>Entrar a mi foro</button>
+        </div>
       )}
+      {user ? <button type="button" className="ms" onClick={onLogout}>Cerrar sesión</button>
+        : <button type="button" className="ms" onClick={onStaff}>Acceso del equipo y auditores</button>}
     </div>
   );
 }

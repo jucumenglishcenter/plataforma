@@ -49,7 +49,7 @@ function TeacherExams({ onBack, canDefine, hideBack, initialTab }) {
 
   return (
     <main>
-      {!hideBack && <button className="back-btn" onClick={onBack}>← Volver al panel</button>}
+      {!hideBack && <button className="back-btn back-panel" onClick={onBack}>← Volver al panel</button>}
       <div className="welcome teacher">
         <div className="welcome-text">
           <div className="eyebrow">🎓 Exámenes</div>
@@ -423,7 +423,7 @@ function StudentExams({ user, onBack }) {
 
   return (
     <main>
-      <button className="back-btn" onClick={onBack}>← Volver al panel</button>
+      <button className="back-btn back-panel" onClick={onBack}>← Volver al panel</button>
       <div className="welcome">
         <div className="welcome-text">
           <div className="eyebrow">🎓 Examen</div>

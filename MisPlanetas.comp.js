@@ -320,7 +320,7 @@ function MisPlanetas({ student, onBack, onPractice, onTasks }) {
 
   return (
     <main>
-      <button className="back-btn" onClick={onBack}>← Volver al panel</button>
+      <button className="back-btn back-panel" onClick={onBack}>← Volver al panel</button>
       <div className="mp-wrap">
         <div style={{position:'relative', display:'flex', alignItems:'center', gap:8, padding:'0 4px 10px'}}>
           <span style={{fontFamily:"'Fredoka',sans-serif", fontWeight:600, fontSize:20, flex:1}}>🪐 Mis planetas</span>

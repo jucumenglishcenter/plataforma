@@ -550,7 +550,21 @@ function forumMode(groupId) {
   const g = ((window.JUCUM_DATA || {}).GROUPS || []).find(x => x.id === groupId);
   if (!g || !g.finishedAt) return 'open';
   const m = _acLoad()[groupId];
-  return m === 'open' || m === 'read' ? m : 'off';
+  if (m === 'open' || m === 'read' || m === 'off') return m;
+  return _acSiempre(g) ? 'open' : 'off';
+}
+/* FORO-HS-ABIERTO-V1 (24-dic-2026, pedido de Ari): el Pre-A1 (HS) Lunes, Miércoles y Viernes se comunica por el foro.
+ * Si nadie eligió nada, está ABIERTO; «Cerrado» en Configurar se guarda como 'off' y manda. */
+function _acSiempre(g) {
+  const t = [g.rawName, g.name, g.schedule].join(' ');
+  return /\(\s*HS\s*\)/i.test(t) && /\blun/i.test(t) && /\bmi[eé]/i.test(t) && /\bvie/i.test(t);
+}
+/* ¿Este alumno egresado puede entrar a su foro? Vale también con la página cerrada por mantenimiento (solo ve su pantalla de cierre). */
+function forumLets(studentId) {
+  const D = window.JUCUM_DATA || {}, GR = window.JUCUM_GRAD;
+  const s = (D.STUDENTS || []).find(x => x.id === studentId);
+  if (!s || !GR || !GR.isGraduated(s.id) || (GR.isClosed && GR.isClosed(s.id))) return false;
+  return forumMode(s.group) !== 'off';
 }
 function closedForumGroups() {
   return ((window.JUCUM_DATA || {}).GROUPS || []).filter(g => g.finishedAt && forumMode(g.id) !== 'off');
@@ -575,13 +589,13 @@ async function loadAfterClose() {
 }
 async function setAfterClose(groupId, mode) {
   const m = _acLoad();
-  if (mode === 'open' || mode === 'read') m[groupId] = mode; else delete m[groupId];
+  m[groupId] = mode === 'open' || mode === 'read' ? mode : 'off';   // FORO-HS-ABIERTO-V1: «Cerrado» también se guarda
   _acSave(m);
   const c = _annSB(); if (!c) return true;
   try {
     const r = await c.from('app_settings').select('value').eq('key', 'forum_after_close').maybeSingle();   // mezcla con lo que haya en la nube
     const cloud = Object.assign({}, _acParse(r && r.data && r.data.value));
-    if (mode === 'open' || mode === 'read') cloud[groupId] = mode; else delete cloud[groupId];
+    cloud[groupId] = m[groupId];
     const w = await c.from('app_settings').upsert({ key: 'forum_after_close', value: cloud }, { onConflict: 'key' });
     if (w && w.error) throw w.error;
     _acSave(cloud); return true;
@@ -598,6 +612,6 @@ window.JUCUM_FORUM = {
   isPoll, pollOpen, getVotes, loadVotes, vote, endPoll, studentPolls,   // FORO-ENCUESTAS-V1
   forumMembers, mentionRegex, mentionsIn,   // FORO-ETIQUETAS-V1
   getReplyReactions, toggleReplyReaction,   // FORO-REACC-RESP-V1
-  forumMode, closedForumGroups, loadAfterClose, setAfterClose,   // FORO-CIERRE-V1
+  forumMode, forumLets, closedForumGroups, loadAfterClose, setAfterClose,   // FORO-CIERRE-V1
   finishedForumGroups,   // FORO-FINALIZADOS-TEACHER-V1
 };

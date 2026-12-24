@@ -203,7 +203,7 @@ function MiSeguimiento({ student, teacher }) {
 function StudentSeguimiento({ student, onBack }) {
   return (
     <main>
-      <button className="back-btn" onClick={onBack}>← Volver al panel</button>
+      <button className="back-btn back-panel" onClick={onBack}>← Volver al panel</button>
       <div className="scard" style={{marginTop:6}}><MiSeguimiento student={student} /></div>
     </main>);
 }

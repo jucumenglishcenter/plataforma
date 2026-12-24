@@ -1,7 +1,12 @@
 /* Login screen — role toggle (alumno / profesor), username + password.
  * Uses Supabase when available (window.JUCUM_SB), else falls back to local demo data. */
 
+/* IFAZ-V1: ingreso nuevo (la familia y la nave) con la página cerrada o desde el estreno; sin nube, sigue el de siempre */
 function Login({ onLogin }) {
+  const nuevo = window.JUCUM_SB && window.JUCUM_UI && window.JIngreso && window.JUCUM_UI.login();
+  return nuevo ? <JIngreso onLogin={onLogin} /> : <LoginClasico onLogin={onLogin} />;
+}
+function LoginClasico({ onLogin }) {
   const [role, setRole] = React.useState('student'); // 'student' | 'staff'
   const [username, setUsername] = React.useState('');
   const [password, setPassword] = React.useState('');

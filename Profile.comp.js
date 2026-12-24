@@ -18,7 +18,7 @@ function StudentProfile({ user, onBack }) {
 
   return (
     <main>
-      <button className="back-btn" onClick={onBack}>← Volver a mi panel</button>
+      <button className="back-btn back-panel" onClick={onBack}>← Volver a mi panel</button>
 
       <div className="profile-hero" style={{background:`linear-gradient(135deg,${level.color},${level.dark})`}}>
         <div className="profile-ava">{student.fullName.split(' ').map(n=>n[0]).slice(0,2).join('')}</div>

@@ -321,7 +321,10 @@ function StudentDashboard({ user, onLogout }) {
   React.useEffect(() => { if (window.JUCUM_NAV) window.JUCUM_NAV.save('student', view); }, [view]);
   /* 📋 TAREA-MATERIAL-V1: una fila de tarea en la práctica pide ir a 📝 Tareas */
   React.useEffect(() => { const go = (e) => { const v = e && e.detail && e.detail.view; if (v) { setViewRaw(v); try { window.scrollTo(0, 0); } catch (x) {} } }; window.addEventListener('jucum-go', go); return () => window.removeEventListener('jucum-go', go); }, []);
-  const narrow = useIsNarrow('(max-width: 820px)');
+  /* IFAZ-V1 (23-dic-2026): interfaz nueva para todos los alumnos (24-dic). Si faltara un archivo, sigue la de siempre */
+  const J2 = !!(window.JUCUM_UI && window.JInicio && window.JUCUM_UI.on(student.group));
+  const [jVen, setJVen] = React.useState('');
+  const narrow = useIsNarrow(J2 ? '(max-width: 860px)' : '(max-width: 820px)');
   // Web: el menú lateral se recuerda abierto/cerrado (clave chiquita). Celular: siempre empieza cerrado.
   const [sideDesk, setSideDesk] = React.useState(() => { try { return localStorage.getItem(ST_NAV_KEY) !== '0'; } catch (e) { return true; } });
   const [sideMob, setSideMob] = React.useState(false);
@@ -332,6 +335,7 @@ function StudentDashboard({ user, onLogout }) {
   };
   const setView = (v) => { setViewRaw(v); setSideMob(false); try { window.scrollTo(0, 0); } catch (e) {} };
   const [showOnb, setShowOnb] = React.useState(() => {
+    if (J2) return false;   // IFAZ-V1: el recorrido nuevo llega en la parte 6
     if (localStorage.getItem(`jucum_onboarded_${user.studentId}`)) return false;
     // Perfil con uso real → no volver a mostrar la bienvenida (y dejarlo marcado)
     try {
@@ -378,7 +382,7 @@ function StudentDashboard({ user, onLogout }) {
     try {
       const D = window.JUCUM_DATA;
       const e = D.getDropExplanation(student);
-      if (e) setDropExp(e); else D.ackDropExplanation(student);
+      if (e && !J2) setDropExp(e); else D.ackDropExplanation(student);   // IFAZ-V1: la interfaz nueva ya no muestra «posición»
     } catch {}
   }, [student.id]);
   const [fTick, setFTick] = React.useState(0);
@@ -620,6 +624,7 @@ function StudentDashboard({ user, onLogout }) {
     deadlineLabel = diff < 0 ? `⏰ Vencido hace ${-diff}d` : diff === 0 ? '⏰ Vence hoy' : `⏰ Vence en ${diff}d`;
   }
 
+  const bell = <NotifBell userId={student.id} live mini={J2} onNotifClick={(n) => { if (n.link === 'forum') setView('forum'); else if (n.link === 'tasks') setView('tasks'); else if (n.link === 'exam') setView('exam'); else if (n.link === 'messages') setView('mensajes'); else if (n.link === 'bosque') setView('bosque'); else if (n.link === 'practica' || n.type === 'daily-reminder' || n.type === 'streak' || n.type === 'achievement') setView('practica'); }} />;
   return (
     <>
       {showOnb && <Onboarding studentId={user.studentId} onClose={() => setShowOnb(false)} />}
@@ -632,7 +637,11 @@ function StudentDashboard({ user, onLogout }) {
       {!showOnb && !celebrate && !alertKind && !dropExp && !taskDue && !muteModal && badgeCeleb && window.BadgeCelebration && <BadgeCelebration student={student} onDone={() => setBadgeCeleb(false)} />}
       {!showOnb && !celebrate && !alertKind && !dropExp && !taskDue && !muteModal && !badgeCeleb && !showPayNotice && surveyDue && <SurveyModal student={student} onDone={() => setSurveyDue(false)} />}
       {showPayNotice && window.PayNoticeModal && <PayNoticeModal status={acct} student={student} onClose={closePayNotice} onGo={() => { closePayNotice(); setView('payments'); }} />}
-      <header className="app-header st-hdr">
+      {J2 && window.JLlegada && <JLlegada />}
+      {J2 && jVen === 'cuenta' && <JCuenta student={student} group={group} level={level} alerta={!!(acct.blocked || acct.state==='por_vencer' || acct.state==='aviso')} onClose={() => setJVen('')} onView={v => { setJVen(''); setView(v); }} onLogout={onLogout} />}
+      {J2 && jVen === 'podio' && <JCampeones student={student} onClose={() => setJVen('')} />}
+      {J2 && <JCabecera student={student} level={level} view={view} tick={todayMin + ':' + doneCount} abierto={sideOpen} onMenu={toggleSide} onCuenta={() => setJVen('cuenta')} onGo={setView} aviso={msgUnread + forumUnread} alerta={!!(acct.blocked || acct.state==='por_vencer' || acct.state==='aviso')} bell={bell} />}
+      {!J2 && <header className="app-header st-hdr">
         <button type="button" className={`st-burger ${sideOpen ? 'on' : ''}`} data-tut="nav" onClick={toggleSide} aria-label={sideOpen ? 'Ocultar menú' : 'Mostrar menú'} title={sideOpen ? 'Ocultar menú' : 'Mostrar menú'}>
           <span className="st-burger-ico">{sideOpen && !narrow ? '«' : '☰'}</span>
           {!sideOpen && (msgUnread > 0 || forumUnread > 0) && <span className="nav-dot st-burger-dot">{Math.min(9, msgUnread + forumUnread)}</span>}
@@ -642,14 +651,18 @@ function StudentDashboard({ user, onLogout }) {
           <div className="pgtitle">Mi panel de aprendizaje</div>
         </div>
         <div className="app-right st-hdr-right">
-          <span data-tut="bell" style={{display:'inline-flex'}}><NotifBell userId={student.id} live onNotifClick={(n) => { if (n.link === 'forum') setView('forum'); else if (n.link === 'tasks') setView('tasks'); else if (n.link === 'exam') setView('exam'); else if (n.link === 'messages') setView('mensajes'); else if (n.link === 'bosque') setView('bosque'); else if (n.link === 'practica' || n.type === 'daily-reminder' || n.type === 'streak' || n.type === 'achievement') setView('practica'); }} /></span>
+          <span data-tut="bell" style={{display:'inline-flex'}}>{bell}</span>
           <StudentUserMenu student={student} level={level} group={group} view={view} setView={setView} onLogout={onLogout} payAlert={!!(acct.blocked || acct.state==='por_vencer' || acct.state==='aviso')} />
         </div>
-      </header>
+      </header>}
 
-      <div className={`st-shell ${sideOpen ? 'side-open' : 'side-closed'} ${narrow ? 'is-narrow' : ''}`}>
-      {narrow && sideOpen && <div className="st-shade" onClick={() => setSideMob(false)}></div>}
-      <aside className="st-side" aria-hidden={!sideOpen}>
+      <div className={J2 ? 'j2mid' : `st-shell ${sideOpen ? 'side-open' : 'side-closed'} ${narrow ? 'is-narrow' : ''}`}>
+      {J2 && (narrow ? sideMob : sideDesk) && (() => {
+        const menu = <JMenu student={student} view={view} onView={v => { if (v === 'forum') { openForum(); setSideMob(false); } else setView(v); }} n={{ tareas: jTareas(student).urg, bosque: jBosque(student), mensajes: msgUnread, foro: forumUnread }} onPodio={() => { setSideMob(false); setJVen('podio'); }} />;
+        return narrow ? <div className="j2 cu j2caj" data-l={student.level} onClick={e => { if (e.target === e.currentTarget) setSideMob(false); }}>{menu}</div> : <div className="j2 cu pc j2lat" data-l={student.level}>{menu}</div>;
+      })()}
+      {!J2 && narrow && sideOpen && <div className="st-shade" onClick={() => setSideMob(false)}></div>}
+      {!J2 && <aside className="st-side" aria-hidden={!sideOpen}>
         <button type="button" className={`st-it ${view==='dashboard'?'on':''}`} onClick={() => setView('dashboard')}><span className="st-ico">🏠</span>Inicio</button>
         <div className="st-grp">Aprender</div>
         <button type="button" className={`st-it ${view==='practica'?'on':''}`} onClick={() => setView('practica')}><span className="st-ico">📚</span>Mi práctica</button>
@@ -663,16 +676,17 @@ function StudentDashboard({ user, onLogout }) {
         <button type="button" className={`st-it ${view==='mensajes'?'on':''}`} onClick={() => setView('mensajes')}><span className="st-ico jwave">👨‍🏫</span>Hablemos{msgUnread > 0 && <span className="nav-dot">{msgUnread > 9 ? '9+' : msgUnread}</span>}</button>
         <button type="button" className={`st-it ${view==='forum'?'on':''}`} onClick={() => { openForum(); setSideMob(false); }}><span className="st-ico">💬</span>Foro{forumUnread > 0 && <span className="nav-dot">{forumUnread > 9 ? '9+' : forumUnread}</span>}</button>
         <div className="st-side-foot">Tu perfil, avance, boletín, pagos y <b>cerrar sesión</b> están en el botón con tu nombre ↗</div>
-      </aside>
-      <div className="st-main">
+      </aside>}
+      <div className={J2 ? 'j2col' : 'st-main'}>
 
-      {window.StudentTutorial && <StudentTutorial student={student} onGoHome={() => setView('dashboard')} />}
+      {!J2 && window.StudentTutorial && <StudentTutorial student={student} onGoHome={() => setView('dashboard')} />}
 
       {(acct.state === 'por_vencer' || acct.state === 'aviso') && view !== 'payments' && <PayReminderBar status={acct} onGo={() => setView('payments')} />}
 
       {/* 🎓 APTO-SIEMPRE-V1 (16-dic): banda «Mi apto» arriba de TODAS las secciones, haya o no examen programado */}
-      {window.AptoBand && !acct.blocked && <AptoBand student={student} k={view} onGo={v => setView(v)} />}
+      {!J2 && window.AptoBand && !acct.blocked && <AptoBand student={student} k={view} onGo={v => setView(v)} />}
 
+      {J2 && !acct.blocked && <JPresenta student={student} view={view} />}
       {acct.blocked && !['payments','profile','avance','report','diagnosis','boletin'].includes(view) ? (
         <PayBlockGate status={acct} student={student} setView={setView} onGo={() => setView('payments')} />
       ) : view === 'payments' ? (
@@ -693,7 +707,7 @@ function StudentDashboard({ user, onLogout }) {
         <StudentBoletin user={user} student={student} onBack={() => setView('dashboard')} />
       ) : view === 'forum' ? (
         <>
-          <button className="back-btn" onClick={() => setView('dashboard')} style={{padding:'10px 28px 0'}}>← Volver al panel</button>
+          <button className="back-btn back-panel" onClick={() => setView('dashboard')} style={{padding:'10px 28px 0'}}>← Volver al panel</button>
           <Forum user={user} groupOverride={student.group} />
         </>
       ) : view === 'mensajes' ? (
@@ -704,6 +718,16 @@ function StudentDashboard({ user, onLogout }) {
         <StudentPractice student={student} settings={settings} onBack={() => setView('dashboard')} />
       ) : view === 'bosque' && window.MiBosque ? (
         <MiBosque student={student} onBack={() => setView('dashboard')} />
+      ) : J2 ? (
+        <JInicio student={student} activeModule={activeModule} todayMin={todayMin} meta={targetMin} tick={todayMin + ':' + doneCount} onView={setView}>
+          {window.StudentAnnCard && <StudentAnnCard student={student} onOpen={openForum} />}
+          {window.StudentPollCard && <StudentPollCard student={student} onOpen={openForum} />}
+          {window.StudentReplyCard && <StudentReplyCard student={student} onOpen={() => setView('mensajes')} />}
+          {window.SegAlarmCard && <SegAlarmCard student={student} onGo={() => setView('practica')} />}
+          {window.DocSetLiveBanner && <DocSetLiveBanner student={student} />}
+          <ForumMuteBanner student={student} />
+          {window.NeuroBoxHomeCard && <NeuroBoxHomeCard student={student} onGo={() => setView('practica')} />}
+        </JInicio>
       ) : (
       <main>
         {/* 💬 CHAT-MEJORAS-V1: «¡Tu teacher te respondió!» arriba de Inicio hasta que abre el chat */}
@@ -2693,7 +2717,7 @@ function StudentPractice({ student, settings, onBack }) {
   return (
     <main>
       <div style={{display:'flex', alignItems:'center', gap:14, marginBottom:4}}>
-        <button className="back-btn" onClick={onBack} style={{marginBottom:0}}>← Mi panel</button>
+        <button className="back-btn back-panel" onClick={onBack} style={{marginBottom:0}}>← Mi panel</button>
         <div style={{flex:1}}>
           <h1 style={{fontFamily:"'Fredoka',sans-serif", fontSize:24, margin:0}}>Mi práctica</h1>
           <div style={{fontSize:12.5, color:'var(--text-soft)', fontWeight:700}}>Sigue tu ruta de módulos</div>

@@ -84,6 +84,15 @@ function MaintenancePanel() {
     setM(next);
     flash(next.active ? 'Página cerrada — los alumnos ya no pueden entrar.' : 'Página reabierta — acceso restablecido.');
   };
+  // AUDITORES-V1: quién entra con la página cerrada (se relee la nube antes de escribir para no pisar otro equipo)
+  const patch = async (fn, t) => {
+    let cur = m; try { cur = (await D.loadMaintenanceFromCloud()) || m; } catch (e) {}
+    const next = D.setMaintenance(fn(cur)); setM(next); flash(t);
+  };
+  const audit = (m.auditGroups || []).map(String);
+  const groups = (D.GROUPS || []).filter(g => !g.finishedAt || audit.includes(String(g.id)));
+  const toggleGroup = (g) => patch(c => { const a = (c.auditGroups || []).map(String), id = String(g.id);
+    return { auditGroups: a.includes(id) ? a.filter(x => x !== id) : a.concat(id) }; }, 'Guardado.');
   const saveMsg = () => { const next = D.setMaintenance({ message: msg }); setM(next); flash('Mensaje guardado.'); };
 
   const on = m.active;
@@ -95,7 +104,7 @@ function MaintenancePanel() {
           <div style={{flex:1}}>
             <div style={{fontFamily:"'Fredoka',sans-serif", fontWeight:700, fontSize:19}}>Modo mantenimiento</div>
             <div style={{fontSize:13, fontWeight:600, color:'#6B6B6B'}}>
-              {on ? 'La página está CERRADA. Solo tú (desarrollador) puedes usarla.' : 'La página está ABIERTA. Todos pueden usarla con normalidad.'}
+              {on ? `La página está CERRADA. Entras tú${m.staff ? ', el equipo' : ''}${audit.length ? ' y los grupos de prueba' : ''}.` : 'La página está ABIERTA. Todos pueden usarla con normalidad.'}
             </div>
           </div>
           <span style={{fontSize:11, fontWeight:800, textTransform:'uppercase', letterSpacing:'.05em', padding:'5px 12px', borderRadius:20, color:'#fff', background: on ? '#E0556A' : '#2EA84B'}}>{on ? 'Cerrada' : 'Abierta'}</span>
@@ -114,8 +123,25 @@ function MaintenancePanel() {
             <button onClick={saveMsg} style={{marginTop:9, padding:'9px 18px', borderRadius:11, border:'1px solid #E0D6CF', background:'#fff', color:'#3A3340', fontWeight:800, fontSize:13, cursor:'pointer'}}>Guardar mensaje</button>
           </div>
 
+          <div style={{marginTop:22}}>
+            <div style={{fontSize:11, fontWeight:800, textTransform:'uppercase', letterSpacing:'.05em', color:'#6B6B6B', marginBottom:7}}>Quién entra con la página cerrada</div>
+            <label style={{display:'flex', gap:10, alignItems:'center', padding:'10px 12px', border:'1px solid #E0D6CF', borderRadius:11, fontSize:14, fontWeight:700, cursor:'pointer'}}>
+              <input type="checkbox" checked={!!m.staff} onChange={() => patch(c => ({ staff: !c.staff }), 'Guardado.')} /> Teachers y administración
+            </label>
+            <div style={{fontSize:13, fontWeight:600, color:'#6B6B6B', margin:'14px 0 7px', lineHeight:1.5}}><b>Grupos de prueba (auditores).</b> Sus alumnos entran y usan la plataforma como cualquier estudiante. Marca solo grupos creados para probar: no tienen días de pausa.</div>
+            {window.JUCUM_FORUM && window.JUCUM_FORUM.closedForumGroups && window.JUCUM_FORUM.closedForumGroups().length > 0 && <div style={{fontSize:13, fontWeight:700, color:'#6B4200', background:'#FFF4D6', borderRadius:11, padding:'9px 12px', marginBottom:8}}>💬 También entran, solo a su pantalla de cierre y su foro: {window.JUCUM_FORUM.closedForumGroups().map(g => g.name).join(', ')}.</div>}
+            <div style={{display:'grid', gap:6, maxHeight:260, overflowY:'auto'}}>
+              {groups.map(g => { const on2 = audit.includes(String(g.id)), n = D.STUDENTS.filter(s => s.group === g.id).length; return (
+                <label key={g.id} style={{display:'flex', gap:10, alignItems:'center', padding:'9px 12px', border:'1px solid ' + (on2 ? '#2EA84B' : '#E0D6CF'), background: on2 ? '#F0FAF2' : '#fff', borderRadius:11, fontSize:14, fontWeight:700, cursor:'pointer'}}>
+                  <input type="checkbox" checked={on2} onChange={() => toggleGroup(g)} />
+                  <span style={{flex:1}}>{g.name}</span><small style={{color:'#6B6B6B', fontWeight:700}}>{String(g.level || '').toUpperCase()} · {n} alumno{n === 1 ? '' : 's'}</small>
+                </label>); })}
+              {!groups.length && <div style={{fontSize:13, fontWeight:600, color:'#6B6B6B'}}>Todavía no hay grupos.</div>}
+            </div>
+          </div>
+
           <div style={{marginTop:20, background:'#FBF7F4', border:'1px solid #ECE2DC', borderRadius:11, padding:'13px 15px', fontSize:12.5, fontWeight:600, color:'#6B6B6B', lineHeight:1.55}}>
-            ℹ️ Al activarlo, los alumnos y teachers que estén dentro verán la pantalla de mantenimiento en pocos segundos (sin recargar). Tú sigues trabajando normalmente. Recuerda <b>desactivarlo</b> al terminar.
+            ℹ️ Al activarlo, los que no estén marcados arriba y sigan dentro verán la pantalla de mantenimiento en pocos segundos (sin recargar). Tú sigues trabajando normalmente. Recuerda <b>desactivarlo</b> al terminar.
           </div>
         </div>
       </div>

@@ -1562,7 +1562,7 @@ function StudentAssignments({ user, onBack }) {
 
   return (
     <main>
-      <button className="back-btn" onClick={onBack}>← Volver al panel</button>
+      <button className="back-btn back-panel" onClick={onBack}>← Volver al panel</button>
       <div className="welcome">
         <div className="welcome-text">
           <div className="eyebrow">📝 Tareas</div>

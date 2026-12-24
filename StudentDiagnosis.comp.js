@@ -53,7 +53,7 @@ function StudentDiagnosis({ user, onBack, topTabs }) {
 
   return (
     <main>
-      <button className="back-btn" onClick={onBack}>← Volver al panel</button>
+      <button className="back-btn back-panel" onClick={onBack}>← Volver al panel</button>
       {topTabs}
       <div className="welcome" style={{background:`linear-gradient(135deg,${level.color},${level.dark})`}}>
         <div className="welcome-text">

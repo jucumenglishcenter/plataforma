@@ -489,7 +489,7 @@ function NeuroPractice({ student, settings, onBack, helpers, extras, explore, co
   return (
     <main className="nh">
       <div className="ph">
-        <button type="button" className="back-btn" onClick={onBack} style={{ marginBottom: 0 }}>←</button>
+        <button type="button" className="back-btn back-panel" onClick={onBack} style={{ marginBottom: 0 }}>←</button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="ttl">Mi práctica</div>
           <div className="hchips"><span className="hchip fire"><span className={'mf' + (lit ? '' : ' off')} style={{ width: 11, height: 11 }}></span>{streak} {streak === 1 ? 'día' : 'días'}</span><button type="button" className="hchip xp" onClick={openXP} aria-expanded={showCoach && coachTopic === 0} title="¿Cómo subo mi XP?">⚡ {xpAll} XP<span className="xq">?</span></button></div>

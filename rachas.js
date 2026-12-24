@@ -18,7 +18,10 @@
    * con la regla vieja (cualquier práctica registrada); la meta del grupo rige desde `since` en adelante. */
   /* RACHA-BLINDADA-V1 (04-nov, pedido de la usuaria «blinda esta área»): la meta puede venir POR DÍA (función
    * d → minutos, ver goalFor) → un cambio de meta nunca vuelve a juzgar días pasados con una meta más alta. */
-  function compute(mins, goal, today, since, graceTo) {
+  /* PAUSA-V1 (23-dic-2026, plataforma en pausa por el rediseño): `paused(d)` = true si ese día la plataforma estuvo
+   * cerrada. Un día en pausa sin meta se trata como día libre: no suma, no corta y no gasta el escudo. */
+  function compute(mins, goal, today, since, graceTo, paused) {
+    var P = typeof paused === 'function' ? paused : function () { return false; };
     mins = mins || {}; today = today || peruToday();
     var gf = typeof goal === 'function' ? goal : null, g0 = goal > 0 ? goal : 15;
     var G = function (d) { if (!gf) return g0; var v = +gf(d); return v > 0 ? v : 15; };
@@ -35,6 +38,7 @@
     while (d <= today) {
       var m = mins[d] || 0, st, old = since && d < since && has(d), grace = graceTo && since && d >= since && d <= graceTo && has(d);
       if (m >= G(d) || old || grace) { cur++; st = 'on'; out.xpDays[d] = perDay(cur); out.xpTotal += perDay(cur); }
+      else if (P(d)) st = 'free';
       else if (d === today) st = dow(d) === 0 ? 'free' : 'pending';
       else if (since && d < since) { st = cur > 0 ? 'broke' : 'off'; cur = 0; }   // antes del cambio: regla vieja (sin escudo ni domingo libre)
       else if (dow(d) === 0) st = 'free';

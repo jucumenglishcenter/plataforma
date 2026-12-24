@@ -88,7 +88,7 @@ function StudentPayments({ user, onBack, focusRegister }) {
 
   return (
     <main>
-      <button className="back-btn" onClick={onBack}>← Volver al panel</button>
+      <button className="back-btn back-panel" onClick={onBack}>← Volver al panel</button>
       <div className="welcome" style={{background:'linear-gradient(135deg,#1F3A8A,#0D1B5A)'}}>
         <div className="welcome-text">
           <div className="eyebrow t">💳 Pagos</div>

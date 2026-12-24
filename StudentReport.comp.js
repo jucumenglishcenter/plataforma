@@ -124,7 +124,7 @@ function StudentReport({ student, onBack, forTeacher, topTabs }) {
   return (
     <main className="report-page">
       <div className="no-print" style={{display:'flex', gap:10, alignItems:'center', marginBottom:16}}>
-        <button className="back-btn" onClick={onBack} style={{marginBottom:0}}>← Volver</button>
+        <button className="back-btn back-panel" onClick={onBack} style={{marginBottom:0}}>← Volver</button>
         {topTabs}
         <div style={{flex:1}}></div>
         <button className="btn-save" onClick={() => window.print()}>🖨 Imprimir / Guardar PDF</button>

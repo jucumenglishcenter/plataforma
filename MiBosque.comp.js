@@ -514,7 +514,7 @@ function MiBosque({ student, onBack }) {
           : ft ? <><span className="ic">{ft.ico}</span><span className="tx"><small>Lo que sigue</small><b>{ft.b}</b>{sig.length > 1 && <button type="button" className="more" onClick={() => setSheet('todo')}>Ver todo lo que sigue ({sig.length})</button>}</span>{ft.bt && <button type="button" className={'mb-go ' + ft.cls} onClick={() => act(first)}>{ft.bt}</button>}</>
           : <><span className="ic">🌈</span><span className="tx"><b>¡Tu bosque está lleno de vida! Todos sus temas están listos para el examen.</b></span></>}
       </div>
-      {onBack && <button type="button" className="back-btn" onClick={onBack} style={{ justifySelf: 'start' }}>← Volver al inicio</button>}
+      {onBack && <button type="button" className="back-btn back-panel" onClick={onBack} style={{ justifySelf: 'start' }}>← Volver al inicio</button>}
     </main>
   );
 }

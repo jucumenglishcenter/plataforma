@@ -53,7 +53,7 @@ function notifCta(n) {
   return null;
 }
 
-function NotifBell({ userId, onNotifClick, live }) {
+function NotifBell({ userId, onNotifClick, live, mini }) {   // mini = IFAZ-V1: botón cuadrado con número, para la cabecera nueva
   const [open, setOpen] = nUseState(false);
   const [tick, setTick] = nUseState(0);
   const [fresh, setFresh] = nUseState(null);   // ids que eran nuevas al abrir (se resaltan mientras está abierto)
@@ -100,13 +100,13 @@ function NotifBell({ userId, onNotifClick, live }) {
   return (
     <div className="bell-wrap" ref={ref}>
       {/* 🔔 CAMPANA-VIVA-V1 (09-nov-2026, opción C elegida): en el alumno, con avisos sin leer la campana se pone roja, se mueve y dice cuántos hay */}
-      {live && unread > 0 ? (
+      {live && unread > 0 && !mini ? (
         <button className="bell-btn bell-live" onClick={openPanel} title="Tienes avisos sin leer">
           <span className="bell-shk">🔔</span>{unread > 9 ? '9+' : unread} aviso{unread === 1 ? '' : 's'}
         </button>
       ) : (
-        <button className="bell-btn" onClick={openPanel} title="Notificaciones">
-          🔔
+        <button className="bell-btn" onClick={openPanel} title="Notificaciones" aria-label={mini ? 'Avisos' + (unread ? ', ' + unread + ' sin leer' : '') : undefined}>
+          <span className={mini && unread > 0 ? 'bell-shk' : undefined}>🔔</span>
           {unread > 0 && <span className="bell-badge">{unread > 9 ? '9+' : unread}</span>}
         </button>
       )}

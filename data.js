@@ -792,6 +792,8 @@ async function loadPassThresholdsFromCloud() {
 const MAINTENANCE_KEY = 'jucum_maintenance_v1';
 const DEFAULT_MAINTENANCE = {
   active: false,
+  auditGroups: [],   // AUDITORES-V1: grupos de prueba que SÍ entran con la página cerrada
+  staff: false,      // AUDITORES-V1: ¿teachers y administración también entran?
   message: 'Estamos haciendo mejoras en la plataforma. Volvemos en un ratito 💛',
   updatedAt: null,
 };
@@ -808,6 +810,42 @@ function setMaintenance(partial) {
   try { if (window.JUCUM_SB) window.JUCUM_SB.getClient().from('app_settings').upsert({ key: 'maintenance', value: next }, { onConflict: 'key' }).then(() => {}, () => {}); } catch {}
   return next;
 }
+/* AUDITORES-V1 (23-dic-2026): con la página cerrada pasan el dev, el equipo si está permitido y los alumnos de los
+ * grupos de prueba. El grupo se lee de la lista viva (si lo cambian de grupo, vale el nuevo). */
+function isAuditGroup(groupId) {
+  const a = getMaintenance().auditGroups;
+  return !!groupId && Array.isArray(a) && a.map(String).indexOf(String(groupId)) >= 0;
+}
+function maintenanceLets(user, maint) {
+  const m = maint || getMaintenance();
+  if (!m.active) return true;
+  if (!user) return false;
+  if (user.role === 'dev') return true;
+  if (user.role === 'teacher' || user.role === 'admin') return !!m.staff;
+  if (user.role !== 'student') return false;
+  if (window.JUCUM_FORUM && window.JUCUM_FORUM.forumLets && window.JUCUM_FORUM.forumLets(user.studentId)) return true;   // FORO-HS-ABIERTO-V1: egresados con foro abierto, solo a su pantalla de cierre
+  const s = STUDENTS.find(x => x.id === user.studentId);
+  const g = s ? s.group : user.groupId;
+  return !!g && (m.auditGroups || []).map(String).indexOf(String(g)) >= 0;
+}
+/* PAUSA-V1 (23-dic-2026): días en que la plataforma estuvo cerrada (inclusive, hora de Perú). No cortan la racha,
+ * no cuentan como días sin practicar y no bajan la constancia. Si alguien practicó ese día, sí le cuenta.
+ * Los grupos de prueba no tienen pausa: ellos deben vivir las reglas completas. Otra pausa = otra línea aquí. */
+const STUDY_PAUSES = [{ from: '2026-12-23', to: '2027-01-17' }];
+function isPausedDay(day, groupId) {
+  return STUDY_PAUSES.some(p => day >= p.from && day <= p.to) && !isAuditGroup(groupId);
+}
+/* Días sin practicar entre la última práctica y hoy, descontando la pausa. Si no practicó hoy, mínimo 1 (nunca «Hoy» falso). */
+function idleDays(lastDay, today, groupId) {
+  let raw = Math.max(0, Math.round((Date.parse(today + 'T00:00:00Z') - Date.parse(lastDay + 'T00:00:00Z')) / 86400000));
+  if (!raw) return 0;
+  let off = 0;
+  for (let i = 1; i <= raw && i < 400; i++) {
+    if (isPausedDay(new Date(Date.parse(lastDay + 'T00:00:00Z') + i * 86400000).toISOString().slice(0, 10), groupId)) off++; /* día-ok */
+  }
+  return Math.max(1, raw - off);
+}
+
 /* Carga best-effort desde la nube. Devuelve el estado vigente (o null si falla). */
 async function loadMaintenanceFromCloud() {
   if (!window.JUCUM_SB) return getMaintenance();
@@ -1313,7 +1351,7 @@ function getRealInactiveDays(student) {
     // Fallback local (sin nube todavía): contar en día de PERÚ, no del navegador/UTC.
     if (prog.lastDay) {
       const todayPeru = peruDayStr();
-      return Math.max(0, Math.round((Date.parse(todayPeru + 'T00:00:00Z') - Date.parse(prog.lastDay + 'T00:00:00Z')) / 86400000));
+      return idleDays(prog.lastDay, todayPeru, student.group);   // PAUSA-V1
     }
   } catch (e) {}
   return typeof student.lastActiveDays === 'number' ? Math.max(0, student.lastActiveDays) : 0;
@@ -1678,8 +1716,10 @@ function getStudentMastery(student, scopeIds, mopts) {
   Object.values(completed).forEach(e => { if (e && e.date) activeDays.add(peruDay(e.date)); });
   getExtraActiveDays(student.id).forEach(d => activeDays.add(d));   // 🔥 días reales (no se pisan)
   let active7 = 0;
-  for (let i = 0; i < 7; i++) {
-    if (activeDays.has(peruDay(Date.now() - i * 86400000))) active7++;
+  for (let i = 0, n = 0; n < 7 && i < 200; i++) {   // PAUSA-V1: los días de pausa sin práctica no ocupan lugar en los 7
+    const d = peruDay(Date.now() - i * 86400000);
+    if (activeDays.has(d)) { active7++; n++; }
+    else if (!isPausedDay(d, student.group)) n++;
   }
   const constancy = Math.min(1, active7 / 5);
   let constancyFactor = 0.85 + 0.20 * constancy; // 0.85 (nunca) → 1.05 (constante)
@@ -2589,7 +2629,7 @@ function computeStreakInfo(student, todayMin) {
   /* RACHA-BLINDADA-V1: meta POR DÍA con el historial del grupo (script 36) → cambiar la meta no re-juzga días pasados. Sin historial = la meta actual. */
   const hist = Array.isArray(set.dailyTargetHist) ? set.dailyTargetHist : (grp && grp._settings && Array.isArray(grp._settings.dailyTargetHist) ? grp._settings.dailyTargetHist : null);
   const goal = hist && hist.length && ST.goalFor ? (d => ST.goalFor(hist, cur, d)) : cur;
-  return ST.compute(mins, goal, today, STREAK_CUTOVER, graceTo);   // RACHA-PREVIA-V1 + RACHA-DEVUELTA-V1
+  return ST.compute(mins, goal, today, STREAK_CUTOVER, graceTo, d => isPausedDay(d, student.group));   // PAUSA-V1 ·   // RACHA-PREVIA-V1 + RACHA-DEVUELTA-V1
 }
 function getStreakXPTotal(studentId) {
   if (!_stkAgg) {
@@ -2728,7 +2768,7 @@ window.JUCUM_DATA = { getDailyConstancy, getModuleOpenedAt, LEVELS, GROUPS, STUD
   /* PASO 2 · umbral + anti-farmeo */
   passThreshold, getActivityLock, isLowStakesActivity, getPassThresholds, setPassThreshold, setGroupThreshold, getGroupThreshold, loadPassThresholdsFromCloud, scorePct, entryPassed, getDirectedBonusXP, getFarmingFlag, getActivitiesToImprove,
   /* Modo mantenimiento (rol dev) */
-  getMaintenance, setMaintenance, loadMaintenanceFromCloud,
+  getMaintenance, setMaintenance, loadMaintenanceFromCloud, isAuditGroup, maintenanceLets, isPausedDay, idleDays, STUDY_PAUSES,
   /* PASO 3 · repaso espaciado + retención + explicación al bajar */
   getReviews, recordReviewAttempt, getDueReviews, getLastReviewResult, markReviewResultSeen, getRetention, reviewTrend, loadReviewsFromCloud, getDropExplanation, ackDropExplanation,
   /* PASO 4 · ruta de módulos + récord de racha */

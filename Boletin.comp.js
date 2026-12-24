@@ -212,7 +212,7 @@ function StudentBoletin({ user, student: st0, onBack }) {
   const th = (k, txt) => <th key={k} onClick={() => setExp(k)} title="Toca para ver cómo se calcula y cómo mejorarla" style={{fontSize:10, fontWeight:800, textTransform:'uppercase', letterSpacing:'.03em', color:'#777', textAlign: k ? 'center' : 'left', padding:'6px 5px', borderBottom:'2px solid #FFECB3', cursor:'pointer'}}>{txt} ▾</th>;
   return (
     <main>
-      <button className="back-btn" onClick={onBack}>← Volver al panel</button>
+      <button className="back-btn back-panel" onClick={onBack}>← Volver al panel</button>
       <div className="welcome">
         <div className="welcome-text">
           <div className="eyebrow">📔 Boletín</div>
