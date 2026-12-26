@@ -574,19 +574,19 @@ function StudentDashboard({ user, onLogout }) {
 
   /* 🎁 PREA1-PLAN7-V1 · aviso (una vez por módulo) de los temas que el alumno desbloqueó como premio */
   React.useEffect(() => {
-    if (cloudReady !== 'ready' || student.level !== 'pre-a1' || !window.prea1Desbloqueados || !window.JUCUM_NOTIF) return;
+    if (cloudReady !== 'ready' || !['pre-a1', 'a1', 'a2'].includes(student.level) /* A12-PLAN-V1 */ || !window.prea1Desbloqueados || !window.JUCUM_NOTIF) return;
     try {
       const prog = getStudentProgress(student.id);
       const ya = new Set((window.JUCUM_NOTIF.getNotifs(student.id) || []).map(n => n.title));
       const k0 = 'jucum_plan7_aviso_' + student.id;
       let vistos = []; try { vistos = JSON.parse(localStorage.getItem(k0) || '[]'); } catch (e) {}
       let cambio = false;
-      (MODULE_CATALOG['pre-a1'] || []).forEach(m => {
+      (MODULE_CATALOG[student.level] || []).forEach(m => {   /* A12-PLAN-V1: cada nivel con sus módulos */
         const set = window.prea1Desbloqueados(student, m, prog.completed);
         if (!set.size) return;
         const title = `🎁 Tema desbloqueado en ${m.emoji || ''} ${m.name}`.replace(/\s+/g, ' ');
         if (ya.has(title) || vistos.includes(m.id)) return;
-        const temas = [...new Set((m.activities || []).filter(a => set.has(a.id)).map(a => String(a.group || '').replace(/^T\d+\s*·\s*/, '')))];
+        const temas = [...new Set((m.activities || []).filter(a => set.has(a.id)).map(a => String(a.group || '').replace(/^(T\d+|★)\s*·?\s*/, '')))];
         window.JUCUM_NOTIF.pushNotif(student.id, { type: 'achievement', link: 'practica', title,
           body: `¡Logro! Por terminar este módulo ganaste ${temas.length === 1 ? 'un tema nuevo' : temas.length + ' temas nuevos'}: ${temas.join(' · ')}. Está${temas.length === 1 ? '' : 'n'} dentro del módulo, en Mi práctica. No ${temas.length === 1 ? 'es pendiente' : 'son pendientes'}: hazl${temas.length === 1 ? 'o' : 'os'} cuando quieras y suma XP.` });
         vistos.push(m.id); cambio = true;
@@ -638,7 +638,6 @@ function StudentDashboard({ user, onLogout }) {
       {!showOnb && !celebrate && !alertKind && !dropExp && !taskDue && !muteModal && !badgeCeleb && !showPayNotice && surveyDue && <SurveyModal student={student} onDone={() => setSurveyDue(false)} />}
       {showPayNotice && window.PayNoticeModal && <PayNoticeModal status={acct} student={student} onClose={closePayNotice} onGo={() => { closePayNotice(); setView('payments'); }} />}
       {J2 && window.JLlegada && <JLlegada />}
-      {J2 && window.AuditorBarra && window.JUCUM_AUD.sesion() && <AuditorBarra student={student} />}
       {J2 && jVen === 'cuenta' && <JCuenta student={student} group={group} level={level} alerta={!!(acct.blocked || acct.state==='por_vencer' || acct.state==='aviso')} onClose={() => setJVen('')} onView={v => { setJVen(''); setView(v); }} onLogout={onLogout} />}
       {J2 && jVen === 'podio' && <JCampeones student={student} onClose={() => setJVen('')} />}
       {J2 && <JCabecera student={student} level={level} view={view} tick={todayMin + ':' + doneCount} abierto={sideOpen} onMenu={toggleSide} onCuenta={() => setJVen('cuenta')} onGo={setView} aviso={msgUnread + forumUnread} alerta={!!(acct.blocked || acct.state==='por_vencer' || acct.state==='aviso')} bell={bell} />}
@@ -1230,7 +1229,7 @@ function ModuleProgress({ mod, progress, pct, doneCount, studentId, freeUnlock, 
             <b>{temasRegaloHechos.length === temasRegalo.length
               ? (temasRegalo.length === 1 ? '¡Completaste tu tema desbloqueado!' : '¡Completaste tus temas desbloqueados!')
               : (temasRegalo.length === 1 ? '¡Desbloqueaste un tema nuevo!' : `¡Desbloqueaste ${temasRegalo.length} temas nuevos!`)}</b>
-            <p>Ya terminaste este módulo. Por avanzar, ganaste {temasRegalo.length === 1 ? 'un tema que se sumó' : 'temas que se sumaron'} al curso: {temasRegalo.map(g => String(g).replace(/^T\d+\s*·\s*/, '')).join(' · ')}. Te {temasRegalo.length === 1 ? 'ayudará' : 'ayudarán'} con lo que viene. No {temasRegalo.length === 1 ? 'es pendiente' : 'son pendientes'}: {temasRegalo.length === 1 ? 'tómalo' : 'tómalos'} cuando quieras y suma XP.</p>
+            <p>Ya terminaste este módulo. Por avanzar, ganaste {temasRegalo.length === 1 ? 'un tema que se sumó' : 'temas que se sumaron'} al curso: {temasRegalo.map(g => String(g).replace(/^(T\d+|★)\s*·?\s*/, '')).join(' · ')}. Te {temasRegalo.length === 1 ? 'ayudará' : 'ayudarán'} con lo que viene. No {temasRegalo.length === 1 ? 'es pendiente' : 'son pendientes'}: {temasRegalo.length === 1 ? 'tómalo' : 'tómalos'} cuando quieras y suma XP.</p>
           </div>
         </div>
       )}
@@ -1664,7 +1663,6 @@ function linkFor(a, mod, studentId, _dep) {
     const t = modTagFor(mod.id, stu);
     if (t) free += '&jucum_mtag=' + encodeURIComponent(t.label + (t.review ? ' · repaso' : ''));
   } catch (e) {}
-  try { if (window.JUCUM_AUD && window.JUCUM_AUD.es((window.JUCUM_DATA.STUDENTS || []).find(s => s.id === studentId))) { const u = window.JUCUM_AUD.estado(studentId).ult; if (u) free += '&jucum_salto=' + u; } } catch (e) {}   // AUDITOR-DIAS-V1
   return `${base}${sep}jucum_uid=${encodeURIComponent(studentId)}&jucum_mod=${encodeURIComponent(mod.id)}&jucum_act=${encodeURIComponent(a.id)}&jucum_kind=${encodeURIComponent(a.type||'')}${free}${lockQ}`;
 }
 function isLockHref(h) { return typeof h === 'string' && h.indexOf('#jlock:') === 0; }

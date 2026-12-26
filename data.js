@@ -649,7 +649,7 @@ function getGroupSettings(groupId) {
   }
   // activeModuleId = el primero, por compatibilidad con código antiguo
   s.activeModuleId = s.activeModuleIds[0] || null;
-  return window.JUCUM_AUD ? window.JUCUM_AUD.ajustes(groupId, s) : s;   // AUDITOR-DIAS-V1: módulo que eligió este auditor
+  return s;
 }
 function setGroupSettings(groupId, partial) {
   let all = {};
@@ -855,18 +855,16 @@ function maintenanceLets(user, maint) {
  * no cuentan como días sin practicar y no bajan la constancia. Si alguien practicó ese día, sí le cuenta.
  * Los grupos de prueba no tienen pausa: ellos deben vivir las reglas completas. Otra pausa = otra línea aquí. */
 const STUDY_PAUSES = [{ from: '2026-12-23', to: '2027-01-17' }];
-function isPausedDay(day, groupId, studentId) {
-  /* AUDITOR-DIAS-V1: a un auditor solo le cuentan como falta los días que él mismo pidió simular */
-  if (isAuditGroup(groupId)) return !(studentId && window.JUCUM_AUD && window.JUCUM_AUD.esFalta(studentId, day));
-  return STUDY_PAUSES.some(p => day >= p.from && day <= p.to);
+function isPausedDay(day, groupId) {
+  return STUDY_PAUSES.some(p => day >= p.from && day <= p.to) && !isAuditGroup(groupId);
 }
 /* Días sin practicar entre la última práctica y hoy, descontando la pausa. Si no practicó hoy, mínimo 1 (nunca «Hoy» falso). */
-function idleDays(lastDay, today, groupId, studentId) {
+function idleDays(lastDay, today, groupId) {
   let raw = Math.max(0, Math.round((Date.parse(today + 'T00:00:00Z') - Date.parse(lastDay + 'T00:00:00Z')) / 86400000));
   if (!raw) return 0;
   let off = 0;
   for (let i = 1; i <= raw && i < 400; i++) {
-    if (isPausedDay(new Date(Date.parse(lastDay + 'T00:00:00Z') + i * 86400000).toISOString().slice(0, 10), groupId, studentId)) off++; /* día-ok */
+    if (isPausedDay(new Date(Date.parse(lastDay + 'T00:00:00Z') + i * 86400000).toISOString().slice(0, 10), groupId)) off++; /* día-ok */
   }
   return Math.max(1, raw - off);
 }
@@ -972,28 +970,37 @@ function _plan7Heredar(completed) {
   return completed;
 }
 /* ¿El alumno ya cerró este módulo con el orden antiguo? */
+/* 🔁 A12-PLAN-V1 (26-dic-2026 · pedido de la usuaria): A1 y A2 pasan a los 5 módulos del Excel v3 de Joe.
+ * Mismo criterio que Pre-A1: lo hecho antes de A12_CUTOVER es del orden antiguo. A1/A2 son CÍCLICOS (los módulos no
+ * tienen orden): un módulo está «cursado» si el alumno rindió su examen o si trabajó en él con el orden antiguo y su
+ * grupo ya no lo tiene «En clase». Cada alumno se calcula con SU avance (los grupos entran en módulos distintos). */
+const A12_CUTOVER = '2026-12-27';
+function _planCorte(level) { return level === 'pre-a1' ? PLAN7_CUTOVER : A12_CUTOVER; }
 function prea1ModuloCerrado(student, mod, completed) {
-  if (!student || !mod || student.level !== 'pre-a1' || isAuditGroup(student.group)) return false;
+  if (!student || !mod || !['pre-a1', 'a1', 'a2'].includes(student.level)) return false;
   completed = completed || ((getStudentProgress(student.id) || {}).completed) || {};
+  const corte = _planCorte(student.level);
   const pref = mod.id + ':';
-  const antiguo = Object.keys(completed).some(k => k.indexOf(pref) === 0 && completed[k] && String(completed[k].date || '9999') < PLAN7_CUTOVER);
+  const antiguo = Object.keys(completed).some(k => k.indexOf(pref) === 0 && completed[k] && String(completed[k].date || '9999') < corte);
   if (!antiguo) return false;
   try { if (getModuleExamResult(student, mod.id)) return true; } catch (e) {}
+  const cls = getClassModuleId(student.group || student.closedGroup);
+  if (isCyclicLevel(student.level)) return !cls || cls !== mod.id;   // A12-PLAN-V1
   const outline = getLevelOutline('pre-a1').map(o => o.name);
   const mods = MODULE_CATALOG['pre-a1'] || [];
   const idx = id => { const m = mods.find(x => x.id === id); return m ? outline.indexOf(m.name) : -1; };
   const me = idx(mod.id);
-  const cls = getClassModuleId(student.group || student.closedGroup);
   if (cls && me >= 0 && idx(cls) > me) return true;
   /* sin grupo a mano: ya trabajó con el orden antiguo un módulo posterior */
-  return mods.some(m => idx(m.id) > me && Object.keys(completed).some(k => k.indexOf(m.id + ':') === 0 && String((completed[k] || {}).date || '9999') < PLAN7_CUTOVER));
+  return mods.some(m => idx(m.id) > me && Object.keys(completed).some(k => k.indexOf(m.id + ':') === 0 && String((completed[k] || {}).date || '9999') < corte));
 }
 const _plan7Vacio = new Set();
 /* Actividades de gramática (resumen y prácticas) que son 🎁 premio para este alumno en este módulo */
 function prea1Desbloqueados(student, mod, completed) {
-  if (!student || !mod || student.level !== 'pre-a1' || isAuditGroup(student.group)) return _plan7Vacio;
+  if (!student || !mod || !['pre-a1', 'a1', 'a2'].includes(student.level)) return _plan7Vacio;   // A12-PLAN-V1
   completed = completed || ((getStudentProgress(student.id) || {}).completed) || {};
   if (!prea1ModuloCerrado(student, mod, completed)) return _plan7Vacio;
+  const corte = _planCorte(student.level);
   /* por TEMA: un tema que el alumno ya tenía hecho (con el orden antiguo o heredado) sigue normal;
    * un tema que le faltaba es premio, aunque después lo complete (conserva su marca 🎁) */
   const porTema = {};
@@ -1004,7 +1011,7 @@ function prea1Desbloqueados(student, mod, completed) {
   const res = new Set();
   Object.keys(porTema).forEach(g => {
     const acts = porTema[g];
-    const todoHecho = acts.every(a => { const e = completed[`${mod.id}:${a.id}`]; return e && (Object.prototype.propertyIsEnumerable.call(completed, `${mod.id}:${a.id}`) ? String(e.date || '') < PLAN7_CUTOVER : true); });
+    const todoHecho = acts.every(a => { const e = completed[`${mod.id}:${a.id}`]; return e && (Object.prototype.propertyIsEnumerable.call(completed, `${mod.id}:${a.id}`) ? String(e.date || '') < corte : true); });
     if (!todoHecho) acts.forEach(a => res.add(a.id));
   });
   return res;
@@ -1377,7 +1384,7 @@ function getRealInactiveDays(student) {
     // Fallback local (sin nube todavía): contar en día de PERÚ, no del navegador/UTC.
     if (prog.lastDay) {
       const todayPeru = peruDayStr();
-      return idleDays(prog.lastDay, todayPeru, student.group, student.id);   // PAUSA-V1
+      return idleDays(prog.lastDay, todayPeru, student.group);   // PAUSA-V1
     }
   } catch (e) {}
   return typeof student.lastActiveDays === 'number' ? Math.max(0, student.lastActiveDays) : 0;
@@ -1745,7 +1752,7 @@ function getStudentMastery(student, scopeIds, mopts) {
   for (let i = 0, n = 0; n < 7 && i < 200; i++) {   // PAUSA-V1: los días de pausa sin práctica no ocupan lugar en los 7
     const d = peruDay(Date.now() - i * 86400000);
     if (activeDays.has(d)) { active7++; n++; }
-    else if (!isPausedDay(d, student.group, student.id)) n++;
+    else if (!isPausedDay(d, student.group)) n++;
   }
   const constancy = Math.min(1, active7 / 5);
   let constancyFactor = 0.85 + 0.20 * constancy; // 0.85 (nunca) → 1.05 (constante)
@@ -2485,19 +2492,21 @@ const CURRICULUM = {
   ],
   /* 09-oct-2026 · A1/A2 = 5 módulos cada uno (Currículo oficial). Los que aún no existen en el
    * catálogo salen como “Próximamente” en la rueda. Los nombres deben coincidir EXACTO con catalogo.json. */
+  /* A12-PLAN-V1 (26-dic-2026): módulos del Excel v3 de Joe (Fase 1). Los 3 de cada nivel que ya existían se renombran
+   * al importar su catálogo nuevo (campo "antesNombre": conservan su id y el avance). */
   'a1': [
-    { name:'Daily Life & Personal Routines', emoji:'🌅' },
-    { name:'Shopping, Services & Money',     emoji:'🛍️' },
-    { name:'Transportation & Directions',    emoji:'🚌' },
-    { name:'Health & Housing Basics',        emoji:'🏥' },
-    { name:'Work, School & Technology',      emoji:'💻' },
+    { name:'Daily life and responsibilities', emoji:'🌅' },
+    { name:'Places',                          emoji:'🗺️' },
+    { name:'Shopping, food and services',     emoji:'🛍️' },
+    { name:'Past events',                     emoji:'📸' },
+    { name:'Plans and invitations',           emoji:'📅' },
   ],
   'a2': [
-    { name:'Services, Support & Problem Solving',   emoji:'🛠️' },
-    { name:'Banking, Money & Admin',                emoji:'🏦' },
-    { name:'Appointments, Coordination & Planning', emoji:'📅' },
-    { name:'Health, Housing & Lifestyle',           emoji:'🏡' },
-    { name:'Events, Travel & Community',            emoji:'🎉' },
+    { name:'Explaining past events and problems',       emoji:'🧩' },
+    { name:'Experience and progress',                   emoji:'🏆' },
+    { name:'Describing people, work and options',       emoji:'👥' },
+    { name:'Quantities, services and responsibilities', emoji:'🧾' },
+    { name:'Plans and possibilities',                   emoji:'🔮' },
   ],
 };
 /* Lista completa del nivel: currículo + cualquier módulo del catálogo que no figure en él (nunca se pierde uno) */
@@ -2655,8 +2664,7 @@ function computeStreakInfo(student, todayMin) {
   /* RACHA-BLINDADA-V1: meta POR DÍA con el historial del grupo (script 36) → cambiar la meta no re-juzga días pasados. Sin historial = la meta actual. */
   const hist = Array.isArray(set.dailyTargetHist) ? set.dailyTargetHist : (grp && grp._settings && Array.isArray(grp._settings.dailyTargetHist) ? grp._settings.dailyTargetHist : null);
   const goal = hist && hist.length && ST.goalFor ? (d => ST.goalFor(hist, cur, d)) : cur;
-  const aud = isAuditGroup(student.group);   // AUDITOR-DIAS-V1: sin fechas de corte, sus días se corren hacia atrás
-  return ST.compute(mins, goal, today, aud ? null : STREAK_CUTOVER, aud ? null : graceTo, d => isPausedDay(d, student.group, student.id));   // PAUSA-V1 ·   // RACHA-PREVIA-V1 + RACHA-DEVUELTA-V1
+  return ST.compute(mins, goal, today, STREAK_CUTOVER, graceTo, d => isPausedDay(d, student.group));   // PAUSA-V1 ·   // RACHA-PREVIA-V1 + RACHA-DEVUELTA-V1
 }
 function getStreakXPTotal(studentId) {
   if (!_stkAgg) {

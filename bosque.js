@@ -20,7 +20,17 @@
   var INPUT = { story: 1, reading: 1, listening: 1, quizlet: 1 };
   /* Módulos con «reto del tema» listo en GitHub (carpeta <nivel>/<m#>/reto/). Los demás riegan rehaciendo el Transform. */
   var RETOS = { 'PRE-A1/m1': 1, 'PRE-A1/m2': 1, 'PRE-A1/m3': 1, 'PRE-A1/m4': 1, 'PRE-A1/m5': 1, 'PRE-A1/m6': 1, 'PRE-A1/m7': 1,
-    'A1/m1': 1, 'A1/m2': 1, 'A1/m3': 1, 'A2/m1': 1, 'A2/m2': 1, 'A2/m3': 1 };
+    /* A12-PLAN-V1 (26-dic-2026): en A1/A2 solo los temas con reto listo; los demás riegan rehaciendo el Transform */
+    'A1/m1': ["a1-adverbs-of-frequency-tr", "a1-negatives-and-questions-tr", "a1-routine-or-now-tr", "a1-have-to-tr", "a1-should-tr"],
+    'A1/m2': ["a1-some-any-tr", "a1-how-much-how-many-tr"],
+    'A1/m3': ["a1-there-is-are-places-tr", "a1-instructions-directions-tr"],
+    'A1/m4': ["a1-wh-questions-past-tr"],
+    'A1/m5': ["a1-going-to-tr", "a1-will-tr"],
+    'A2/m1': ["a2-past-continuous-tr", "a2-past-simple-vs-continuous-tr", "a2-linking-a-story-tr"],
+    'A2/m2': ["a2-quantifiers-tr"],
+    'A2/m3': ["a2-zero-first-conditional-tr"],
+    'A2/m4': ["a2-present-perfect-ever-never-tr", "a2-present-perfect-just-already-yet-tr", "a2-present-perfect-for-since-tr", "a2-present-perfect-vs-past-simple-tr"],
+    'A2/m5': ["a2-present-simple-vs-continuous-tr", "a2-comparing-tr", "a2-too-enough-tr", "a2-relative-clauses-tr"] };
   var ECOS = [
     { k: 'selva', e: '🌴', n: 'Selva amazónica', g: 'f' },
     { k: 'sierra', e: '🏔️', n: 'Sierra andina', g: 'f' },
@@ -32,7 +42,6 @@
   ];
 
   function D() { return window.JUCUM_DATA || {}; }
-  function corte(student) { return window.JUCUM_AUD && window.JUCUM_AUD.es(student) ? '2000-01-01' : BOSQUE_DESDE; }   // AUDITOR-DIAS-V1
   function J() { return window.JUCUM_DAY; }
   function hoy() { return J().today(); }
   function diaDe(x) { return x ? J().of(x) : ''; }
@@ -77,7 +86,10 @@
     var m = u.match(/^(https?:\/\/[^?#]+?\/(Pre-a1|A1|A2)\/(m\d+))\//i);
     if (!m) return null;
     var k = m[2].toUpperCase() + '/' + m[3].toLowerCase();
-    return RETOS[k] ? m[1] + '/reto/index.html?t=' + encodeURIComponent(t.tr.id) : null;
+    var r = RETOS[k];
+    if (!r) return null;
+    if (r !== 1 && r.indexOf && r.indexOf(t.tr.id) < 0) return null;   // A12-PLAN-V1: lista de temas con reto en ese módulo
+    return m[1] + '/reto/index.html?t=' + encodeURIComponent(t.tr.id);
   }
 
   /* ── estado de un tema para un alumno ── */
@@ -100,7 +112,7 @@
     var trE = completed[mod.id + ':' + t.tr.id];
     var trOk = s === n;
     var rg = riegoDe(mod, t, completed, student);
-    var viejo = trOk && trE && trE.date && diaDe(trE.date) < corte(student);
+    var viejo = trOk && trE && trE.date && diaDe(trE.date) < BOSQUE_DESDE;
     var flor = trOk && (rg.ok || !!viejo);
     var listoDia = null, faltaMs = 0, listo = false;
     if (trOk && !flor) {
@@ -136,7 +148,7 @@
       if (!t || t.tr.id !== a.id) return false;
       var e = (completed || {})[mod.id + ':' + a.id];
       if (!e || !aprobado(e, a, student)) return false;
-      if (e.date && diaDe(e.date) < corte(student)) return false;
+      if (e.date && diaDe(e.date) < BOSQUE_DESDE) return false;
       return !riegoDe(mod, t, completed || {}, student).ok;
     } catch (x) { return false; }
   }
@@ -151,7 +163,7 @@
     return null;
   }
   function agua(student, completed) {
-    var desde = J().add(hoy(), -VENTANA); if (desde < corte(student)) desde = corte(student);
+    var desde = J().add(hoy(), -VENTANA); if (desde < BOSQUE_DESDE) desde = BOSQUE_DESDE;
     var porDia = {};
     var nube = (window.__JEC_DAYACT || {})[student.id] || {};
     var put = function (d, k) { if (!d || d < desde) return; if (!INPUT[tipoDe(k)]) return; (porDia[d] = porDia[d] || {})[k] = 1; };

@@ -93,7 +93,11 @@ function ManageModules({ onBack }) {
       topics: Array.isArray(cat.topics) ? cat.topics.map(t => String(t).trim()).filter(Boolean) : [],
       activities: acts,
     };
-    const idx = mods.findIndex(m => m.name.trim().toLowerCase() === data.name.toLowerCase());
+    let idx = mods.findIndex(m => m.name.trim().toLowerCase() === data.name.toLowerCase());
+    /* 🔁 A12-PLAN-V1 (26-dic-2026): si el catálogo trae "antesNombre", el módulo con ese nombre se RENOMBRA
+     * (conserva su id, y con él el avance, los exámenes y los grupos que lo tienen abierto). */
+    const prevNames = [].concat(cat.antesNombre || []).map(x => String(x).trim().toLowerCase()).filter(Boolean);
+    if (idx < 0 && prevNames.length) idx = mods.findIndex(m => prevNames.includes(m.name.trim().toLowerCase()));
     if (idx >= 0) {
       mods[idx] = { ...mods[idx], ...data };
       persist(mods[idx], idx);
