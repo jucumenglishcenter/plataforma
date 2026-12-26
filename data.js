@@ -797,17 +797,40 @@ const DEFAULT_MAINTENANCE = {
   message: 'Estamos haciendo mejoras en la plataforma. Volvemos en un ratito 💛',
   updatedAt: null,
 };
-function getMaintenance() {
-  try {
-    const s = JSON.parse(localStorage.getItem(MAINTENANCE_KEY) || 'null');
-    if (s && typeof s === 'object') return { ...DEFAULT_MAINTENANCE, ...s };
-  } catch {}
-  return { ...DEFAULT_MAINTENANCE };
+/* CIERRE-ENERO-V1 (26-dic-2026): la nube podía devolver el ajuste como texto y los demás equipos lo ignoraban: la página
+ * salía abierta aunque el dev la viera cerrada. Ahora se acepta texto o JSON y, hasta el 18-ene-2027, la página está
+ * CERRADA (con el equipo adentro) si la nube no tiene una decisión posterior a esta corrección. */
+const CIERRE_HASTA = '2027-01-18', CIERRE_DESDE = '2026-12-26T18:00:00.000Z';
+function _mantLeer(v) {
+  for (let i = 0; i < 2 && typeof v === 'string'; i++) { try { v = JSON.parse(v); } catch (e) { v = null; } }
+  return v && typeof v === 'object' && !Array.isArray(v) ? v : null;
 }
+function _mantNorm(v) {
+  const m = { ...DEFAULT_MAINTENANCE, ...(v || {}) };
+  const hoy = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);   // hora de Perú
+  if (!m.active && hoy < CIERRE_HASTA && String(m.updatedAt || '') < CIERRE_DESDE)
+    return { ...m, active: true, staff: true, message: m.message && m.message !== DEFAULT_MAINTENANCE.message ? m.message : 'Volvemos el 18 de enero con muchas novedades 💛' };
+  return m;
+}
+function getMaintenance() {
+  try { return _mantNorm(_mantLeer(localStorage.getItem(MAINTENANCE_KEY))); } catch (e) { return _mantNorm(null); }
+}
+/* Qué ven los DEMÁS equipos: lee la nube sin usar la copia local. { ok, active, error } */
+async function checkMaintenanceCloud() {
+  if (!window.JUCUM_SB) return { ok: false, error: 'sin conexión' };
+  try {
+    await _mantSave;
+    const { data, error } = await window.JUCUM_SB.getClient().from('app_settings').select('value').eq('key', 'maintenance').maybeSingle();
+    if (error) throw error;
+    const v = _mantLeer(data && data.value);
+    return { ok: !!v && !_mantErr, active: _mantNorm(v).active, error: _mantErr || (v ? '' : 'no está guardado en la nube') };
+  } catch (e) { return { ok: false, error: e.message || 'sin conexión' }; }
+}
+let _mantSave = Promise.resolve(), _mantErr = '';
 function setMaintenance(partial) {
   const next = { ...getMaintenance(), ...partial, updatedAt: new Date().toISOString() };
   localStorage.setItem(MAINTENANCE_KEY, JSON.stringify(next));
-  try { if (window.JUCUM_SB) window.JUCUM_SB.getClient().from('app_settings').upsert({ key: 'maintenance', value: next }, { onConflict: 'key' }).then(() => {}, () => {}); } catch {}
+  try { if (window.JUCUM_SB) _mantSave = window.JUCUM_SB.getClient().from('app_settings').upsert({ key: 'maintenance', value: next }, { onConflict: 'key' }).then(r => { _mantErr = r && r.error ? (r.error.message || 'no se guardó') : ''; }, e => { _mantErr = (e && e.message) || 'no se guardó'; }); } catch {}
   return next;
 }
 /* AUDITORES-V1 (23-dic-2026): con la página cerrada pasan el dev, el equipo si está permitido y los alumnos de los
@@ -851,8 +874,9 @@ async function loadMaintenanceFromCloud() {
   if (!window.JUCUM_SB) return getMaintenance();
   try {
     const { data } = await window.JUCUM_SB.getClient().from('app_settings').select('value').eq('key', 'maintenance').maybeSingle();
-    if (data && data.value && typeof data.value === 'object') {
-      const v = { ...DEFAULT_MAINTENANCE, ...data.value };
+    const raw = _mantLeer(data && data.value);   // CIERRE-ENERO-V1: texto o JSON
+    if (raw) {
+      const v = _mantNorm(raw);
       localStorage.setItem(MAINTENANCE_KEY, JSON.stringify(v));
       return v;
     }
@@ -2768,7 +2792,7 @@ window.JUCUM_DATA = { getDailyConstancy, getModuleOpenedAt, LEVELS, GROUPS, STUD
   /* PASO 2 · umbral + anti-farmeo */
   passThreshold, getActivityLock, isLowStakesActivity, getPassThresholds, setPassThreshold, setGroupThreshold, getGroupThreshold, loadPassThresholdsFromCloud, scorePct, entryPassed, getDirectedBonusXP, getFarmingFlag, getActivitiesToImprove,
   /* Modo mantenimiento (rol dev) */
-  getMaintenance, setMaintenance, loadMaintenanceFromCloud, isAuditGroup, maintenanceLets, isPausedDay, idleDays, STUDY_PAUSES,
+  getMaintenance, setMaintenance, loadMaintenanceFromCloud, checkMaintenanceCloud, isAuditGroup, maintenanceLets, isPausedDay, idleDays, STUDY_PAUSES,
   /* PASO 3 · repaso espaciado + retención + explicación al bajar */
   getReviews, recordReviewAttempt, getDueReviews, getLastReviewResult, markReviewResultSeen, getRetention, reviewTrend, loadReviewsFromCloud, getDropExplanation, ackDropExplanation,
   /* PASO 4 · ruta de módulos + récord de racha */

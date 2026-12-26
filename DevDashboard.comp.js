@@ -79,6 +79,8 @@ function MaintenancePanel() {
   React.useEffect(() => { if (D.loadMaintenanceFromCloud) D.loadMaintenanceFromCloud().then(v => { if (v) { setM(v); setMsg(v.message || ''); } }); }, []);
 
   const flash = (t) => { setSaved(t); setTimeout(() => setSaved(''), 2200); };
+  const [nube, setNube] = React.useState(null);   // CIERRE-ENERO-V1: lo que de verdad ven los demás equipos
+  React.useEffect(() => { let vivo = true; setNube(null); D.checkMaintenanceCloud().then(r => { if (vivo) setNube(r); }); return () => { vivo = false; }; }, [m]);
   const toggle = () => {
     const next = D.setMaintenance({ active: !m.active, message: msg });
     setM(next);
@@ -114,6 +116,9 @@ function MaintenancePanel() {
           <button onClick={toggle} style={{width:'100%', border:'none', borderRadius:14, padding:'16px', fontFamily:"'Fredoka',sans-serif", fontWeight:700, fontSize:17, cursor:'pointer', color:'#fff', background: on ? 'linear-gradient(135deg,#43C463,#2EA84B)' : 'linear-gradient(135deg,#F06A78,#E0556A)', boxShadow:'0 4px 14px rgba(0,0,0,.12)'}}>
             {on ? '✅ Desactivar — reabrir la página' : '🛠️ Activar — cerrar la página por mantenimiento'}
           </button>
+          {nube && <div role="status" style={{marginTop:12, padding:'11px 14px', borderRadius:11, fontSize:14, fontWeight:700, lineHeight:1.5, color: nube.ok ? '#14532D' : '#8D0F18', background: nube.ok ? '#E9F8EE' : '#FFE3E1'}}>
+            {nube.ok ? <>☁️ Comprobado en la nube: para los demás la página está <b>{nube.active ? 'CERRADA' : 'ABIERTA'}</b>.</> : <>⚠️ No se pudo comprobar en la nube ({nube.error}). Los demás equipos pueden ver otra cosa.</>}
+          </div>}
           {saved && <div style={{marginTop:12, fontSize:13, fontWeight:700, color: on ? '#C0344A' : '#1B5E20', textAlign:'center'}}>{saved}</div>}
 
           <div style={{marginTop:22}}>

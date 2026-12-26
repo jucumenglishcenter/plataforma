@@ -232,7 +232,7 @@ function Forum({ user, groupOverride }) {
         <div className="welcome-text">
           <div className="eyebrow">{level.emoji} {level.code} · 💬 Foro</div>
           <h1>{group.name}</h1>
-          <p>{posts.length} publicación{posts.length === 1 ? '' : 'es'} · {pinned.length} fijada{pinned.length === 1 ? '' : 's'}</p>
+          <p>{posts.length} {posts.length === 1 ? 'publicación' : 'publicaciones'} · {pinned.length} fijada{pinned.length === 1 ? '' : 's'}</p>
         </div>
       </div>
 
