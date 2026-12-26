@@ -42,6 +42,7 @@
   ];
 
   function D() { return window.JUCUM_DATA || {}; }
+  function corte(student) { return window.JUCUM_AUD && window.JUCUM_AUD.es(student) ? '2000-01-01' : BOSQUE_DESDE; }   // AUDITOR-DIAS-V1
   function J() { return window.JUCUM_DAY; }
   function hoy() { return J().today(); }
   function diaDe(x) { return x ? J().of(x) : ''; }
@@ -112,7 +113,7 @@
     var trE = completed[mod.id + ':' + t.tr.id];
     var trOk = s === n;
     var rg = riegoDe(mod, t, completed, student);
-    var viejo = trOk && trE && trE.date && diaDe(trE.date) < BOSQUE_DESDE;
+    var viejo = trOk && trE && trE.date && diaDe(trE.date) < corte(student);
     var flor = trOk && (rg.ok || !!viejo);
     var listoDia = null, faltaMs = 0, listo = false;
     if (trOk && !flor) {
@@ -148,7 +149,7 @@
       if (!t || t.tr.id !== a.id) return false;
       var e = (completed || {})[mod.id + ':' + a.id];
       if (!e || !aprobado(e, a, student)) return false;
-      if (e.date && diaDe(e.date) < BOSQUE_DESDE) return false;
+      if (e.date && diaDe(e.date) < corte(student)) return false;
       return !riegoDe(mod, t, completed || {}, student).ok;
     } catch (x) { return false; }
   }
@@ -163,7 +164,7 @@
     return null;
   }
   function agua(student, completed) {
-    var desde = J().add(hoy(), -VENTANA); if (desde < BOSQUE_DESDE) desde = BOSQUE_DESDE;
+    var desde = J().add(hoy(), -VENTANA); if (desde < corte(student)) desde = corte(student);
     var porDia = {};
     var nube = (window.__JEC_DAYACT || {})[student.id] || {};
     var put = function (d, k) { if (!d || d < desde) return; if (!INPUT[tipoDe(k)]) return; (porDia[d] = porDia[d] || {})[k] = 1; };

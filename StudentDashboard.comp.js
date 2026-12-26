@@ -638,6 +638,7 @@ function StudentDashboard({ user, onLogout }) {
       {!showOnb && !celebrate && !alertKind && !dropExp && !taskDue && !muteModal && !badgeCeleb && !showPayNotice && surveyDue && <SurveyModal student={student} onDone={() => setSurveyDue(false)} />}
       {showPayNotice && window.PayNoticeModal && <PayNoticeModal status={acct} student={student} onClose={closePayNotice} onGo={() => { closePayNotice(); setView('payments'); }} />}
       {J2 && window.JLlegada && <JLlegada />}
+      {J2 && window.AuditorBarra && window.JUCUM_AUD.sesion() && <AuditorBarra student={student} />}
       {J2 && jVen === 'cuenta' && <JCuenta student={student} group={group} level={level} alerta={!!(acct.blocked || acct.state==='por_vencer' || acct.state==='aviso')} onClose={() => setJVen('')} onView={v => { setJVen(''); setView(v); }} onLogout={onLogout} />}
       {J2 && jVen === 'podio' && <JCampeones student={student} onClose={() => setJVen('')} />}
       {J2 && <JCabecera student={student} level={level} view={view} tick={todayMin + ':' + doneCount} abierto={sideOpen} onMenu={toggleSide} onCuenta={() => setJVen('cuenta')} onGo={setView} aviso={msgUnread + forumUnread} alerta={!!(acct.blocked || acct.state==='por_vencer' || acct.state==='aviso')} bell={bell} />}
@@ -691,7 +692,7 @@ function StudentDashboard({ user, onLogout }) {
         <PayBlockGate status={acct} student={student} setView={setView} onGo={() => setView('payments')} />
       ) : view === 'payments' ? (
         <StudentPayments user={user} onBack={() => setView('dashboard')} />
-      ) : view === 'profile' ? (
+      ) : view === 'profile' || (J2 && view === 'boletin') ? (
         <StudentProfile user={user} onBack={() => setView('dashboard')} />
       ) : view === 'tasks' ? (
         <StudentAssignments user={user} onBack={() => setView('dashboard')} />
@@ -703,7 +704,7 @@ function StudentDashboard({ user, onLogout }) {
           : <StudentExams user={user} onBack={() => setView('dashboard')} />
       ) : (view === 'avance' || view === 'report' || view === 'diagnosis') ? (
         <StudentAvance user={user} student={student} onBack={() => setView('dashboard')} />
-      ) : view === 'boletin' && window.StudentBoletin ? (
+      ) : view === 'boletin' && window.StudentBoletin && !J2 ? (
         <StudentBoletin user={user} student={student} onBack={() => setView('dashboard')} />
       ) : view === 'forum' ? (
         <>
@@ -1663,6 +1664,7 @@ function linkFor(a, mod, studentId, _dep) {
     const t = modTagFor(mod.id, stu);
     if (t) free += '&jucum_mtag=' + encodeURIComponent(t.label + (t.review ? ' · repaso' : ''));
   } catch (e) {}
+  try { if (window.JUCUM_AUD && window.JUCUM_AUD.es((window.JUCUM_DATA.STUDENTS || []).find(s => s.id === studentId))) { const u = window.JUCUM_AUD.estado(studentId).ult; if (u) free += '&jucum_salto=' + u; } } catch (e) {}   // AUDITOR-DIAS-V1
   return `${base}${sep}jucum_uid=${encodeURIComponent(studentId)}&jucum_mod=${encodeURIComponent(mod.id)}&jucum_act=${encodeURIComponent(a.id)}&jucum_kind=${encodeURIComponent(a.type||'')}${free}${lockQ}`;
 }
 function isLockHref(h) { return typeof h === 'string' && h.indexOf('#jlock:') === 0; }
@@ -2704,6 +2706,9 @@ function StudentPractice({ student, settings, onBack }) {
       {/* ── 5) Refuerzo opcional — realzado si falta meta y no hay pendientes ── */}
       <RefuerzoSection student={student} highlight={!metaMet && !hasPending} />
   </>);
+  /* IFAZ-P2-V1: diseño nuevo de Mi práctica */
+  const j2 = !!(window.JUCUM_UI && window.JPractica && window.JUCUM_UI.on(student.group)), mix = !!(window.NeuroPractice && window.JUCUM_MIX && window.JUCUM_MIX.enabledFor(student));
+  if (j2 && !mix) return <JPracticaSimple student={student} settings={settings} extras={extrasBlock} />;
   /* 🧠 NEURO-HOY-V1 (14-oct-2026) · Pre-A1: Mi práctica = 🎯 Hoy (Conexiones de Neuro: lo del profe + caja de errores
    * + ⭐ repasos de la semana) y 🧭 Explorar (ruta, repaso y actividades de siempre). Otros niveles: sin cambios. */
   if (window.NeuroPractice && window.JUCUM_MIX && window.JUCUM_MIX.enabledFor(student)) {

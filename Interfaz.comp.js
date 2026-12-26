@@ -66,7 +66,7 @@ function JCriterios({ x, onGo }) {
 }
 
 /* ── Cabecera + nave ── */
-const J_TIT = { dashboard: 'Inicio', practica: 'Mi práctica', tasks: 'Tareas', bosque: 'Mi bosque', exam: 'Examen', seguimiento: 'Mi seguimiento', avance: 'Mi avance', report: 'Mi avance', diagnosis: 'Mi avance', mensajes: 'Hablemos', forum: 'Foro', profile: 'Mi perfil', payments: 'Pagos', boletin: 'Mis notas' };
+const J_TIT = { dashboard: 'Inicio', practica: 'Mi práctica', tasks: 'Tareas', bosque: 'Mi bosque', exam: 'Examen', seguimiento: 'Mi seguimiento', avance: 'Mi avance', report: 'Mi avance', diagnosis: 'Mi avance', mensajes: 'Hablemos', forum: 'Foro', profile: 'Mi perfil', payments: 'Pagos', boletin: 'Mi perfil' };
 function JCabecera({ student, level, view, tick, abierto, onMenu, onCuenta, onGo, bell, aviso, alerta }) {
   const D = window.JUCUM_DATA, home = view === 'dashboard', pc = jPc();
   const [mini, setMini] = React.useState(false), [ver, setVer] = React.useState(false);

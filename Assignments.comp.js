@@ -1559,6 +1559,9 @@ function StudentAssignments({ user, onBack }) {
   const nPend = M.pend.length;
   const hasPendView = M.next || M.heroTask;
   const playA = playId && byId[playId];
+  /* IFAZ-P2-V1: misma lógica, diseño nuevo */
+  if (window.JTareas && window.JUCUM_UI && window.JUCUM_UI.on(student.group)) return <JTareas student={student} M={M} tab={tab} setTab={k => { setTab(k); setOpenId(null); if (k !== 'pend') setToast(''); }} go={go} openId={openId} cerrar={() => setOpenId(null)} fullCard={fullCard} toast={toast}
+    player={playA && <DocSetPlayer a={playA} student={student} onClose={() => { setPlayId(null); refresh(); }} />} />;
 
   return (
     <main>
@@ -1739,7 +1742,7 @@ function StudentTaskCard({ a, student, onChange }) {
     try { await Promise.resolve(window.JUCUM_TASKS.submitAssignment(a.id, student.id, { text: text.trim(), attachments })); }
     catch (e) { alert('No se pudo entregar: ' + (e && e.message ? e.message : 'inténtalo de nuevo')); setSaving(false); return; }
     finally { setSaving(false); }
-    if (window.JUCUM_NOTIF) window.JUCUM_NOTIF.pushNotif(student.id, { type:'achievement', title:'✅ Tarea entregada', body:`Entregaste "${a.title}". ¡+XP por tu esfuerzo!` });
+    if (window.JUCUM_NOTIF) window.JUCUM_NOTIF.pushNotif(student.id, { type:'achievement', title:'✅ Tarea entregada', body:`Entregaste "${a.title}". ¡Buen trabajo!` });
     onChange();
   };
 

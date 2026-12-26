@@ -250,7 +250,7 @@ function PayBlockGate({ status, student, onGo, setView }) {
           {m && m.total > 0 && <div style={{fontSize:14, margin:'4px 0'}}>📚 Llevas <b>{m.done} de {m.total}</b> actividades de tu módulo. ¡Te falta poco!</div>}
           {setView && <div className="row-flex" style={{gap:8, marginTop:10, flexWrap:'wrap'}}>
             <button className="btn-soft" onClick={() => setView('avance')}>📈 Ver mi avance</button>
-            {window.StudentBoletin && <button className="btn-soft" onClick={() => setView('boletin')}>📔 Mi boletín</button>}
+            {window.StudentBoletin && <button className="btn-soft" onClick={() => setView('boletin')}>{window.JPerfil ? '🎓 Mis niveles y notas' : '📔 Mi boletín'}</button>}
           </div>}
         </div>
       )}

@@ -16,6 +16,7 @@ function StudentProfile({ user, onBack }) {
   const totalActs = mods.reduce((s,m) => s + modCountActs(m, progress.completed, student).length, 0); /* PREEXAMEN-NO-CUENTA-V1 */
   const doneActs = mods.reduce((s,m) => s + modCountActs(m, progress.completed, student).filter(a => progress.completed[`${m.id}:${a.id}`]).length, 0);
 
+  if (window.JPerfil && window.JUCUM_UI && window.JUCUM_UI.on(student.group)) return <><JPerfil student={student} group={group} level={level} hechas={doneActs} total={totalActs} onClave={() => setShowPwd(true)} />{showPwd && <ChangePasswordModal username={student.username} onClose={() => setShowPwd(false)} />}</>;   // IFAZ-P2-V1
   return (
     <main>
       <button className="back-btn back-panel" onClick={onBack}>← Volver a mi panel</button>

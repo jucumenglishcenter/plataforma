@@ -486,6 +486,23 @@ function NeuroPractice({ student, settings, onBack, helpers, extras, explore, co
   );
 
   const pendN = N - connN;
+  /* IFAZ-P2-V1: misma lógica, con la guía de práctica del diseño nuevo */
+  if (window.JPractica && window.JUCUM_UI && window.JUCUM_UI.on(student.group)) {
+    const pasos = nodes.map(n => ({ k: n.i + n.key, it: n.it, mod: n.mod, a: n.a, ok: n.conn && (n.mm || n.pct >= 100), medio: n.conn ? !n.mm && n.pct < 100 : n.pct > 0, lbl: n.mm ? (n.conn ? (n.viaMat ? n.viaMatScore : n.prog && n.prog.graded != null ? n.prog.graded : 100) + ' %' : n.pct ? n.pct + ' %' : '') : (/%/.test(n.label) ? n.label.replace(/[✓↻%\s]/g, '') + ' %' : ''),
+      lock: n.locked, href: n.href, abrir: () => openNode(n), boton: n.mm && n.pct > 0 && !n.conn ? 'Seguir' : null, siempre: !!n.mm && n.conn && n.boxRdy > 0 }));
+    const ronda = pool > 0 && <div className="nx" style={{ gridTemplateColumns: '1fr', padding: '15px 16px' }}><div style={{ padding: 0 }}><b>{plan0.errs === pool ? '🧠 Repaso con Neuro' : '🧠 Ronda con Neuro'}</b><h4>{pool} {pool === 1 ? 'pregunta mezclada' : 'preguntas mezcladas'}</h4><p style={{ margin: 0 }}>{plan0.errs === pool ? 'Son las que fallaste. Ya puedes intentarlas de nuevo.' : 'Un poco de todo lo que te toca hoy.'} Unos {Math.max(1, Math.round(pool * MIX.CFG.secPerQ / 60))} min.</p><button type="button" className="go" onClick={() => start('mix')}>{plan0.errs === pool ? 'Repasar' : 'Empezar la ronda'}</button></div></div>;
+    const caja = box.total > 0 && <JFila e="🧠" t={box.ready ? (box.ready === 1 ? 'Ya volvió 1 pregunta' : `Ya volvieron ${box.ready} preguntas`) : box.total === 1 ? '1 pregunta está descansando' : `${box.total} preguntas están descansando`} s={box.ready ? 'Las que fallaste. Tócalas para repasarlas' : <>Vuelven en <NhClock to={box.next} onDone={onBoxReady} /></>} off={!box.ready} onClick={() => startBox()} />;
+    return <>
+      <JPractica student={student} settings={settings} hoy={<JGuia student={student} pasos={pasos} generico={tp.isGeneric} meta={si ? si.goal : target} arriba={<><JRiego student={student} />{ronda}{caja}</>}
+        abajo={<>{window.PracticeTaskStrip && <PracticeTaskStrip student={student} items={items} />}{extras}{bonus && <JAcc t="⭐ Repasos de la semana (opcional)"><div className="nh" style={{ padding: 0 }}>{bonus}</div></JAcc>}</>} />} />
+      {sheet && (() => { const n = nodes.find(x => x.key === sheet); return n && n.prog ? <NhSheet n={n} onClose={() => setSheet(null)} onMix={() => start('mix', n.key, n.viaMat)} onBox={() => startBox(n.key)}
+        onOpen={() => { setSheet(null); if (n.locked) { H.showLockToast && H.showLockToast(H.lockMsgOf(n.href)); return; } if (n.href && H.openMat) H.openMat(n.href); }} onReady={onBoxReady} /> : null; })()}
+      {run && window.MixedPlayer && <MixedPlayer uid={uid} mats={run.pool} run={run} setRun={setRun} color={colorOf(run.pool)} onFinish={finish} onAnswered={onAnswered} />}
+      {sum && window.MixedSummary && <MixedSummary uid={uid} mats={sum.pool} sum={sum} color={colorOf(sum.pool)}
+        pending={sum.mode === 'bonus' ? sum.pool.reduce((a, m) => a + MIX.matProgress(uid, m).pending, 0) : (MIX.buildSession(uid, allMats, 'mix', undefined, { skip: skipKeys, countOnly: true, extras: xMats }).n || 0)}
+        onAgain={() => start(sum.mode === 'bonus' ? 'bonus' : 'mix')} onClose={() => { setSum(null); refresh(); }} />}
+    </>;
+  }
   return (
     <main className="nh">
       <div className="ph">

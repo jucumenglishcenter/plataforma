@@ -143,6 +143,7 @@ function MiSeguimiento({ student, teacher }) {
   const nav = { width:34, height:34, borderRadius:10, border:'1.5px solid #E3DCC9', background:'#fff', fontWeight:900, fontSize:16, cursor:'pointer', fontFamily:'inherit', color:'#4A3A10' };
   const who = teacher ? segFirst(student) : null;
   const selList = selDay ? (byDay[selDay] || []) : [];
+  if (!teacher && window.JSeguimiento && window.JUCUM_UI && window.JUCUM_UI.on(student.group)) return <JSeguimiento student={student} F={F} seg={seg} cur={cur} go={go} cells={cells} byDay={byDay} worst={worst} cnt={cnt} selDay={selDay} setSel={setSel} selList={selList} hayItems={items.length > 0} />;   // IFAZ-P2-V1
   return (
     <div style={{display:'flex', flexDirection:'column', gap:12}}>
       <div style={{display:'flex', alignItems:'center', gap:10, flexWrap:'wrap'}}>
@@ -201,6 +202,7 @@ function MiSeguimiento({ student, teacher }) {
     </div>);
 }
 function StudentSeguimiento({ student, onBack }) {
+  if (window.JSeguimiento && window.JUCUM_UI && window.JUCUM_UI.on(student.group)) return <J2Pag student={student} ancho={jPc() ? 980 : 0}><MiSeguimiento student={student} /></J2Pag>;
   return (
     <main>
       <button className="back-btn back-panel" onClick={onBack}>← Volver al panel</button>

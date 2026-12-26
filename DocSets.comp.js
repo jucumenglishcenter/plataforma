@@ -719,7 +719,7 @@ function DocSetTaskCard({ a, student, onChange }) {
         {sub ? dsChip('✓ Entregada · ' + shown + '/100' + (nr ? ' provisional' : '') + (ex ? ' · no cuenta en tu promedio' : ''), '#E8F5E9', '#2E7D32') : late ? dsChip((ex ? '🔒 Cerró · ' : '⏰ Cerró · ') + dsFmt(a.dueAt), ex ? '#F2F0EA' : '#FFEBEE', ex ? '#6B6453' : '#C62828') : dsChip((ex ? '📅 Disponible hasta ' : '⏰ Entrega hasta ') + dsFmt(a.dueAt), ex ? '#F2F0EA' : '#FFF3E0', ex ? '#555' : '#E65100')}
         {ex && dsChip('✨ Extra · opcional', '#F3E5F5', '#7B1FA2')}
         {ro && dsChip('🔁 Otra oportunidad' + (ro.due ? ' · hasta ' + dsFmt(ro.due) : ''), DS_PURL, DS_PUR)}
-        {dsChip('✍️ ' + ds.items.length + ' ejercicios · +' + (a.xp || 40) + ' XP', '#F2F0EA', '#555')}
+        {dsChip('✍️ ' + ds.items.length + ' ejercicios' + (window.JTareas ? '' : ' · +' + (a.xp || 40) + ' XP'), '#F2F0EA', '#555')}
       </div>
       <div style={{ fontWeight: 900, fontSize: 15.5 }}>{a.title}</div>
       <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-soft)', margin: '3px 0 10px' }}>{ds.es || ds.en}{k ? ` · vas ${k}/${ds.items.length}` : ''}{nr ? ' · 📝 tu profe revisa ' + nr + ' respuesta' + (nr > 1 ? 's' : '') : ''}</div>
