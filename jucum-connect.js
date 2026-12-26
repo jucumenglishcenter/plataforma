@@ -225,6 +225,8 @@
   // memorizando respuestas). No aplica a resúmenes/quizlet (participación),
   // stories (sin nota) ni exámenes (vale el 1er intento).
   var GRADE_WINDOW_MS  = 30 * 60 * 1000;
+  /* AUDITOR-DIAS-V1: un auditor que adelantó días ya no espera por lo que hizo antes de adelantar */
+  var SALTO = Number(new URLSearchParams(location.search).get('jucum_salto')) || 0;
 
   // ── Leer identidad desde la URL ──
   var q = new URLSearchParams(location.search);
@@ -299,7 +301,7 @@
      * ancla de la ventana vive aquí, junto con QUÉ parte se calificó: repetir
      * otro audio/otra historia del mismo material ya no queda bloqueado. */
     var GRADE_KEY = 'jucum_grade_' + (uid || 'demo') + '_' + modId + '_' + actId;
-    function gradeAnchor() { try { return JSON.parse(localStorage.getItem(GRADE_KEY) || 'null'); } catch (e) { return null; } }
+    function gradeAnchor() { try { var g = JSON.parse(localStorage.getItem(GRADE_KEY) || 'null'); return g && SALTO && g.ts < SALTO ? null : g; } catch (e) { return null; } }
     function setGradeAnchor(part, score) {
       var ts = Date.now();
       try { localStorage.setItem(GRADE_KEY, JSON.stringify({ ts: ts, part: (part == null ? null : String(part)), score: score })); } catch (e) {}

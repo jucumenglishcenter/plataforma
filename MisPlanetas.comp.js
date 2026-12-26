@@ -101,7 +101,7 @@ const MP_DONE_SIN_NOTA = { 'df4b0fa8-048e-4840-999d-f6e73ec2657b': ['pa1-m1', 'p
  * no es el actual = planeta dominado aunque no tenga examen. Desde este día, solo el examen aprobado lo domina. */
 const MP_CORTE_DOMINADO = '2026-12-18';
 function mpLegacyDom(student, mod, focusId) {
-  if (!mod || !mod.id || mod.id === focusId || String(mod.id).indexOf('exam:') === 0) return false;
+  if (!mod || !mod.id || mod.id === focusId || String(mod.id).indexOf('exam:') === 0 || (window.JUCUM_AUD && window.JUCUM_AUD.es(student))) return false;
   try {
     const comp = (window.JUCUM_DATA.getStudentProgress(student.id) || {}).completed || {};
     const pre = mod.id + ':';

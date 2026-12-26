@@ -649,7 +649,7 @@ function getGroupSettings(groupId) {
   }
   // activeModuleId = el primero, por compatibilidad con código antiguo
   s.activeModuleId = s.activeModuleIds[0] || null;
-  return s;
+  return window.JUCUM_AUD ? window.JUCUM_AUD.ajustes(groupId, s) : s;   // AUDITOR-DIAS-V1: módulo que eligió este auditor
 }
 function setGroupSettings(groupId, partial) {
   let all = {};
@@ -855,16 +855,18 @@ function maintenanceLets(user, maint) {
  * no cuentan como días sin practicar y no bajan la constancia. Si alguien practicó ese día, sí le cuenta.
  * Los grupos de prueba no tienen pausa: ellos deben vivir las reglas completas. Otra pausa = otra línea aquí. */
 const STUDY_PAUSES = [{ from: '2026-12-23', to: '2027-01-17' }];
-function isPausedDay(day, groupId) {
-  return STUDY_PAUSES.some(p => day >= p.from && day <= p.to) && !isAuditGroup(groupId);
+function isPausedDay(day, groupId, studentId) {
+  /* AUDITOR-DIAS-V1: a un auditor solo le cuentan como falta los días que él mismo pidió simular */
+  if (isAuditGroup(groupId)) return !(studentId && window.JUCUM_AUD && window.JUCUM_AUD.esFalta(studentId, day));
+  return STUDY_PAUSES.some(p => day >= p.from && day <= p.to);
 }
 /* Días sin practicar entre la última práctica y hoy, descontando la pausa. Si no practicó hoy, mínimo 1 (nunca «Hoy» falso). */
-function idleDays(lastDay, today, groupId) {
+function idleDays(lastDay, today, groupId, studentId) {
   let raw = Math.max(0, Math.round((Date.parse(today + 'T00:00:00Z') - Date.parse(lastDay + 'T00:00:00Z')) / 86400000));
   if (!raw) return 0;
   let off = 0;
   for (let i = 1; i <= raw && i < 400; i++) {
-    if (isPausedDay(new Date(Date.parse(lastDay + 'T00:00:00Z') + i * 86400000).toISOString().slice(0, 10), groupId)) off++; /* día-ok */
+    if (isPausedDay(new Date(Date.parse(lastDay + 'T00:00:00Z') + i * 86400000).toISOString().slice(0, 10), groupId, studentId)) off++; /* día-ok */
   }
   return Math.max(1, raw - off);
 }
@@ -971,7 +973,7 @@ function _plan7Heredar(completed) {
 }
 /* ¿El alumno ya cerró este módulo con el orden antiguo? */
 function prea1ModuloCerrado(student, mod, completed) {
-  if (!student || !mod || student.level !== 'pre-a1') return false;
+  if (!student || !mod || student.level !== 'pre-a1' || isAuditGroup(student.group)) return false;
   completed = completed || ((getStudentProgress(student.id) || {}).completed) || {};
   const pref = mod.id + ':';
   const antiguo = Object.keys(completed).some(k => k.indexOf(pref) === 0 && completed[k] && String(completed[k].date || '9999') < PLAN7_CUTOVER);
@@ -989,7 +991,7 @@ function prea1ModuloCerrado(student, mod, completed) {
 const _plan7Vacio = new Set();
 /* Actividades de gramática (resumen y prácticas) que son 🎁 premio para este alumno en este módulo */
 function prea1Desbloqueados(student, mod, completed) {
-  if (!student || !mod || student.level !== 'pre-a1') return _plan7Vacio;
+  if (!student || !mod || student.level !== 'pre-a1' || isAuditGroup(student.group)) return _plan7Vacio;
   completed = completed || ((getStudentProgress(student.id) || {}).completed) || {};
   if (!prea1ModuloCerrado(student, mod, completed)) return _plan7Vacio;
   /* por TEMA: un tema que el alumno ya tenía hecho (con el orden antiguo o heredado) sigue normal;
@@ -1375,7 +1377,7 @@ function getRealInactiveDays(student) {
     // Fallback local (sin nube todavía): contar en día de PERÚ, no del navegador/UTC.
     if (prog.lastDay) {
       const todayPeru = peruDayStr();
-      return idleDays(prog.lastDay, todayPeru, student.group);   // PAUSA-V1
+      return idleDays(prog.lastDay, todayPeru, student.group, student.id);   // PAUSA-V1
     }
   } catch (e) {}
   return typeof student.lastActiveDays === 'number' ? Math.max(0, student.lastActiveDays) : 0;
@@ -1743,7 +1745,7 @@ function getStudentMastery(student, scopeIds, mopts) {
   for (let i = 0, n = 0; n < 7 && i < 200; i++) {   // PAUSA-V1: los días de pausa sin práctica no ocupan lugar en los 7
     const d = peruDay(Date.now() - i * 86400000);
     if (activeDays.has(d)) { active7++; n++; }
-    else if (!isPausedDay(d, student.group)) n++;
+    else if (!isPausedDay(d, student.group, student.id)) n++;
   }
   const constancy = Math.min(1, active7 / 5);
   let constancyFactor = 0.85 + 0.20 * constancy; // 0.85 (nunca) → 1.05 (constante)
@@ -2653,7 +2655,8 @@ function computeStreakInfo(student, todayMin) {
   /* RACHA-BLINDADA-V1: meta POR DÍA con el historial del grupo (script 36) → cambiar la meta no re-juzga días pasados. Sin historial = la meta actual. */
   const hist = Array.isArray(set.dailyTargetHist) ? set.dailyTargetHist : (grp && grp._settings && Array.isArray(grp._settings.dailyTargetHist) ? grp._settings.dailyTargetHist : null);
   const goal = hist && hist.length && ST.goalFor ? (d => ST.goalFor(hist, cur, d)) : cur;
-  return ST.compute(mins, goal, today, STREAK_CUTOVER, graceTo, d => isPausedDay(d, student.group));   // PAUSA-V1 ·   // RACHA-PREVIA-V1 + RACHA-DEVUELTA-V1
+  const aud = isAuditGroup(student.group);   // AUDITOR-DIAS-V1: sin fechas de corte, sus días se corren hacia atrás
+  return ST.compute(mins, goal, today, aud ? null : STREAK_CUTOVER, aud ? null : graceTo, d => isPausedDay(d, student.group, student.id));   // PAUSA-V1 ·   // RACHA-PREVIA-V1 + RACHA-DEVUELTA-V1
 }
 function getStreakXPTotal(studentId) {
   if (!_stkAgg) {

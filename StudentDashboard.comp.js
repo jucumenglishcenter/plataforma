@@ -638,6 +638,7 @@ function StudentDashboard({ user, onLogout }) {
       {!showOnb && !celebrate && !alertKind && !dropExp && !taskDue && !muteModal && !badgeCeleb && !showPayNotice && surveyDue && <SurveyModal student={student} onDone={() => setSurveyDue(false)} />}
       {showPayNotice && window.PayNoticeModal && <PayNoticeModal status={acct} student={student} onClose={closePayNotice} onGo={() => { closePayNotice(); setView('payments'); }} />}
       {J2 && window.JLlegada && <JLlegada />}
+      {J2 && window.AuditorBarra && window.JUCUM_AUD.sesion() && <AuditorBarra student={student} />}
       {J2 && jVen === 'cuenta' && <JCuenta student={student} group={group} level={level} alerta={!!(acct.blocked || acct.state==='por_vencer' || acct.state==='aviso')} onClose={() => setJVen('')} onView={v => { setJVen(''); setView(v); }} onLogout={onLogout} />}
       {J2 && jVen === 'podio' && <JCampeones student={student} onClose={() => setJVen('')} />}
       {J2 && <JCabecera student={student} level={level} view={view} tick={todayMin + ':' + doneCount} abierto={sideOpen} onMenu={toggleSide} onCuenta={() => setJVen('cuenta')} onGo={setView} aviso={msgUnread + forumUnread} alerta={!!(acct.blocked || acct.state==='por_vencer' || acct.state==='aviso')} bell={bell} />}
@@ -1663,6 +1664,7 @@ function linkFor(a, mod, studentId, _dep) {
     const t = modTagFor(mod.id, stu);
     if (t) free += '&jucum_mtag=' + encodeURIComponent(t.label + (t.review ? ' · repaso' : ''));
   } catch (e) {}
+  try { if (window.JUCUM_AUD && window.JUCUM_AUD.es((window.JUCUM_DATA.STUDENTS || []).find(s => s.id === studentId))) { const u = window.JUCUM_AUD.estado(studentId).ult; if (u) free += '&jucum_salto=' + u; } } catch (e) {}   // AUDITOR-DIAS-V1
   return `${base}${sep}jucum_uid=${encodeURIComponent(studentId)}&jucum_mod=${encodeURIComponent(mod.id)}&jucum_act=${encodeURIComponent(a.id)}&jucum_kind=${encodeURIComponent(a.type||'')}${free}${lockQ}`;
 }
 function isLockHref(h) { return typeof h === 'string' && h.indexOf('#jlock:') === 0; }

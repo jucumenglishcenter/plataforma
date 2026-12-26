@@ -879,7 +879,7 @@
       s.streak = streak;
       s.completedModules = completedModules;
       s.lastActiveDays = lastTs
-        ? (D.idleDays ? D.idleDays(dayStr(lastTs), dayStr(Date.now()), s.group)   // PAUSA-V1
+        ? (D.idleDays ? D.idleDays(dayStr(lastTs), dayStr(Date.now()), s.group, s.id)   // PAUSA-V1
           : Math.max(0, Math.round((Date.parse(dayStr(Date.now())) - Date.parse(dayStr(lastTs))) / DAY)))
         : null; // alumno sin práctica todavía → “Sin actividad aún” (nunca “Hoy” falso)
       // 📶 Última conexión REAL = lo más reciente entre su último ingreso

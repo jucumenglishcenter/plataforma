@@ -374,6 +374,7 @@ function mbCss() { if (document.getElementById('mb-css')) return; const el = doc
 function mbParams(student, mod, actId) {
   let free = '';
   try { const gs = window.JUCUM_DATA.getGroupSettings(student.group); if (gs && gs.unlockMode === 'free') free = '&jucum_free=1'; } catch (e) {}
+  try { if (window.JUCUM_AUD && window.JUCUM_AUD.es(student)) { const u = window.JUCUM_AUD.estado(student.id).ult; if (u) free += '&jucum_salto=' + u; } } catch (e) {}   // AUDITOR-DIAS-V1
   return `jucum_uid=${encodeURIComponent(student.id)}&jucum_mod=${encodeURIComponent(mod.id)}&jucum_act=${encodeURIComponent(actId)}&jucum_kind=grammar${free}`;
 }
 function mbRiegoHref(student, mod, p, modo) {
