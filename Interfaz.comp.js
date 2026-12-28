@@ -90,7 +90,9 @@ function JCabecera({ student, level, view, tick, abierto, onMenu, onCuenta, onGo
         <span className="cam">{bell}</span>
         {!home && <button type="button" className="yo" onClick={onCuenta} aria-label="Mi cuenta">{cara}</button>}
       </div>
-      {x && <JHtml tag="button" type="button" className={'bx na' + (mini ? ' mini' : '')} aria-label={x.t + '. ' + x.u} h={JUI().nave(x, student.level)} onClick={() => setVer(true)} />}
+      {/* NAVE-QUIETA-V1 (28-dic): la copia invisible guarda siempre el mismo alto. Si la barra al adelgazarse mueve la página, crece y se achica sin parar */}
+      {x && <div className="j2nv"><JHtml tag="div" className="bx na" aria-hidden="true" h={JUI().nave(x, student.level)} />
+        <JHtml tag="button" type="button" className={'bx na' + (mini ? ' mini' : '')} aria-label={x.t + '. ' + x.u} h={JUI().nave(x, student.level)} onClick={() => setVer(true)} /></div>}
       {ver && x && <JVentana student={student} titulo="Tu camino al examen" onClose={() => setVer(false)}><JCriterios x={x} onGo={v => { setVer(false); onGo(v); }} /></JVentana>}
     </div>
   );
