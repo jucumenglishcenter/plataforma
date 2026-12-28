@@ -247,7 +247,7 @@ function App() {
   const onLogout = () => {
     if (window.JUCUM_NAV) window.JUCUM_NAV.clearAll();
     setUser(null);
-    localStorage.removeItem('jucum_user');
+    localStorage.removeItem('jucum_user'); localStorage.removeItem('jucum_aud_equipo_v1');
     document.body.removeAttribute('data-level');
   };
 
@@ -294,9 +294,10 @@ function App() {
   // Con sesión iniciada: el dev SIEMPRE pasa (puede trabajar y apagar el modo).
   // AUDITORES-V1: también los grupos de prueba y, si el dev lo permite, el equipo. El resto queda fuera.
   if (maint.active && !(window.JUCUM_DATA.maintenanceLets ? window.JUCUM_DATA.maintenanceLets(user, maint) : user.role === 'dev')) return <MaintenanceScreen maint={maint} user={user} onLogout={onLogout} />;
-  if (user.role === 'admin') return <AdminDashboard user={user} onLogout={onLogout} />;
-  if (user.role === 'dev') return <DevDashboard user={user} onLogout={onLogout} />;
-  if (user.role === 'teacher') return <TeacherDashboard onLogout={onLogout} user={user} />;
+  const probar = window.AuditorEntrar && user.role !== 'student' ? <AuditorEntrar user={user} /> : null;   // INGRESO-UNICO-V1: el equipo prueba como alumno con su misma cuenta
+  if (user.role === 'admin') return <><AdminDashboard user={user} onLogout={onLogout} />{probar}</>;
+  if (user.role === 'dev') return <><DevDashboard user={user} onLogout={onLogout} />{probar}</>;
+  if (user.role === 'teacher') return <><TeacherDashboard onLogout={onLogout} user={user} />{probar}</>;
   // 🎓 Egresado (grupo finalizado y no marcado como “sigue activo”) → solo su pantalla de cierre
   if (window.JUCUM_GRAD && window.StudentGraduated && (window.JUCUM_GRAD.isGraduated(user.studentId) || (window.JUCUM_GRAD.isClosed && window.JUCUM_GRAD.isClosed(user.studentId)))) return <StudentGraduated user={user} onLogout={onLogout} />;
   return <StudentDashboard user={user} onLogout={onLogout} />;
@@ -315,11 +316,10 @@ function MaintenanceScreen({ maint, user, onLogout, onStaff }) {
       {foro.length > 0 && (
         <div className="mf">
           <div>El foro sigue abierto para {foro.map(g => g.name).join(' y ')}.</div>
-          <button type="button" className="mb" onClick={onStaff}>Entrar a mi foro</button>
         </div>
       )}
       {user ? <button type="button" className="ms" onClick={onLogout}>Cerrar sesión</button>
-        : <button type="button" className="ms" onClick={onStaff}>Acceso del equipo y auditores</button>}
+        : <button type="button" className="mb" onClick={onStaff}>Entrar</button>}
     </div>
   );
 }

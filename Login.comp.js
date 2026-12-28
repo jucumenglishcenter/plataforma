@@ -23,9 +23,6 @@ function LoginClasico({ onLogin }) {
       try {
         const res = await window.JUCUM_SB.login(username, password);
         if (!res.ok) { setErr(res.reason || 'Usuario o contraseña incorrectos.'); setBusy(false); return; }
-        const staffRoles = ['teacher', 'admin', 'dev'];
-        if (role === 'staff' && !staffRoles.includes(res.session.role)) { setErr('Esa cuenta no pertenece al equipo JUCUM.'); setBusy(false); return; }
-        if (role === 'student' && res.session.role !== 'student') { setErr('Esa cuenta es del equipo. Cambia a la pestaña Staff JUCUM.'); setBusy(false); return; }
         onLogin(res.session);
       } catch (e2) {
         setErr('Error de conexión: ' + e2.message);

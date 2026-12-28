@@ -138,23 +138,34 @@
     const c = await D().checkMaintenanceCloud(); if (!c.ok) throw new Error('se crearon, pero no se guardó la marca en Mantenimiento: ' + c.error);
     return { ng, nu };
   }
-  async function cambiarNivel(st, lv) {
+  /* AUDITOR-NIVELES-V1 (26-dic, pedido de Ari): cada auditor entra a los tres niveles con su mismo usuario; el avance de cada nivel se conserva */
+  async function ponNivel(id, lv) {
     const g = (D().GROUPS || []).find(x => (x.rawName || x.name) === grupoDe(lv) || (D().isAuditGroup(x.id) && x.level === lv && /auditor/i.test(x.rawName || x.name)));
     if (!g) throw new Error('no existe el grupo «' + grupoDe(lv) + '»');
-    const r = await SB().from('users').update({ group_id: g.id, level: lv }).eq('id', st.id); if (r.error) throw r.error;
-    const u = lee('jucum_user', {}); u.level = lv; u.groupId = g.id; pon('jucum_user', u);
+    const r = await SB().from('users').update({ group_id: g.id, level: lv }).eq('id', id); if (r.error) throw r.error;
+    return g.id;
   }
-  window.JUCUM_AUD = { VERSION: 'AUDITOR-DIAS-V1', NIV, PERSONAS, sesion, estado, guarda, trae, ajustes, esFalta, adelantar, aplica, esperas, crear, cambiarNivel, atras,
+  async function cambiarNivel(st, lv) { const g = await ponNivel(st.id, lv), u = lee('jucum_user', {}); u.level = lv; u.groupId = g; pon('jucum_user', u); }
+  /* INGRESO-UNICO-V1: el equipo pasa a su alumno de prueba con su misma cuenta y vuelve a su panel sin otra contraseña */
+  const EQ = 'jucum_aud_equipo_v1', YO = 'jucum_aud_yo_v1', equipo = () => lee(EQ, null);
+  const pruebas = () => (D().STUDENTS || []).filter(s => D().isAuditGroup(s.group));
+  const suyo = u => { const L = pruebas(), id = lee(YO, {})[u.id || u.username], pl = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), n = pl(u.name).split(/[^a-z]+/).concat(pl(u.username).split(/[^a-z]+/));
+    return L.find(s => s.id === id) || L.find(s => /^aud\./.test(s.username || '') && n.indexOf(pl(s.username).slice(4)) >= 0) || null; };
+  const probar = async (u, s, lv) => { const g = lv === s.level ? s.group : await ponNivel(s.id, lv); const y = lee(YO, {}); y[u.id || u.username] = s.id; pon(YO, y); pon(EQ, u);
+    pon('jucum_user', { role: 'student', studentId: s.id, name: s.fullName, username: s.username, level: lv, groupId: g }); if (window.JUCUM_NAV) window.JUCUM_NAV.clearAll(); location.reload(); };
+  const volver = () => { const u = equipo(); if (!u) return; pon('jucum_user', u); localStorage.removeItem(EQ); if (window.JUCUM_NAV) window.JUCUM_NAV.clearAll(); location.reload(); };
+  window.JUCUM_AUD = { equipo, pruebas, suyo, probar, volver, VERSION: 'AUDITOR-DIAS-V1', NIV, PERSONAS, sesion, estado, guarda, trae, ajustes, esFalta, adelantar, aplica, esperas, crear, cambiarNivel, atras,
     es: st => !!st && !!D() && D().isAuditGroup(st.group), pendiente: () => lee(PEND, null) };
 })();
 
 const AU_CSS = `
 .auchip{position:fixed;right:12px;bottom:12px;z-index:60;min-height:46px;padding:6px 16px;border:0;border-radius:24px;background:#14213d;color:#fff;font:800 14px/1.2 Nunito,sans-serif;box-shadow:0 4px 14px #0005;cursor:pointer}
+body:has(.aubar){padding-bottom:70px}.aubar{position:fixed;right:10px;bottom:10px;z-index:60;display:flex;align-items:center;gap:3px;padding:4px;border-radius:26px;background:#14213d;box-shadow:0 4px 14px #0005;max-width:calc(100vw - 20px);box-sizing:border-box}.aubar button{min-height:44px;min-width:44px;padding:0 11px;border:0;border-radius:22px;background:none;color:#fff;font:800 14px/1.1 Nunito,sans-serif;cursor:pointer}.aubar [aria-pressed=true]{background:#ffc928;color:#2b1c00}.aubar .auchip{position:static;box-shadow:none;border-left:1px solid #ffffff55;border-radius:0 22px 22px 0}
 .auven{display:grid;gap:18px;padding-bottom:8px;color:#1b2740}.auven h5{font:600 17px/1.25 Fredoka,sans-serif;margin:0 0 8px}.auven p{margin:0 0 10px;font-size:15px;line-height:1.5}
 .aufila{display:flex;flex-wrap:wrap;gap:8px}.aufila button,.auven select{min-height:46px;padding:0 16px;border:0;border-radius:14px;background:#e6eef8;color:#14213d;font:800 15px Nunito,sans-serif;cursor:pointer}.aufila [aria-pressed=true]{background:#0b3f93;color:#fff}.auven select{width:100%}
 .auven .ausi{background:#ffc928;color:#2b1c00;min-height:52px;width:100%;border:0;border-radius:15px;font:800 16px Nunito,sans-serif;box-shadow:0 3px 0 #d99a00;cursor:pointer}.auven .auno{background:none;border:0;min-height:46px;color:#0b3f93;font:800 15px Nunito,sans-serif;text-decoration:underline;cursor:pointer}
 .auven label{display:flex;gap:10px;align-items:flex-start;font-size:15px;font-weight:700;line-height:1.4;padding:8px 0;cursor:pointer}.auven label input{width:22px;height:22px;flex:none;margin:0}.auerr{background:#ffe3e1;color:#8d0f18;border-radius:12px;padding:11px 14px;font-weight:700}.auven button:disabled{opacity:.55;cursor:default}
-.aucen{text-align:center}.aucen .nro{margin:0 auto}`;
+.aufila.auniv button{flex:1;min-height:56px;background:#ffc928;color:#2b1c00;font-size:17px;box-shadow:0 3px 0 #d99a00}.aucen{text-align:center}.aucen .nro{margin:0 auto}`;
 
 /* ¿Hay otra ventana encima? Cualquier capa fija que cubra la pantalla cuenta (encuesta, avisos, llegada, foro…) */
 function auTapado() {
@@ -169,7 +180,7 @@ function AuditorBarra({ student }) {
   const A = window.JUCUM_AUD, D = window.JUCUM_DATA;
   const [ven, setVen] = React.useState('');            // '' · 'panel' · 'aviso'
   const [esp, setEsp] = React.useState(null), [paso, setPaso] = React.useState(''), [err, setErr] = React.useState('');
-  const [n, setN] = React.useState(1), [modo, setModo] = React.useState('libre'), [, pinta] = React.useState(0);
+  const [n, setN] = React.useState(1), [modo, setModo] = React.useState('libre'), [, pinta] = React.useState(0), [niv, setNiv] = React.useState('');
   const st = A.estado(student.id), ocupado = !!paso;
   React.useEffect(() => {
     if (!document.getElementById('au-css')) { const s = document.createElement('style'); s.id = 'au-css'; s.textContent = AU_CSS; document.head.appendChild(s); }
@@ -201,7 +212,11 @@ function AuditorBarra({ student }) {
   const avisos = <>{err && <div className="auerr" role="alert">{err}</div>}{paso && <p role="status"><b>{paso}</b></p>}</>;
   return (
     <>
-      <button type="button" className="auchip" onClick={() => setVen('panel')}>Auditoría{st.dias ? ' · +' + d(st.dias) : ''}</button>
+      <div className="aubar" role="group" aria-label="Nivel que quieres revisar">
+        {A.NIV.map(([k, t]) => <button key={k} type="button" disabled={ocupado} aria-pressed={student.level === k} onClick={() => { if (k !== student.level) { setNiv(t); setVen('nivel'); corre(() => A.cambiarNivel(student, k)); } }}>{t}</button>)}
+        <button type="button" className="auchip" onClick={() => setVen('panel')}>Auditoría</button>
+      </div>
+      {ven === 'nivel' && <JVentana student={student} titulo={'Ir a ' + niv} onClose={cierra}><div className="auven">{avisos}<p>Tu avance en este nivel se guarda. Puedes volver cuando quieras.</p></div></JVentana>}
       {ven === 'aviso' && esp && <JVentana student={student} titulo="Aviso para auditores" onClose={cierra}>
         <div className="auven aucen">
           {window.JUCUM_UI && window.JUCUM_UI.neuro && <JHtml h={window.JUCUM_UI.neuro('piensa', 130)} />}
@@ -213,10 +228,10 @@ function AuditorBarra({ student }) {
       {ven === 'panel' && <JVentana student={student} titulo="Auditoría" onClose={cierra}>
         <div className="auven">
           {avisos}
-          <section><h5>Nivel que quieres revisar</h5><div className="aufila">{A.NIV.map(([k, t]) => <button key={k} type="button" disabled={ocupado} aria-pressed={student.level === k} onClick={() => { if (k !== student.level) corre(() => A.cambiarNivel(student, k)); }}>{t}</button>)}</div></section>
+          {A.equipo() && <button type="button" className="ausi" disabled={ocupado} onClick={A.volver}>‹ Volver a mi panel</button>}
           {mods.length > 0 && <section><h5><label htmlFor="aumod" style={{ font: 'inherit', padding: 0 }}>Módulo en clase ahora</label></h5>
             <select id="aumod" disabled={ocupado} value={act1} onChange={e => { const v = e.target.value; corre(() => A.guarda(student.id, Object.assign({}, st, { mod: Object.assign({}, st.mod, { [student.level]: v }) }))); }}>{mods.map((m, i) => <option key={m.id} value={m.id}>{student.level === 'pre-a1' ? (i + 1) + '. ' : ''}{m.name}</option>)}</select></section>}
-          <section><h5>Adelantar días</h5>
+          <section><h5>Adelantar días</h5>{st.dias > 0 && <p>Ya adelantaste {d(st.dias)}.</p>}
             <div className="aufila">{[1, 2, 3, 7, 14, 30].map(x => <button key={x} type="button" disabled={ocupado} aria-pressed={n === x} onClick={() => setN(x)}>{d(x)}</button>)}</div>
             <div role="radiogroup" aria-label="Qué pasa con la racha" style={{ margin: '8px 0' }}>
               {[['libre', 'Mi racha se queda igual'], ['suma', 'Que esos días sumen a mi racha, como si hubiera practicado'], ['falta', 'Como si no hubiera entrado, para ver qué pasa cuando un alumno falta']].map(([k, t]) => <label key={k}><input type="radio" name="aumodo" disabled={ocupado} checked={modo === k} onChange={() => setModo(k)} />{t}</label>)}</div>
@@ -227,26 +242,46 @@ function AuditorBarra({ student }) {
   );
 }
 
+/* Panel del equipo → probar como alumno (solo mientras haya grupos de prueba marcados en Mantenimiento) */
+function AuditorEntrar({ user }) {
+  const A = window.JUCUM_AUD, [ven, setVen] = React.useState(false), [id, setId] = React.useState(''), [oc, setOc] = React.useState(''), [mal, setMal] = React.useState(''), L = A.pruebas(), yo = L.find(s => s.id === id) || A.suyo(user);
+  const ir = async (lv, t) => { setMal(''); setOc('Abriendo ' + t + '…'); try { await A.probar(user, yo, lv); } catch (e) { setOc(''); setMal('No se pudo entrar: ' + (e.message || 'sin conexión') + '. Vuelve a intentarlo.'); } };
+  React.useEffect(() => { if (!document.getElementById('au-css')) { const s = document.createElement('style'); s.id = 'au-css'; s.textContent = AU_CSS; document.head.appendChild(s); } }, []);
+  if (!L.length) return null;
+  const nom = s => String(s.fullName || s.username).replace(/\s*\(auditor[ií]a\)/i, '');
+  return (
+    <>
+      <button type="button" className="auchip" onClick={() => setVen(true)}>Probar como alumno</button>
+      {ven && <JVentana student={{ level: 'a1' }} titulo="Probar como alumno" onClose={() => setVen(false)}><div className="auven">
+        <section><h5>¿Quién eres?</h5><div className="aufila">{L.map(s => <button key={s.id} type="button" disabled={!!oc} aria-pressed={s === yo} onClick={() => setId(s.id)}>{nom(s)}</button>)}</div></section>
+        {yo && <section><h5>¿Qué nivel quieres revisar?</h5><div className="aufila auniv">{A.NIV.map(([k, t]) => <button key={k} type="button" disabled={!!oc} onClick={() => ir(k, t)}>{t}</button>)}</div></section>}
+        {oc && <p role="status"><b>{oc}</b></p>}{mal && <div className="auerr" role="alert">{mal}</div>}
+        <p>Adentro puedes cambiar de nivel cuando quieras. Para regresar, toca «Auditoría» y «Volver a mi panel».</p>
+      </div></JVentana>}
+    </>
+  );
+}
+
 /* Mantenimiento → crear a los auditores de una vez */
 function AuditorAltas({ onListo }) {
   const A = window.JUCUM_AUD; const [c, setC] = React.useState(''), [t, setT] = React.useState(''), [mal, setMal] = React.useState(false), [oc, setOc] = React.useState(false);
   const ir = async () => {
     setOc(true); setMal(false);
-    try { const r = await A.crear(c.trim(), setT); setT('Listo: ' + r.ng + ' grupos y ' + r.nu + ' usuarios nuevos, ya marcados como auditores. Recarga la página para verlos en la lista.'); setC(''); if (onListo) onListo(); }
+    try { const r = await A.crear(c.trim(), setT); setT('Listo: ' + r.ng + ' grupos y ' + r.nu + ' usuarios nuevos, ya marcados. Recarga la página para verlos en la lista.'); setC(''); if (onListo) onListo(); }
     catch (e) { setMal(true); setT('No se terminó: ' + (e.message || 'sin conexión') + '. Puedes volver a tocar el botón: no se repite lo que ya se creó.'); }
     setOc(false);
   };
   return (
     <div style={{ margin: '14px 0', border: '1px solid #E0D6CF', borderRadius: 11, padding: '13px 14px', fontSize: 14, lineHeight: 1.55 }}>
-      <b>Crear a los auditores de la familia JUCUM</b>
-      <div style={{ margin: '4px 0 10px' }}>Crea los grupos Auditoría Pre-A1, A1 y A2 y los usuarios {A.PERSONAS.map(p => 'aud.' + p[0].toLowerCase()).join(', ')}. Todos empiezan con la contraseña que escribas aquí.</div>
-      <label htmlFor="auclave" style={{ display: 'block', fontWeight: 700, marginBottom: 5 }}>Contraseña para los auditores (mínimo 6 letras o números)</label>
+      <b>Crear los alumnos de prueba de la familia JUCUM</b>
+      <div style={{ margin: '4px 0 10px' }}>Crea los grupos Auditoría Pre-A1, A1 y A2 y los usuarios {A.PERSONAS.map(p => 'aud.' + p[0].toLowerCase()).join(', ')}. Todos entran a los tres niveles con su mismo usuario. Quien ya tiene cuenta del equipo no necesita esa contraseña: entra con la suya y toca «Probar como alumno».</div>
+      <label htmlFor="auclave" style={{ display: 'block', fontWeight: 700, marginBottom: 5 }}>Contraseña para quien no tiene cuenta del equipo (mínimo 6 letras o números)</label>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <input id="auclave" type="text" autoComplete="off" value={c} onChange={e => setC(e.target.value)} style={{ flex: '1 1 180px', minHeight: 44, border: '1px solid #B9AEA6', borderRadius: 11, padding: '0 12px', fontSize: 16 }} />
-        <button type="button" onClick={ir} disabled={oc || c.trim().length < 6} style={{ minHeight: 44, padding: '0 18px', border: 0, borderRadius: 11, background: oc || c.trim().length < 6 ? '#D8D2CC' : '#14213d', color: oc || c.trim().length < 6 ? '#4a4540' : '#fff', fontWeight: 800, cursor: 'pointer' }}>{oc ? 'Creando…' : 'Crear auditores'}</button>
+        <button type="button" onClick={ir} disabled={oc || c.trim().length < 6} style={{ minHeight: 44, padding: '0 18px', border: 0, borderRadius: 11, background: oc || c.trim().length < 6 ? '#D8D2CC' : '#14213d', color: oc || c.trim().length < 6 ? '#4a4540' : '#fff', fontWeight: 800, cursor: 'pointer' }}>{oc ? 'Creando…' : 'Crear alumnos de prueba'}</button>
       </div>
       {t && <div role="status" style={{ marginTop: 10, fontWeight: 700, color: mal ? '#8D0F18' : '#14532D' }}>{t}</div>}
     </div>
   );
 }
-window.AuditorBarra = AuditorBarra; window.AuditorAltas = AuditorAltas;
+window.AuditorBarra = AuditorBarra; window.AuditorEntrar = AuditorEntrar; window.AuditorAltas = AuditorAltas;

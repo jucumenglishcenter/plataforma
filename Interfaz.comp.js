@@ -243,7 +243,7 @@ function JCampeones({ student, onClose }) {
 /* ── Ingreso: la familia en Tingo María + la nave de Neuro ── */
 function JIngreso({ onLogin }) {
   const U = JUI(), pc = jPc(), [cl] = React.useState(U.hora);
-  const [staff, setStaff] = React.useState(false), [user, setUser] = React.useState(''), [pass, setPass] = React.useState(''), [ver, setVer] = React.useState(false), [olv, setOlv] = React.useState(false), [busy, setBusy] = React.useState(false), [va, setVa] = React.useState(''), [err, setErr] = React.useState(null);
+  const [user, setUser] = React.useState(''), [pass, setPass] = React.useState(''), [ver, setVer] = React.useState(false), [olv, setOlv] = React.useState(false), [busy, setBusy] = React.useState(false), [va, setVa] = React.useState(''), [err, setErr] = React.useState(null);
   const falla = (k, t) => { setErr([k, t]); setBusy(false); };
   const entra = async e => {
     e.preventDefault(); if (busy) return; setErr(null);
@@ -252,9 +252,8 @@ function JIngreso({ onLogin }) {
     let res;
     try { res = await window.JUCUM_SB.login(user, pass); } catch (x) { return falla('g', 'No hay conexión. Revisa tu internet y vuelve a intentar.'); }
     if (!res.ok) { const t = res.reason || ''; return falla(/contrase/i.test(t) ? 'p' : /usuario/i.test(t) ? 'u' : 'g', /contrase/i.test(t) ? 'Esa no es tu contraseña. Inténtalo otra vez.' : /usuario/i.test(t) ? 'Ese usuario no existe. Revisa que esté bien escrito y sin espacios.' : t || 'No se pudo entrar. Vuelve a intentar.'); }
+    /* INGRESO-UNICO-V1 (26-dic, pedido de Ari): una sola puerta; la cuenta decide si abre el panel del equipo o el área del alumno */
     const eq = ['teacher', 'admin', 'dev'].includes(res.session.role);
-    if (staff && !eq) return falla('g', 'Esta cuenta no es del equipo JUCUM. Entra como alumno.');
-    if (!staff && eq) return falla('g', 'Esta cuenta es del equipo JUCUM. Entra desde «Soy del equipo».');
     const quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
     if (eq || quieto || !U.on(res.session.groupId)) return onLogin(res.session);
     setVa(String(res.session.name || '').split(' ')[0]);
@@ -270,13 +269,13 @@ function JIngreso({ onLogin }) {
           <JHtml tag="span" className="n1" h={U.tira('p12-familia-celebra', pc ? 186 : 176, 'La familia JUCUM', va ? '' : 'quie')} />
           <div className="tx">
             <form className={'fin' + (err ? ' mal' : '')} onSubmit={entra}>
-              <h3>{staff ? 'Equipo JUCUM' : '¡Qué bueno verte!'}</h3><p>{staff ? 'Entra a tu panel.' : 'Entra y sigue con tu inglés.'}</p>{E('g')}
+              <h3>¡Qué bueno verte!</h3><p>Entra con tu usuario y contraseña.</p>{E('g')}
               <label htmlFor="ius">Usuario</label><input id="ius" type="text" value={user} onChange={e => setUser(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} className={err && err[0] === 'u' ? 'e' : ''} />{E('u')}
               <label htmlFor="ipw">Contraseña</label><span className="pwd"><input id="ipw" type={ver ? 'text' : 'password'} value={pass} onChange={e => setPass(e.target.value)} autoComplete="current-password" className={err && err[0] === 'p' ? 'e' : ''} /><button type="button" onClick={() => setVer(v => !v)} aria-label={(ver ? 'Ocultar' : 'Ver') + ' la contraseña'}>{ver ? 'Ocultar' : 'Ver'}</button></span>{E('p')}
               <button type="submit" className="ienv" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button>
-              {olv ? <p className="iol">{staff ? 'Pídele a Administración que te dé una nueva.' : 'Tu teacher o Administración te dan una nueva. Pídesela en clase o por WhatsApp.'}</p> : <button type="button" className="lk" onClick={() => setOlv(true)}>Olvidé mi contraseña</button>}
+              {olv ? <p className="iol">Tu teacher o Administración te dan una nueva. Pídesela en clase o por WhatsApp.</p> : <button type="button" className="lk" onClick={() => setOlv(true)}>Olvidé mi contraseña</button>}
             </form>
-            <div className="ipi"><span>{staff ? '' : '¿No tienes usuario? Pídeselo a tu teacher.'}</span><span className="i2l"><button type="button" className="lk" onClick={() => { setStaff(s => !s); setErr(null); setOlv(false); }}>{staff ? '‹ Soy alumno' : 'Soy del equipo'}</button></span></div>
+            <div className="ipi"><span>¿No tienes usuario? Pídeselo a tu teacher.</span></div>
           </div>
         </div>
         {va && <><p className="hol" role="status">{U.saludo(cl)}, {va}!</p><JHtml h={U.viaje(cl, pc, 'cielo')} /></>}

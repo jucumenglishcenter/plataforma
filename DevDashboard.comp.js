@@ -131,9 +131,9 @@ function MaintenancePanel() {
           <div style={{marginTop:22}}>
             <div style={{fontSize:11, fontWeight:800, textTransform:'uppercase', letterSpacing:'.05em', color:'#6B6B6B', marginBottom:7}}>Quién entra con la página cerrada</div>
             <label style={{display:'flex', gap:10, alignItems:'center', padding:'10px 12px', border:'1px solid #E0D6CF', borderRadius:11, fontSize:14, fontWeight:700, cursor:'pointer'}}>
-              <input type="checkbox" checked={!!m.staff} onChange={() => patch(c => ({ staff: !c.staff }), 'Guardado.')} /> Teachers y administración
+              <input type="checkbox" checked={!!m.staff} onChange={() => patch(c => ({ staff: !c.staff }), 'Guardado.')} /> Equipo JUCUM (teachers y administración)
             </label>
-            <div style={{fontSize:13, fontWeight:600, color:'#6B6B6B', margin:'14px 0 7px', lineHeight:1.5}}><b>Grupos de prueba (auditores).</b> Sus alumnos entran y usan la plataforma como cualquier estudiante. Marca solo grupos creados para probar: sus alumnos pueden adelantar los días.</div>
+            <div style={{fontSize:13, fontWeight:600, color:'#6B6B6B', margin:'14px 0 7px', lineHeight:1.5}}><b>Grupos de prueba.</b> Con ellos, el equipo usa la plataforma como alumno desde su misma cuenta, con el botón «Probar como alumno». Marca solo grupos creados para probar: ahí se pueden adelantar los días.</div>
             {window.AuditorAltas && <AuditorAltas onListo={() => D.loadMaintenanceFromCloud().then(v => v && setM(v))} />}
             {window.JUCUM_FORUM && window.JUCUM_FORUM.closedForumGroups && window.JUCUM_FORUM.closedForumGroups().length > 0 && <div style={{fontSize:13, fontWeight:700, color:'#6B4200', background:'#FFF4D6', borderRadius:11, padding:'9px 12px', marginBottom:8}}>💬 También entran, solo a su pantalla de cierre y su foro: {window.JUCUM_FORUM.closedForumGroups().map(g => g.name).join(', ')}.</div>}
             <div style={{display:'grid', gap:6, maxHeight:260, overflowY:'auto'}}>
