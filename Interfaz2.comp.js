@@ -8,7 +8,8 @@ const jPctDe = e => { const D = window.JUCUM_DATA; return e ? (D.scorePct ? D.sc
 const jHoyP = t => new Date((t == null ? Date.now() : t) - 5 * 3600e3).toISOString().slice(0, 10);
 const jIr = v => { try { window.dispatchEvent(new CustomEvent('jucum-go', { detail: { view: v } })); } catch (e) {} };
 const J_EMO = { story: '📗', dialog: '📗', reading: '📖', listening: '🎧', summary: '📘', quizlet: '🃏' };
-const jEmo = a => J_EMO[a.type] || (/transform/i.test(a.name || a.label) ? '🔁' : /identif/i.test(a.name || a.label) ? '🔎' : /orden/i.test(a.name || a.label) ? '🧩' : '✏️');
+const J_ACT = { 'act-escucha': '👂', 'act-detectives': '🔍', 'act-caza': '🎯', 'act-palabras': '🎩', 'act-mensaje': '✉️' };   // ACTIVIDADES-EXTRA-V1
+const jEmo = a => J_ACT[a.id || a.activityId] || J_EMO[a.type] || (/transform/i.test(a.name || a.label) ? '🔁' : /identif/i.test(a.name || a.label) ? '🔎' : /orden/i.test(a.name || a.label) ? '🧩' : '✏️');
 function JFila({ e, t, s, u, onClick, href, off }) {
   const c = <><em>{e}</em><div><b>{t}</b>{s && <span className={u ? 'u' : 'm'}>{s}</span>}</div>{!off && <i>›</i>}</>;
   return href ? <a className="r" href={href}>{c}</a> : off ? <div className="r" style={{ opacity: .75 }}>{c}</div> : <button type="button" className="r" onClick={onClick}>{c}</button>;
@@ -95,12 +96,12 @@ function jModelo(student, mod) {
     const cerr = !e && lk.locked && (lk.sum && lk.prev === lk.sum ? !lib : (!tch && a.open !== true)), nada = !a.url && !quizletGames(a).length;
     const bq = pasa && B && B.pendiente(student, mod, a, C) ? B.estadoTema(student, mod, B.temaDeAct(mod, a), C, (window.__JEC_DAYACT || {})[student.id]) : null;
     const t = /^\s*([TG]\d+|★)/i.test(a.group || '') && (a.type === 'grammar' || a.type === 'summary') ? a.group : null;
-    const nm = (a.name || '') + ' ' + (a.group || ''), h = a.extra ? 'X' : /escucha y escribe|dictado|writing|escribir/i.test(nm) || a.type === 'writing' || a.type === 'dictation' ? 'W' : { story: 'L', dialog: 'L', reading: 'L', listening: 'E', quizlet: 'V' }[a.type] || 'G';
-    return { a, h, t, pct: typeof (e || {}).score === 'number' && !bajo ? jPctDe(e) : null, st: bq ? (bq.listo ? 'agua' : 'esp') : pasa ? 'done' : e ? 'redo' : nada ? 'prep' : cerr ? 'locked' : 'open', msg: lk.msg, bq, reg: regalo.has(a.id), href: nada ? null : linkFor(a, mod, student.id) };
+    const nm = (a.name || '') + ' ' + (a.group || ''), h = a.hab ? a.hab : a.extra ? 'X' : /escucha y escribe|dictado|writing|escribir/i.test(nm) || a.type === 'writing' || a.type === 'dictation' ? 'W' : { story: 'L', dialog: 'L', reading: 'L', listening: 'E', quizlet: 'V' }[a.type] || 'G';
+    return { a, h, t, x: !!a.extra, pct: typeof (e || {}).score === 'number' && !bajo ? jPctDe(e) : null, st: bq ? (bq.listo ? 'agua' : 'esp') : pasa ? 'done' : e ? 'redo' : nada ? 'prep' : cerr ? 'locked' : 'open', msg: lk.msg, bq, reg: regalo.has(a.id), href: nada ? null : linkFor(a, mod, student.id) };
   });
   const T = []; I.forEach(x => { if (!x.t) return; let t = T.find(z => z.g === x.t); if (!t) { const m = x.t.match(/^\s*([TG]\d+|★)\s*·?\s*(.*)$/i); T.push(t = { g: x.t, c: m[1].toUpperCase(), n: m[2] || x.t, it: [], reg: x.reg }); } t.it.push(x); });
   T.forEach(t => { t.ag = t.it.find(x => x.st === 'agua'); t.es = t.it.find(x => x.st === 'esp'); t.ok = t.it.every(x => x.st === 'done'); });
-  const cta = x => !x.reg && x.h !== 'X', nx = I.find(x => x.st === 'redo' && cta(x) && !isLockHref(x.href)) || I.find(x => x.st === 'open' && cta(x) && !isLockHref(x.href)) || null;
+  const cta = x => !x.reg && !x.x, nx = I.find(x => x.st === 'redo' && cta(x) && !isLockHref(x.href)) || I.find(x => x.st === 'open' && cta(x) && !isLockHref(x.href)) || null;
   if (nx && nx.st === 'open') nx.sig = true;
   return { I, T, nx, cur: nx && nx.t ? T.find(t => t.g === nx.t) : T.find(t => !t.ok && !t.ag && !t.es && t.it.some(x => x.st !== 'locked')) || null };
 }
@@ -116,7 +117,7 @@ function JAlbum({ student, mod, onQuiz, regalo }) {
     : x.href ? <a className={className} href={x.href} {...p}>{children}</a> : <span className={className} {...p}>{children}</span>;
   const tag = x => ({ done: '✓', agua: '💧', esp: '⏳', redo: x.pct != null ? x.pct + '%' : '↻', locked: '🔒', prep: '…' })[x.st];
   const est = x => x.st === 'done' ? '✓ ' + (x.pct != null ? x.pct + ' %' : 'Hecho') : x.st === 'redo' ? `Tienes ${x.pct == null ? 'poco' : x.pct + ' %'}. Repítela para llegar a ${mn} %` : x.st === 'agua' ? 'Aprobada. Riégala en Mi bosque' : x.st === 'esp' ? 'Aprobada. Podrás regarla en ' + bosqueFalta(x.bq.faltaMs) : x.st === 'locked' ? (x.msg || `Se abre al aprobar lo anterior con ${mn} %`) : x.st === 'prep' ? 'Se está preparando' : x.sig ? 'Es lo que sigue' : 'Ábrela cuando quieras';
-  const Stk = ({ x }) => <Mat x={x} className={x.st === 'open' ? '' : x.st === 'prep' ? 'locked' : x.st} aria-label={x.a.name + '. ' + est(x)}><i className="pz1" style={{ fontStyle: 'normal' }}>{jEmo(x.a)}{tag(x) ? <em>{tag(x)}</em> : null}</i>{jNom(x.a.name, mod)}</Mat>;
+  const Stk = ({ x }) => <Mat x={x} className={x.st === 'open' ? '' : x.st === 'prep' ? 'locked' : x.st} aria-label={x.a.name + '. ' + est(x)}><i className="pz1" style={{ fontStyle: 'normal' }}>{jEmo(x.a)}{tag(x) ? <em>{tag(x)}</em> : null}</i>{jNom(x.a.name, mod)}{x.x && x.h !== 'X' ? <small style={{ display: 'block', fontWeight: 800, color: '#6b4a00' }}>⭐ Extra</small> : null}</Mat>;
   const etapa = (t, k) => {
     const l = t.it.filter(x => (x.a.type === 'summary') === (k === 'A')); if (!l.length) return <span key={k}></span>;
     const d = l.filter(x => x.st === 'done').length, st = d === l.length ? 'done' : l.some(x => x.st === 'redo') ? 'redo' : l.some(x => x.sig) ? 'next' : l.some(x => x.st === 'agua') ? 'agua' : l.some(x => x.st === 'esp') ? 'agua esp' : l.every(x => x.st === 'locked' || x.st === 'prep') ? 'locked' : '';
@@ -132,12 +133,21 @@ function JAlbum({ student, mod, onQuiz, regalo }) {
   const nx = m.nx, x0 = nx && <div className="nx"><div><b>{nx.st === 'redo' ? '↻ Mejora tu nota' : '▶ Lo que sigue'}</b><h4>{jNom(nx.a.name, mod)}</h4><p style={{ margin: 0 }}>{nx.st === 'redo' ? est(nx) + '.' : nx.t ? (m.T.find(t => t.g === nx.t) || {}).n : ({ L: 'Lee con calma y entiende la historia.', E: 'Entrena tu oído.', V: 'Aprende las palabras del módulo.' })[nx.h] || ''}</p><Mat x={nx} className="go">{nx.st === 'redo' ? 'Repetir' : 'Empezar'}</Mat></div><JHtml h={JUI().tira('p01-giuliana-practica', 150, 'Giuliana')} /></div>;
   return { sigue: x0 || <div className="big"><b>¡Álbum completo!</b> Terminaste todo lo de este módulo.</div>, habil: <>
     {regalo}
-    {J_HAB.map(([k, e, n]) => { const l = m.I.filter(x => x.h === k); if (!l.length) return null; const c = l.filter(x => !x.reg), d = c.filter(x => x.st === 'done').length, p = c.length ? Math.round(d / c.length * 100) : 100, o = abierta === k;
-      return <div className="ab" key={k}><button type="button" aria-expanded={o} onClick={() => setOp(o ? '' : k)}><span className="rg" style={{ '--p': p + '%' }}><b>{p}%</b></span><span><h4>{e} {n}</h4><span className="m">{d} de {c.length} {c.length === 1 ? 'sticker' : 'stickers'}{k === 'G' && m.T.length ? ` · ${m.T.length} temas` : ''}</span></span><span>{o ? '▴' : '▾'}</span></button>
+    {J_HAB.map(([k, e, n]) => { const l = m.I.filter(x => x.h === k); if (!l.length) return null; const c = l.filter(x => !x.reg && !x.x), nEx = l.filter(x => x.x).length, d = c.filter(x => x.st === 'done').length, dx = l.filter(x => x.x && x.st === 'done').length, p = c.length ? Math.round(d / c.length * 100) : nEx ? Math.round(dx / nEx * 100) : 100, o = abierta === k;
+      return <div className="ab" key={k}><button type="button" aria-expanded={o} onClick={() => setOp(o ? '' : k)}><span className="rg" style={{ '--p': p + '%' }}><b>{p}%</b></span><span><h4>{e} {n}</h4><span className="m">{c.length || !nEx ? `${d} de ${c.length} ${c.length === 1 ? 'sticker' : 'stickers'}` : ''}{k === 'G' && m.T.length ? ` · ${m.T.length} temas` : ''}{nEx ? `${c.length ? ' · ' : ''}⭐ ${c.length ? '' : dx + ' de '}${nEx} ${nEx > 1 ? 'extras' : 'extra'}` : ''}</span></span><span>{o ? '▴' : '▾'}</span></button>
         {o && (k === 'G' ? grama(l.filter(x => !x.t)) : <div className="sk">{l.map(x => <Stk key={x.a.id} x={x} />)}</div>)}</div>; })}
     {m.I.some(x => x.h === 'X') && <div className="ab x"><button type="button" aria-expanded={abierta === 'X'} onClick={() => setOp(abierta === 'X' ? '' : 'X')}><span style={{ fontSize: 34, textAlign: 'center' }}>⭐</span><span><h4>Extra</h4><span className="m">Opcional. No cambia tu avance</span></span><span>{abierta === 'X' ? '▴' : '▾'}</span></button>{abierta === 'X' && <div className="sk">{m.I.filter(x => x.h === 'X').map(x => <Stk key={x.a.id} x={x} />)}</div>}</div>}
     {etp && <JVentana student={student} titulo={`${etp[0].c} · ${etp[1] === 'A' ? 'Aprende' : 'Practica'}`} onClose={() => setEtp(null)}><p style={{ margin: 0 }}>{etp[0].n}</p>{etp[2].map(x => <Mat key={x.a.id} x={x} className="r"><em>{x.st === 'locked' ? '🔒' : jEmo(x.a)}</em><div><b>{x.a.name}</b><span className={x.st === 'redo' ? 'u' : 'm'}>{est(x)}</span></div>{x.st !== 'locked' && <i>›</i>}</Mat>)}</JVentana>}
   </> };
+}
+/* ⭐ ACTIVIDADES-EXTRA-V1: tarjeta «Mis extras» (Mi avance) */
+function JExtras({ student }) {
+  const D = window.JUCUM_DATA, foco = D.getFocusModuleId(student), mod = (D.MODULE_CATALOG[student.level] || []).find(m => m.id === foco), [P, setP] = React.useState(null);
+  React.useEffect(() => { let v = true; try { window.JUCUM_SB.getClient().from('activity_parts').select('module_id,activity_id,part,score').eq('user_id', student.id).eq('module_id', foco).like('activity_id', 'act-%').then(r => { if (v) setP((r && r.data) || []); }, () => {}); } catch (e) {} return () => { v = false; }; }, [student.id, foco]);
+  if (!mod) return null; const L = jModelo(student, mod).I.filter(x => x.x); if (!L.length) return null;
+  const mn = jMinimo(student), n = x => new Set((P || []).filter(p => p.activity_id === x.a.id && p.part > 0 && p.part < 5 && p.score >= mn).map(p => p.part)).size;
+  return <div className={'j2' + (jPc() ? ' pc' : '')} data-l={student.level} style={{ marginBottom: 16 }}><div className="c"><h4>⭐ Mis extras · {L.filter(x => x.st === 'done').length} de {L.length}</h4><p style={{ margin: '4px 0 8px' }}>{mod.emoji} {mod.name}. Cuentan para tu práctica diaria. No son obligatorias para terminar el módulo.</p>
+    {L.map(x => <JFila key={x.a.id} e={jEmo(x.a)} t={(x.st === 'done' ? '✓ ' : '') + x.a.name} s={[P && x.a.id !== 'act-palabras' ? n(x) + ' de 4 stories' : '', x.pct != null ? 'Mejor nota ' + x.pct + ' %' : 'Todavía no la juegas'].filter(Boolean).join(' · ')} href={x.href || undefined} off={!x.href} />)}</div></div>;
 }
 const J_EST = { done: '✓ Terminado', cur: 'En clase ahora', lock: 'Se abre en clase', ph: 'Próximamente' };
 function JExplorar({ student, settings }) {
@@ -260,4 +270,5 @@ function JPerfil({ student, group, level, hechas, total, onClave }) {
     {pal && <JVentana student={student} titulo="Mis palabras guardadas" onClose={() => setPal(false)}>{pals.length ? pals.map(p => { const w = U.palabras(student.level)[+p.split(':')[1]]; return w ? <div className="c" key={p}><b lang="en" style={{ font: '600 19px Fredoka,sans-serif' }}>{w[1]}</b><p style={{ margin: 0 }}>{w[2]}</p></div> : null; }) : <p style={{ margin: 0 }}>Todavía no guardas palabras. La palabra del día está en Inicio.</p>}</JVentana>}
   </J2Pag>;
 }
+window.JExtras = JExtras;
 Object.assign(window, { J2Pag, JGuia, JRiego, JPractica, JPracticaSimple, JTareas, JSeguimiento, JPerfil, JNiveles, JFila, JAcc });

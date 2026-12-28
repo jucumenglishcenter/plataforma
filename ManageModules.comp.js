@@ -13,6 +13,7 @@ const MM_TYPES = [
   { v:'grammar',   l:'📝 Práctica de gramática (con quiz)' },
   { v:'summary',   l:'📚 Resumen de gramática (+5 MCQ)' },
   { v:'quizlet',   l:'🃏 Quizlet / Vocabulario' },
+  { v:'activity',  l:'🎮 Actividad (tipo examen)' },   // ACTIVIDADES-EXTRA-V1
 ];
 
 /* Una actividad cuenta como "con material" si tiene URL. El Quizlet no usa URL:
@@ -31,7 +32,9 @@ function ManageModules({ onBack }) {
   const refresh = () => setTick(t => t + 1);
   const mods = MODULE_CATALOG[level] || [];
 
-  const persist = (mod, idx) => {
+  const nivelActual = level;
+  const persist = (mod, idx) => persistEn(level, mod, idx);
+  const persistEn = (level, mod, idx) => {
     if (window.JUCUM_SYNC?.pushModule) window.JUCUM_SYNC.pushModule(level, mod, idx);
     try { localStorage.setItem('jucum_module_catalog_cache', JSON.stringify(MODULE_CATALOG)); } catch {}
   };
@@ -67,10 +70,27 @@ function ManageModules({ onBack }) {
     refresh();
   };
 
+  /* 📥 IMPORTAR-TODO-V1 (28-dic-2026): lee los catálogos de los tres niveles de una vez. Usa la misma regla que importar uno por uno
+   * (actualiza el módulo del mismo nombre y conserva su id; crea los que faltan). Si uno solo falla al leerse, no guarda nada. */
+  const [todo, setTodo] = mmUseState(null);
+  const importarTodo = async () => {
+    const REP = [['pre-a1', 'Pre-a1', 7], ['a1', 'A1', 5], ['a2', 'A2', 5]], L = [];
+    REP.forEach(([lv, r, n]) => { for (let m = 1; m <= n; m++) L.push({ lv, u: `https://jucumenglishcenter.github.io/${r}/m${m}/catalogo.json` }); });
+    if (!confirm('Se van a leer los 17 catálogos de GitHub (Pre-A1, A1 y A2). Los módulos que ya existen se actualizan y conservan las notas; los que faltan se crean. Los nombres, los temas, las actividades y los enlaces quedan como en GitHub. ¿Continuar?')) return;
+    setTodo({ t: 'Leyendo los catálogos…' });
+    try {
+      const cats = await Promise.all(L.map(x => fetch(x.u + '?t=' + Date.now()).then(r => { if (!r.ok) throw new Error(x.u + ' (HTTP ' + r.status + ')'); return r.json(); }).then(c => { if (!c || !(c.module || c.name) || !Array.isArray(c.activities) || !c.activities.length) throw new Error(x.u + ' está vacío'); return c; })));
+      for (let i = 0; i < cats.length; i++) { handleImport(cats[i], L[i].lv); await new Promise(r => setTimeout(r, 60)); }   // la pausa evita dos ids iguales al crear
+      setTodo({ ok: 1, t: '✅ Listo: ' + cats.length + ' módulos importados. Espera unos segundos antes de cerrar para que terminen de guardarse.' });
+    } catch (e) { setTodo({ t: '⚠ No se importó nada. ' + (e.message === 'Failed to fetch' ? 'Revisa tu internet y vuelve a intentar.' : 'Falló ' + e.message + '. Si recién subiste los archivos, espera un par de minutos.') }); }
+  };
+
   /* Importa un catalogo.json publicado junto a los materiales en GitHub Pages.
    * Si ya existe un módulo con el mismo nombre en este nivel → lo actualiza
    * (conserva su id, no rompe el progreso); si no → lo crea. */
-  const handleImport = (cat) => {
+  const handleImport = (cat, lvl) => {
+    const level = lvl || nivelActual, mods = MODULE_CATALOG[level] || (MODULE_CATALOG[level] = []);
+    const persist = (mod, idx) => persistEn(level, mod, idx);
     const valid = new Set(MM_TYPES.map(t => t.v));
     const acts = (cat.activities || []).map((a, i) => ({
       id: String(a.id || ('imp' + i)),
@@ -84,6 +104,7 @@ function ManageModules({ onBack }) {
       quizOrdenar: String(a.quizOrdenar || '').trim() || undefined,
       open: a.open === true || undefined,
       latent: a.latent === true || undefined,
+      extra: a.extra === true || undefined, hab: /^[LEGVW]$/.test(a.hab || '') ? a.hab : undefined,   // ACTIVIDADES-EXTRA-V1
       /* 🔁 PREA1-PLAN7-V1: notas que viajan desde las actividades viejas ("Módulo|id") */
       antes: Array.isArray(a.antes) && a.antes.length ? a.antes.map(x => String(x)) : undefined,
     }));
@@ -121,10 +142,13 @@ function ManageModules({ onBack }) {
           <p>Crea los módulos de cada nivel y pega las URLs de tus materiales de GitHub.</p>
         </div>
         <div className="mm-head-btns" style={{display:'flex', gap:10, flexWrap:'wrap'}}>
-          <button className="btn-settings" onClick={() => setImporting(true)}>📥 Importar catálogo</button>
+          <button className="btn-settings" onClick={importarTodo} disabled={!!todo && /^Leyendo/.test(todo.t)}>📥 Importar los 17 módulos</button>
+          <button className="btn-settings" onClick={() => setImporting(true)}>📥 Importar un catálogo</button>
           <button className="btn-settings" onClick={() => setEditing('new')}>+ Nuevo módulo</button>
         </div>
       </div>
+
+      {todo && <div className="settings-hint" role="status" style={{margin:'10px 0', fontWeight:800, fontSize:14}}>{todo.t}</div>}
 
       <div className="mm-tabs">
         {Object.entries(LEVELS).map(([k, lv]) => (
@@ -181,7 +205,7 @@ function ManageModules({ onBack }) {
           levelLabel={(LEVELS[level] || {}).code || level}
           existingNames={mods.map(m => m.name.trim().toLowerCase())}
           onClose={() => setImporting(false)}
-          onImport={handleImport}
+          onImport={cat => handleImport(cat)}
         />
       )}
     </main>
@@ -220,7 +244,8 @@ function ModuleFormModal({ mod, onClose, onSave }) {
         quizVocabulario2:(a.quizVocabulario2||'').trim() || undefined,
         quizTraducir:(a.quizTraducir||'').trim() || undefined,
         quizOrdenar:(a.quizOrdenar||'').trim() || undefined,
-        open:a.open || undefined, latent:a.latent || undefined })),
+        open:a.open || undefined, latent:a.latent || undefined,
+        extra:a.extra || undefined, hab:a.hab || undefined, antes:a.antes || undefined })),   // ACTIVIDADES-EXTRA-V1 (antes: ya no se pierde al editar)
     });
   };
 
@@ -272,6 +297,7 @@ function ModuleFormModal({ mod, onClose, onSave }) {
                     <input className="input-text" placeholder="URL del material (GitHub Pages)" value={a.url||''} onChange={e => setAct(i,'url',e.target.value)} />
                   )}
                   <div className="mm-act-btns">
+                    {a.type === 'activity' && <button type="button" className="att-btn" aria-pressed={!!a.extra} title="Extra: no cuenta en el avance. Obligatoria: cuenta en el avance y el apto." onClick={() => setAct(i, 'extra', a.extra ? undefined : true)}>{a.extra ? '⭐ Extra' : '✓ Obligatoria'}</button>}
                     <button type="button" className="att-btn" onClick={() => moveAct(i,-1)} disabled={i===0}>↑</button>
                     <button type="button" className="att-btn" onClick={() => moveAct(i,1)} disabled={i===acts.length-1}>↓</button>
                     <button type="button" className="att-btn" style={{borderColor:'#EF9A9A',color:'#C62828'}} onClick={() => delAct(i)}>✕</button>

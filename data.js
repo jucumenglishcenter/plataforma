@@ -908,10 +908,16 @@ function levelOfModule(moduleId) {
  * - Sin nota (participación: story/quizlet) → siempre cuenta como hecha.
  * - Con nota → solo si llega al umbral del nivel. Se juzga en cada lectura. */
 /* PREEXAMEN-NO-CUENTA-V1 (29-nov-2026): el 🧭 pre-examen no es nota → solo cuenta para el avance del módulo si el alumno YA lo hizo (caso Emir: 20/21 sin nada que hacer) */
+/* ⭐ ACTIVIDADES-EXTRA-V1 (28-dic-2026 · pedido de la usuaria): materiales con "extra": true en el catálogo. Se ven en su
+ * habilidad y en «Mis extras», están siempre abiertos y dan XP, pero NO cuentan en el % del módulo, el apto, los candados,
+ * las insignias ni en «por mejorar». Para volver obligatoria una actividad: Módulos › Editar › quitar ⭐ Extra. */
+function isExtraAct(a) { return !!(a && a.extra); }
+window.isExtraAct = isExtraAct;
 function modCountActs(mod, completed, student) {
   let acts = (mod && mod.activities) || [];
   const FX = window.JUCUM_EXAMFLOW;
   if (FX && FX.isPreexamActivity) acts = acts.filter(a => !FX.isPreexamActivity(a)); /* SIN-PREEXAMEN-V1: fuera siempre, aunque ya lo haya hecho */
+  acts = acts.filter(a => !isExtraAct(a)); /* ACTIVIDADES-EXTRA-V1 */
   /* 🎁 PREA1-PLAN7-V1: en un módulo que el alumno cerró con el orden antiguo, los temas que el plan nuevo le
    * agregó son un PREMIO desbloqueado: no cuentan como pendientes ni bajan su avance. */
   const regalo = prea1Desbloqueados(student, mod, completed);
@@ -1142,7 +1148,7 @@ function markActivityComplete(studentId, moduleId, activityId, score, minutes, m
 /* ── Bloque C · Gamification ─────────────────────────────────────── */
 
 /* XP awarded per activity type */
-const XP_BASE = { story:10, reading:25, listening:20, grammar:15, quizlet:10 };
+const XP_BASE = { story:10, reading:25, listening:20, grammar:15, quizlet:10, activity:15 };
 
 /* ── Lectura (Stories/Diálogos) · XP por TIEMPO, progresivo y con tope ──────
  * Krashen: lo importante es el tiempo de input, no "aprobar". No hay meta de
@@ -1718,7 +1724,7 @@ function getStudentMastery(student, scopeIds, mopts) {
   if (Array.isArray(scopeIds) && scopeIds.length) { const sc = mods.filter(m => scopeIds.includes(m.id)); if (sc.length) scope = sc; }
   let total = 0, done = 0, scoreSum = 0, scoreN = 0, partN = 0, partial = 0;
   scope.forEach(m => { const regalo = prea1Desbloqueados(student, m, completed); (m.activities || []).forEach(a => {   // PREA1-PLAN7-V1
-    if (regalo.has(a.id)) return;
+    if (regalo.has(a.id) || isExtraAct(a)) return;   // ACTIVIDADES-EXTRA-V1
     total++;
     const e = completed[`${m.id}:${a.id}`];
     if (e && _bosquePendiente(student, m, a, completed)) return;   // 🌳 BOSQUE-V1: el Transform cuenta al FLORECER (riego)
@@ -1884,7 +1890,7 @@ function getStudentReadiness(student, opts) {
   COMPETENCIES.forEach(c => {
     let total = 0, done = 0, sSum = 0, sN = 0, pN = 0;
     mods.forEach(mod => { const regalo = prea1Desbloqueados(student, mod, completed); (mod.activities || []).forEach(a => {   // PREA1-PLAN7-V1
-      if (!c.types.includes(a.type) || regalo.has(a.id)) return;
+      if (!c.types.includes(a.type) || regalo.has(a.id) || isExtraAct(a)) return;
       total++;
       const e = completed[`${mod.id}:${a.id}`];
       if (e && _bosquePendiente(student, mod, a, completed)) return;   // 🌳 BOSQUE-V1
@@ -2153,7 +2159,7 @@ function getModuleStats(student, module) {
   let total = 0, done = 0, sSum = 0, sN = 0, pN = 0;
   const regalo = prea1Desbloqueados(student, module, completed);   // PREA1-PLAN7-V1
   (module.activities || []).forEach(a => {
-    if (regalo.has(a.id)) return;
+    if (regalo.has(a.id) || isExtraAct(a)) return;   // ACTIVIDADES-EXTRA-V1
     total++;
     const e = completed[`${module.id}:${a.id}`];
     if (e && (entryPassed(e, student.level, student.group) || isLowStakesType(a.type))) { done++; if (typeof e.score === 'number' && a.type !== 'story' && !isLowStakesType(a.type)) { const pct = scorePct(e.score); sSum += pct; sN++; } else pN++; }
@@ -2237,7 +2243,7 @@ function getActivitiesToImprove(student) {
       /* 25-sep-2026 · Notas de módulos/actividades que YA NO existen en el catálogo (se
        * reimportaron con otro id: p. ej. a1-m1, a1-mmqr1zw5o) salían con su id crudo
        * ("reading", "t2-id") y al tocar "Repetir" no pasaba nada (caso Fabrizio). */
-      if (!act) return;
+      if (!act || isExtraAct(act)) return;   // ACTIVIDADES-EXTRA-V1
       if (isLowStakesType(act.type)) return;   // resúmenes/quizlet no se exigen a umbral
       out.push({ moduleId, activityId, pct, name: act ? act.name : activityId, type: act ? act.type : '', moduleName: mod ? mod.name : '' });
     }
@@ -2364,7 +2370,7 @@ function getDueReviews(student) {
     if (allow && !allow.has(r.moduleId)) return;
     const mod = mods.find(m => m.id === r.moduleId);
     const act = mod && (mod.activities || []).find(a => a.id === r.activityId);
-    if (!act) return;
+    if (!act || isExtraAct(act)) return;   // ACTIVIDADES-EXTRA-V1
     const last = r.history[r.history.length - 1];
     out.push({
       moduleId: r.moduleId, activityId: r.activityId,
@@ -2767,7 +2773,7 @@ function latentGate(mod, a, i, progress, level) {
 function isLowStakesActivity(a) { return !!a && (a.type === 'summary' || a.type === 'quizlet'); }
 function getActivityLock(student, mod, a, progress) {
   const open = { locked: false, prev: null };
-  if (!student || !mod || !a) return open;
+  if (!student || !mod || !a || isExtraAct(a)) return open;   // ACTIVIDADES-EXTRA-V1: siempre abierta
   const grp = student.group || student.closedGroup || null;
   const gs = (grp && getGroupSettings(grp)) || {};
   const mode = gs.unlockMode || 'sequential';
@@ -2785,6 +2791,7 @@ function getActivityLock(student, mod, a, progress) {
   if (mode === 'custom' && (gs.unlockedActivities || []).includes(`${mod.id}:${a.id}`)) return { ...open, sum: sumQ };
   const FX = window.JUCUM_EXAMFLOW;
   const vis = (mod.activities || []).filter(x => {
+    if (isExtraAct(x)) return false;   // ACTIVIDADES-EXTRA-V1: una extra nunca es «la anterior»
     if (!FX || !FX.isPreexamActivity || !FX.isPreexamActivity(x)) return true;
     return false; /* SIN-PREEXAMEN-V1 */
   });

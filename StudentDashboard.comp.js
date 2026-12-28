@@ -317,7 +317,9 @@ function StudentDashboard({ user, onLogout }) {
     : ((settings.activeModuleIds && settings.activeModuleIds.length) ? settings.activeModuleIds : (settings.activeModuleId ? [settings.activeModuleId] : []));
   const activeModules = allModules.filter(m => activeIds.includes(m.id));
   const activeModule = activeModules[0] || allModules[0];
-  const [view, setViewRaw] = React.useState(() => (window.JUCUM_NAV ? window.JUCUM_NAV.load('student', 'dashboard') : 'dashboard'));
+  const [view, setViewRaw] = React.useState(() => { /* IR-PRACTICA-V1: los materiales vuelven con ?ir=practica */
+    try { const u = new URL(location.href); if (u.searchParams.get('ir') === 'practica') { u.searchParams.delete('ir'); history.replaceState(null, '', u.pathname + u.search + u.hash); try { sessionStorage.setItem('jucum_nh_tab_v1', 'ex'); } catch (e) {} return 'practica'; } } catch (e) {}
+    return (window.JUCUM_NAV ? window.JUCUM_NAV.load('student', 'dashboard') : 'dashboard'); });
   React.useEffect(() => { if (window.JUCUM_NAV) window.JUCUM_NAV.save('student', view); }, [view]);
   /* 📋 TAREA-MATERIAL-V1: una fila de tarea en la práctica pide ir a 📝 Tareas */
   React.useEffect(() => { const go = (e) => { const v = e && e.detail && e.detail.view; if (v) { setViewRaw(v); try { window.scrollTo(0, 0); } catch (x) {} } }; window.addEventListener('jucum-go', go); return () => window.removeEventListener('jucum-go', go); }, []);
@@ -703,7 +705,7 @@ function StudentDashboard({ user, onLogout }) {
         window.MisPlanetas ? <MisPlanetas student={student} onBack={() => setView('dashboard')} onPractice={() => setView('practica')} onTasks={() => setView('tasks')} />
           : <StudentExams user={user} onBack={() => setView('dashboard')} />
       ) : (view === 'avance' || view === 'report' || view === 'diagnosis') ? (
-        <StudentAvance user={user} student={student} onBack={() => setView('dashboard')} />
+        <>{window.JExtras && <main style={{paddingBottom:0}}><JExtras student={student} /></main>}<StudentAvance user={user} student={student} onBack={() => setView('dashboard')} /></>
       ) : view === 'boletin' && window.StudentBoletin && !J2 ? (
         <StudentBoletin user={user} student={student} onBack={() => setView('dashboard')} />
       ) : view === 'forum' ? (

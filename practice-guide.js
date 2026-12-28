@@ -12,11 +12,11 @@
 (function () {
   'use strict';
 
-  var TYPE_ICON = { story:'📖', reading:'📕', listening:'🎧', grammar:'✍️', summary:'🧠', quizlet:'🗂️' };
+  var TYPE_ICON = { story:'📖', reading:'📕', listening:'🎧', grammar:'✍️', summary:'🧠', quizlet:'🗂️', activity:'🎮' };
   // Orden pedagógico: vocabulario → story → comprensión → escucha → resumen → gramática
   var TYPE_RANK = { quizlet:1, story:2, reading:3, listening:4, summary:5, grammar:6 };
   // tipo de actividad → "método" del instructivo oficial
-  var KIND_OF = { story:'reading', reading:'reading', listening:'listening', grammar:'grammar', summary:'summary', quizlet:'vocab' };
+  var KIND_OF = { story:'reading', reading:'reading', listening:'listening', grammar:'grammar', summary:'summary', quizlet:'vocab', activity:'activity' };
   var MIN_OF = { reading:15, listening:14, grammar:12, summary:8, vocab:10 };
 
   function rankOf(a) { return (TYPE_RANK[a.type] || 7) + (/transform|p3/i.test(a.label || '') ? 0.3 : /identif|p2/i.test(a.label || '') ? 0.2 : 0.1); }
@@ -139,6 +139,7 @@
     var lv = DEFAULT_STEPS[(level || '').toLowerCase()] || DEFAULT_STEPS['a1'];
     if (kind === 'vocab') return vocabStd();
     if (kind === 'summary') return summaryStd(group);
+    if (kind === 'activity') return { es: { lines: ['Si la actividad usa una story, léela antes; también puedes abrirla mientras juegas.', 'Responde con calma: la nota sale de tu primer intento.', 'Si fallas, lee la pista y vuelve a intentarlo.', 'Al final, practica las que fallaste.'] }, en: { lines: ['If the activity uses a story, read it first. You can also open it while you play.', 'Take your time: your score comes from your first try.', 'If you make a mistake, read the hint and try again.', 'At the end, practice the ones you missed.'] } };   // ACTIVIDADES-EXTRA-V1
     return lv[kind] || { es: { lines: [] }, en: { lines: [] } };
   }
 

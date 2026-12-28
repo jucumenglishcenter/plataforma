@@ -39,7 +39,7 @@
 
   function allActsDone(student, mod) {
     var d = D(); var comp = ((d.getStudentProgress && d.getStudentProgress(student.id)) || {}).completed || {};
-    var acts = mod.activities || []; if (!acts.length) return null;
+    var acts = (mod.activities || []).filter(function (a) { return !a.extra; }); if (!acts.length) return null; /* ACTIVIDADES-EXTRA-V1 */
     var last = null;
     for (var i = 0; i < acts.length; i++) {
       var e = comp[mod.id + ':' + acts[i].id];
