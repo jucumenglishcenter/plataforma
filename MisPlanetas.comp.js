@@ -269,14 +269,16 @@ function MisPlanetas({ student, onBack, onPractice, onTasks }) {
   const cloud = useMpCloud(student);
   const [open, setOpen] = React.useState(null);
   const [celebrate, setCelebrate] = React.useState(null);
-  const [showAll, setShowAll] = React.useState(false);   // PLANETAS-TODOS-V1 · zoom a mis planetas / ver los que faltan
+  const [showAll, setShowAll] = React.useState(!!(window.JUCUM_AUD && window.JUCUM_AUD.todo && window.JUCUM_AUD.todo(student)));   // PLANETAS-TODOS-V1 · zoom a mis planetas / ver los que faltan
   const lvl = MP_LVL[student.level] || String(student.level).toUpperCase();
   const ready = cloud.rows !== null;
   const { list, cur } = ready ? mpPlanets(student, cloud.rows) : { list: [], cur: -1 };
+  const audT = !!(window.JUCUM_AUD && window.JUCUM_AUD.todo && window.JUCUM_AUD.todo(student));   // AUDITOR-TODO-V1: todos los planetas abiertos, cada uno con su examen
+  if (audT) list.forEach(p => { if (['none', 'next', 'miss', 'lock'].indexOf(p.kind) >= 0) p.kind = 'dom'; });
   const golds = list.filter(p => p.kind === 'gold' || p.kind === 'dom').length, total = list.length, all = total > 0 && golds === total;
   /* celebración una sola vez por examen aprobado (clave chiquita); los aprobados hace más de 14 días se marcan sin festejo */
   React.useEffect(() => {
-    if (!ready || celebrate) return;
+    if (!ready || celebrate || audT) return;
     const KEY = 'jucum_planetas_vistos_v1';
     let seen = {}; try { seen = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
     const mine = seen[student.id] = seen[student.id] || [];
@@ -311,6 +313,7 @@ function MisPlanetas({ student, onBack, onPractice, onTasks }) {
   const curP = cur >= 0 ? list[cur] : null;
   const msg = (() => {
     /* PLANETAS-TODOS-V1: sin recuadro «Meta»; Neuro solo habla cuando hay algo que hacer con el examen */
+    if (audT) return <span>Todos los planetas están abiertos para ti. Toca uno para dar su examen.</span>;
     if (all) return <span>¡Lo logramos! Completaste todo <b>{lvl}</b>. 🎉</span>;
     if (!curP) return <span>¡Vamos! Tu próximo examen aparecerá aquí.</span>;
     const last = cur === total - 1 ? <><b>¡Es el último examen de {lvl}!</b> </> : null;
@@ -348,7 +351,7 @@ function MisPlanetas({ student, onBack, onPractice, onTasks }) {
             </div>
             {rest > 0 ? <button type="button" className="mas" onClick={() => setShowAll(true)}>▼ Ver {rest === 1 ? 'el planeta que falta' : 'los ' + rest + ' planetas que faltan'}</button>
               : (showAll && cur >= 0 && cur < total - 1) ? <button type="button" className="mas" onClick={() => setShowAll(false)}>▲ Ver solo mis planetas</button> : null}
-            <MpFuel student={student} p={curP} onPractice={onPractice} onTasks={onTasks} />
+            {!audT && <MpFuel student={student} p={curP} onPractice={onPractice} onTasks={onTasks} />}
           </>}
       </div></div>
       {open != null && list[open] && <MpSheet p={list[open]} i={open} student={student} lvl={lvl} onClose={() => setOpen(null)} onPractice={onPractice} onTasks={onTasks} />}
@@ -499,12 +502,14 @@ function MpSheet({ p, i, student, lvl, onClose, onPractice, onTasks }) {
   }
   /* 📊 EXAM-REPORTE-V1: «Lo que más te costó» (sus partes y sus preguntas falladas) al tocar el planeta del examen rendido */
   if (window.ErStudentBlock && att && !att.fromProgress && !att._parcial && ex && !p.noGrade && !p.byMan) body = <>{body}<ErStudentBlock student={student} exam={ex} att={att} mod={p.mod} /></>;
+  const audV = (window.JUCUM_AUD && window.JUCUM_AUD.todo && window.JUCUM_AUD.todo(student)) && p.kind === 'dom'; if (audV) tit = title;   // AUDITOR-TODO-V1
   const X = window.JUCUM_EXAMS;
   const canUp = !!(inf.win && F.winEffectiveOpen && F.winEffectiveOpen(inf.win) && X && X.canTakeWindow && X.canTakeWindow(student, inf.win) && window.TaskFilePicker && p.kind !== 'lock');
   return (
     <JVentana student={student} titulo={tit} onClose={onClose}><div className="mpz">
       <div className="cb1"><MpImg p={p} i={i} student={student} w={58} /><div><b>{p.mod.name}</b><span className="m">{p.final ? 'Final' : p.label} · {lvl}</span></div></div>
-      {body}
+      {audV ? null : body}
+      {(window.JUCUM_AUD && window.JUCUM_AUD.todo && window.JUCUM_AUD.todo(student)) && window.AuditorPlaneta && p.kind !== 'soon' && <AuditorPlaneta student={student} p={p} />}
       {canUp && <MpUpload w={inf.win} student={student} />}
     </div></JVentana>);
 }

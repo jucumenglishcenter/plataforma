@@ -90,12 +90,13 @@ function JRiego({ student }) {
 /* Estado de cada actividad de un módulo (misma regla que la lista de siempre) */
 function jModelo(student, mod) {
   const D = window.JUCUM_DATA, prog = D.getStudentProgress(student.id), C = prog.completed || {}, set = D.getGroupSettings(student.group) || {}, F = window.JUCUM_EXAMFLOW, B = window.JUCUM_BOSQUE;
+  const tdo = !!(window.JUCUM_AUD && window.JUCUM_AUD.todo && window.JUCUM_AUD.todo(student));   // AUDITOR-TODO-V1
   const lib = set.unlockMode === 'free', abre = new Set(set.unlockedActivities || []), regalo = window.prea1Desbloqueados ? window.prea1Desbloqueados(student, mod, C) : new Set();
   const I = (mod.activities || []).filter(a => !(F && F.isPreexamActivity && F.isPreexamActivity(a))).map(a => {
     const e = C[mod.id + ':' + a.id], bajo = a.type === 'summary' || a.type === 'quizlet', pasa = !!e && (D.entryPassed(e, student.level, student.group) || bajo);
     const lk = D.getActivityLock(student, mod, a, prog) || {}, tch = lib || (set.unlockMode === 'custom' && abre.has(mod.id + ':' + a.id));
     const cerr = !e && lk.locked && (lk.sum && lk.prev === lk.sum ? !lib : (!tch && a.open !== true)), nada = !a.url && !quizletGames(a).length;
-    const bq = pasa && B && B.pendiente(student, mod, a, C) ? B.estadoTema(student, mod, B.temaDeAct(mod, a), C, (window.__JEC_DAYACT || {})[student.id]) : null;
+    const bq = !tdo && pasa && B && B.pendiente(student, mod, a, C) ? B.estadoTema(student, mod, B.temaDeAct(mod, a), C, (window.__JEC_DAYACT || {})[student.id]) : null;
     const t = /^\s*([TG]\d+|★)/i.test(a.group || '') && (a.type === 'grammar' || a.type === 'summary') ? a.group : null;
     const nm = (a.name || '') + ' ' + (a.group || ''), h = a.hab ? a.hab : a.extra ? 'X' : /escucha y escribe|dictado|writing|escribir/i.test(nm) || a.type === 'writing' || a.type === 'dictation' ? 'W' : { story: 'L', dialog: 'L', reading: 'L', listening: 'E', quizlet: 'V' }[a.type] || 'G';
     return { a, h, t, x: !!a.extra, pct: typeof (e || {}).score === 'number' && !bajo ? jPctDe(e) : null, st: bq ? (bq.listo ? 'agua' : 'esp') : pasa ? 'done' : e ? 'redo' : nada ? 'prep' : cerr ? 'locked' : 'open', man: cerr && !!lk.manana, msg: lk.msg, bq, reg: regalo.has(a.id), href: nada ? null : linkFor(a, mod, student.id) };
@@ -110,7 +111,7 @@ const J_HAB = [['L', '📖', 'Leer'], ['E', '🎧', 'Escuchar'], ['G', '📝', '
 const jHecho = x => x.st === 'done' || x.st === 'agua' || x.st === 'esp';
 const jMinimo = student => { const D = window.JUCUM_DATA; return D.passThreshold ? D.passThreshold(student.level, student.group) : ({ 'pre-a1': 75, a1: 78, a2: 85 })[student.level]; };
 function JAlbum({ student, mod, onQuiz, regalo }) {
-  const m = jModelo(student, mod), [op, setOp] = React.useState(null), [hech, setHech] = React.useState(false), [todo, setTodo] = React.useState(false), [etp, setEtp] = React.useState(null), mn = jMinimo(student);
+  const m = jModelo(student, mod), [op, setOp] = React.useState(null), [hech, setHech] = React.useState(false), [todo, setTodo] = React.useState(!!(window.JUCUM_AUD && window.JUCUM_AUD.todo && window.JUCUM_AUD.todo(student))), [etp, setEtp] = React.useState(null), mn = jMinimo(student);
   const abierta = op === null ? (m.nx ? m.nx.h : 'L') : op;
   const Mat = ({ x, className, children, ...p }) => x.a.type === 'quizlet' && x.st !== 'locked' ? <button type="button" className={className} onClick={() => onQuiz(x)} {...p}>{children}</button>
     : (x.st === 'agua' || x.st === 'esp') ? <button type="button" className={className} onClick={() => jIr('bosque')} {...p}>{children}</button>

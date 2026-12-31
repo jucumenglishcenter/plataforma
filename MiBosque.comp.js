@@ -252,8 +252,8 @@ function mbParams(student, mod, actId, nombre) {
   try { if (window.JUCUM_AUD && window.JUCUM_AUD.es(student)) { const u = window.JUCUM_AUD.estado(student.id).ult; if (u) x += '&jucum_salto=' + u; } } catch (e) {}   // AUDITOR-DIAS-V1
   return `jucum_uid=${encodeURIComponent(student.id)}&jucum_mod=${encodeURIComponent(mod.id)}&jucum_act=${encodeURIComponent(actId)}&jucum_kind=grammar&jucum_group=${encodeURIComponent(student.group || '')}&jucum_name=${encodeURIComponent(nombre)}${x}`;
 }
-function mbRiego(student, o) {   // { isla, p }
-  const { p, isla } = o, t = p.tema, n = Math.min(3, p.riegos + 1), b = mbBio(isla.idx), i = isla.parcelas.indexOf(p), f = BIO[b].f;
+function mbRiego(student, o, nn) {   // { isla, p }
+  const { p, isla } = o, t = p.tema, n = nn || Math.min(3, p.riegos + 1), b = mbBio(isla.idx), i = isla.parcelas.indexOf(p), f = BIO[b].f;
   if (p.banco) return `riego.html?t=${encodeURIComponent(t.tr.id)}&n=${n}&l=${{ 'pre-a1': 'p', a1: 'a1', a2: 'a2' }[student.level]}&im=p-${f[i % f.length]}&e=${p.vis}&` + mbParams(student, isla.mod, mbClave(t, n, p), 'Riego ' + n + ' · ' + t.nombre);
   const a = t.practicas[Math.min(n, t.practicas.length) - 1]; if (!a.url) return null;   // tema sin preguntas propias: se riega repitiendo sus ejercicios
   return a.url + (a.url.includes('?') ? '&' : '?') + mbParams(student, isla.mod, n === 3 ? 'riegoc-' + t.tr.id : mbClave(t, n, p), 'Riego ' + n + ' · ' + t.nombre);
@@ -343,7 +343,8 @@ function MiBosque({ student, onBack }) {
     const i = P.findIndex(p => p.tema.tr.id === ven.p), p = P[i], np = Z.p.length, k = i % np, E = Z.p[k];
     if (p && p.flor) { const f = Math.max(0, P.slice(0, i + 1).filter((z, x) => x % np === k && z.flor).length - 1); V = Ven({ t: ven.nueva ? '🌸 ¡Tu planta floreció!' : p.tema.nombre, children: <>
       <div className="fic"><MbPlanta e={7} sp={i} w={130} b={b} /><div><small>{ven.nueva ? p.tema.nombre : 'Tu planta es'}</small><b>{E[1]}</b><i>{E[2]}</i></div></div><MbDato key={'d' + i} d={E[3][f % E[3].length]} pre={pre} /><MbFrase key={'f' + i} t={p.tema} pre={pre} />
-      <button type="button" className="go" onClick={() => abre({ k: 'cam', b: isla.idx })}>📓 Mi cuaderno de campo</button></> }); }
+      <button type="button" className="go" onClick={() => abre({ k: 'cam', b: isla.idx })}>📓 Mi cuaderno de campo</button>
+      {p.real && <><h4>Ver sus riegos</h4><div className="aufila">{[1, 2, 3].map(z => { const h = mbRiego(student, { isla, p: Object.assign({}, p, { vis: 3 + z }) }, z); return h ? <button type="button" key={z} onClick={() => { try { sessionStorage.removeItem('jucum_riego_q'); } catch (x) {} location.href = h; }}>💧 Riego {z}</button> : null; })}</div></>}</> }); }
     else if (p) { const Fi = (y, e, a, z) => <div className={y ? 'ok' : ''}><i>{e}</i><span>{a}<small>{z}</small></span></div>, np2 = p.pasos - 1; V = Ven({ t: p.tema.nombre, children: <>
       <div className="fic"><MbPlanta e={p.vis} sp={i} w={118} b={b} /><div><small>{p.hechos ? 'Está creciendo' : 'Aquí crecerá'}</small><b>{p.hechos > 1 ? E[1] : 'Una planta del Perú'}</b></div></div>
       <div className="lst">{Fi(p.hechos > 0, '🌰', 'La semilla', 'Termina el resumen')}{Fi(p.arbolito, '🌿', 'Crece', `Aprueba sus ${np2} ejercicios`)}{Fi(false, '💧', `Riegos: ${p.riegos} de 3`, 'Un repaso corto por día')}{Fi(so, '☀️', so ? 'Está fuerte: tiene sol' : 'Está débil: le falta sol', 'Una story le da sol por 2 días')}</div>

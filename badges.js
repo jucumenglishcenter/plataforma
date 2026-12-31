@@ -51,12 +51,14 @@
   }
 
   /* [{ mod, index, earned, score, date, via:'exam'|'acts' }] para todo el nivel */
+  function todo(student) { return !!(window.JUCUM_AUD && window.JUCUM_AUD.todo && window.JUCUM_AUD.todo(student)); }   // AUDITOR-TODO-V1
   function list(student) {
     if (!enabledFor(student)) return [];
     if (student.closedGroup && student.closedGroup !== student.group) student = Object.assign({}, student, { group: student.closedGroup });  // PAUSA-GRUPO-V1: notas con su grupo real
     var mods = (D().MODULE_CATALOG || {})[student.level] || [];
     return mods.map(function (m, i) {
       var ex = examScore(student, m);
+      if (todo(student) && !(ex && ex.passed)) return { mod: m, index: i, earned: true, score: null, date: null, via: 'aud' };
       if (ex) return { mod: m, index: i, earned: !!ex.passed, score: ex.score, date: ex.date, via: 'exam' };
       var a = allActsDone(student, m);
       return { mod: m, index: i, earned: !!a, score: null, date: a ? a.date : null, via: 'acts' };
@@ -76,7 +78,7 @@
   /* Insignias ganadas que este equipo aún no celebró (en orden de módulo) */
   function pending(student) {
     var s = seen(student.id);
-    return list(student).filter(function (b) { return b.earned && s.indexOf(b.mod.id) < 0; });
+    return list(student).filter(function (b) { return b.earned && b.via !== 'aud' && s.indexOf(b.mod.id) < 0; });
   }
 
   function cheer(n, total, name, levelCode) {

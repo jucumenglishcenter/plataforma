@@ -51,6 +51,7 @@ function jExamen(student) {
   else if (d.blk) T = ['Termina el módulo para dar tu examen', `Llevas ${r.coverage || 0} % de tus prácticas y se pide ${r.needCoverage || 60} %`];
   else if (r.apt) T = ['¡Estás listo para tu examen!', d.fecha ? 'Es el ' + d.fecha : 'Practica un poco cada día para no bajar'];
   else T = [`Te falta ${falta} % para dar tu examen`, `Vas en ${d.ov} % y se abre con ${d.thr} %`];
+  if (window.JUCUM_AUD && window.JUCUM_AUD.todo && window.JUCUM_AUD.todo(student)) return { ...d, t: '¡Todos los exámenes están abiertos!', u: 'Toca y elige cuál dar', n, mod, fase: ph, q: 1, listo: true, blk: false, aud: true };   // AUDITOR-TODO-V1
   return { ...d, t: T[0], u: T[1], n, mod, fase: ph, q: d.blk ? .86 : Math.min(1, d.ov / d.thr), listo: !!(r.apt || d.habil) };
 }
 const J_IR = { practices: 'practica', daily: 'practica', quality: 'practica', tasks: 'tasks' };
@@ -92,7 +93,7 @@ function JCabecera({ student, level, view, tick, abierto, onMenu, onCuenta, onGo
       </div>
       {/* NAVE-QUIETA-V1 (28-dic): la copia invisible guarda siempre el mismo alto. Si la barra al adelgazarse mueve la página, crece y se achica sin parar */}
       {x && <div className="j2nv"><JHtml tag="div" className="bx na" aria-hidden="true" h={JUI().nave(x, student.level)} />
-        <JHtml tag="button" type="button" className={'bx na' + (mini ? ' mini' : '')} aria-label={x.t + '. ' + x.u} h={JUI().nave(x, student.level)} onClick={() => setVer(true)} /></div>}
+        <JHtml tag="button" type="button" className={'bx na' + (mini ? ' mini' : '')} aria-label={x.t + '. ' + x.u} h={JUI().nave(x, student.level)} onClick={() => x.aud ? onGo('exam') : setVer(true)} /></div>}
       {ver && x && <JVentana student={student} titulo="Tu camino al examen" onClose={() => setVer(false)}><JCriterios x={x} onGo={v => { setVer(false); onGo(v); }} /></JVentana>}
     </div>
   );
@@ -193,7 +194,8 @@ function JInicio({ student, activeModule, todayMin, meta, tick, onView, children
   const min = si ? Math.max(todayMin, si.todayMin || 0) : todayMin;
   const hoy = window.JUCUM_DAY.today(), idx = U.idxHoy(lv), pid = lv + ':' + idx, q = U.palabraHoy(lv);
   const visto = jLee(J_VIO, {})[student.id] === hoy, pals = jLee(J_PAL, {})[student.id] || [], guard = pals.includes(pid);
-  const o = { n, min, meta, idle, best: si && si.best, si, taps, dicho: taps ? U.reaccion(taps - 1) : null, tipo: q[0], visto };
+  const o = { n, min, meta, idle, best: (window.JUCUM_AUD && window.JUCUM_AUD.todo && window.JUCUM_AUD.todo(student)) ? 999 : si && si.best, si,   /* AUDITOR-TODO-V1 */
+    taps, dicho: taps ? U.reaccion(taps - 1) : null, tipo: q[0], visto };
   const toca = a => {
     if (a === 'tap') { setTaps(x => x + 1); clearTimeout(t0.current); t0.current = setTimeout(() => setTaps(0), 3200); }
     else if (a === 'racha') setVen('racha');

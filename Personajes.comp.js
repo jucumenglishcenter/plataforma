@@ -92,6 +92,8 @@
       ['giuliana', 5, 'Completa tu Guía de práctica 5 días', 5, e.guia.length, 'días'], ['joe', 5, 'Aprueba tu primer examen', 1, Math.min(1, oro.length), ''], ['ariela', 5, 'Entrega a tiempo 6 tareas seguidas', 6, tar, 'tareas'], ['lillibella', 5, 'Haz florecer 10 plantas en Mi bosque', 10, flor, 'plantas'], ['adelaida', 5, 'Cierra un módulo con promedio de 85 % o más', 85, prom, '%'], ['yoel', 5, 'Participa 5 veces en inglés en el Foro', 5, foro, ''],
     ].map(q => { q[4] = Math.min(q[3], q[4] || 0); return q; });
   }
+  /* AUDITOR-TODO-V1: el auditor puede ver y llevar los 38; no se apunta como ganado */
+  const estV = student => { const e = est(student.id); return window.JUCUM_AUD && window.JUCUM_AUD.todo && window.JUCUM_AUD.todo(student) ? Object.assign({}, e, { g: Object.keys(N).reduce((o, k) => { o[k] = 1; return o; }, {}) }) : e; };
   const mio = (q, e) => q[1] === 0 || !!e.g[q[0]] || q[4] >= q[3];
   /* apunta lo que ganó; espera a la nube para no anunciar dos veces lo mismo */
   function revisa(st) {
@@ -169,7 +171,7 @@
   const Barra = ({ a, b }) => <span className="bz"><i style={{ width: (b ? a / b * 100 : 0) + '%' }}></i></span>;
   function PjAlbum({ student, onElige }) {
     css(); useP(); const [f, setF] = React.useState('t'), [ab, setAb] = React.useState(''); React.useEffect(() => { trae(student); }, [student.id]);
-    const e = est(student.id), L = lista(student), S = L.filter(q => mio(q, e)), ak = lleva(student.id), cerca = L.filter(q => !mio(q, e) && q[3] > 1 && q[5] !== '%' && q[4] > 0).sort((a, z) => z[4] / z[3] - a[4] / a[3])[0];
+    const e = estV(student), L = lista(student), S = L.filter(q => mio(q, e)), ak = lleva(student.id), cerca = L.filter(q => !mio(q, e) && q[3] > 1 && q[5] !== '%' && q[4] > 0).sort((a, z) => z[4] / z[3] - a[4] / a[3])[0];
     const pone = k => { usa(student.id, k); setAb(k); if (onElige) onElige(k); };
     const Carta = q => { const [k, g, h, me, ll, u, fr] = q, ok = mio(q, e), on = ak === k; return <button type="button" key={k} className={'pjc' + (ok ? '' : ' cer2')} disabled={!ok} aria-pressed={ok ? on : undefined} onClick={() => pone(k)}><span className="pji" style={{ background: ok ? N[k][1] : '#dde5ef' }}><Img k={k} />{!ok && <i>🔒</i>}</span>
       <span className="pjx"><b>{N[k][0]}</b>{fr && g !== 1 && <em>«{fr}»</em>}{h && <small>{h}</small>}{ok ? <u>{on ? 'Lo llevas' : 'Usar'}</u> : me > 1 ? <><Barra a={ll} b={me} /><small>{ll} de {me}{u ? ' ' + u : ''}</small></> : null}</span></button>; };
@@ -199,7 +201,7 @@
     return ver ? <PjGana student={student} onClose={() => setVer(false)} /> : null;
   }
   function PjPerfil({ student }) {
-    css(); useP(); const [ver, setVer] = React.useState(false); React.useEffect(() => { trae(student); }, [student.id]); const e = est(student.id), S = lista(student).filter(q => mio(q, e));
+    css(); useP(); const [ver, setVer] = React.useState(false); React.useEffect(() => { trae(student); }, [student.id]); const e = estV(student), S = lista(student).filter(q => mio(q, e));
     return <div className="pjz"><h4 className="tkt">Mis personajes</h4><div className="pjp">{S.slice(-4).map(q => <PjCara key={q[0]} k={q[0]} />)}</div><JFila e="🎭" t="Ver mis personajes" s={S.length + ' de 38'} onClick={() => setVer(true)} />{ver && <JVentana student={student} titulo="Mis personajes" onClose={() => setVer(false)}><PjAlbum student={student} /></JVentana>}</div>;
   }
   window.JUCUM_PERS = { VERSION: 'PERSONAJES-V1', N, lleva, usa, anota, otros, lista, est, trae, revisa, nuevos, sumaTipo, useP };

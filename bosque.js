@@ -22,6 +22,7 @@
 
   function D() { return window.JUCUM_DATA || {}; }
   function esAud(student) { return !!(window.JUCUM_AUD && window.JUCUM_AUD.es(student)); }
+  function esTodo(student) { return !!(window.JUCUM_AUD && window.JUCUM_AUD.todo && window.JUCUM_AUD.todo(student)); }
   function corte(student) { return esAud(student) ? '2000-01-01' : BOSQUE_DESDE; }   // AUDITOR-DIAS-V1
   function J() { return window.JUCUM_DAY; }
   function hoy() { return J().today(); }
@@ -207,6 +208,8 @@
       var so = actual ? sol : reciente(student, completed, [x.mod], esStory), llena = P.length > 0 && P.every(function (p) { return p.flor; });
       return { idx: i, mod: x.mod, actual: actual, parcelas: P, llena: llena, sol: so, radiante: so && (actual ? min >= meta : reciente(student, completed, [x.mod], noStory)), animales: llena && !actual ? 99 : animales(student, x.mod, completed) };
     });
+    /* AUDITOR-TODO-V1: el auditor ve todos los lugares florecidos, con sol y con sus animales. Solo es la vista */
+    if (esTodo(student)) islas.forEach(function (x) { if (x.proximamente) return; x.parcelas = x.parcelas.map(function (p) { return Object.assign({}, p, { flor: true, vis: 7, arbolito: false, listo: false, porque: '', riegos: 3, heredado: true, faltaMs: 0, real: p }); }); x.llena = x.parcelas.length > 0; x.sol = x.radiante = true; x.animales = 99; });
     var sed = [];
     islas.slice().sort(function (a, b) { return (b.actual ? 1 : 0) - (a.actual ? 1 : 0) || a.idx - b.idx; }).forEach(function (x) { x.parcelas.forEach(function (p) { if (p.listo) sed.push({ isla: x, p: p, hoy: p.riego.fallo === h }); }); });
     var queda = Math.max(0, MAX_RIEGOS - regadas), regar = sed.filter(function (o) { return o.hoy || queda-- > 0; });

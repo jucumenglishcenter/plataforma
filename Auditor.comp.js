@@ -18,6 +18,9 @@
   const dias = (s, n) => new Date(Date.parse(s + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10); /* día-ok */
   const hoy = () => window.JUCUM_STREAK.peruToday();
   const sesion = () => { const u = lee('jucum_user', null); return u && u.role === 'student' && u.studentId && D() && D().isAuditGroup(u.groupId) ? u : null; };
+  /* AUDITOR-TODO-V1 (31-dic-2026, pedido de Ari): el auditor entra con TODO abierto: materiales, personajes, insignias, logros, paisajes, planetas
+   * y Mi bosque florecido. Es solo la vista: no escribe notas ni premios. En «Auditoría» puede pasar a «Como un alumno» (estado.real). */
+  const todo1 = st => { const u = sesion(); return !!u && !!st && String(st.id) === String(u.studentId) && !estado(u.studentId).real; };
   const vacio = () => ({ dias: 0, faltas: [], mod: {}, ult: 0 });
   const estado = id => Object.assign(vacio(), lee(K, {})[id] || {});
   const guarda = async (id, e) => {
@@ -37,7 +40,7 @@
     const i = Math.max(0, mods.findIndex(m => m.id === estado(u.studentId).mod[u.level]));
     /* AUDITOR-MODULOS-V1 (31-dic-2026, pedido de Ari): los auditores tienen abiertos TODOS los módulos del nivel; el último de la lista es «En clase ahora» */
     const ids = mods.filter((m, k) => k !== i).map(m => m.id).concat(mods[i].id);
-    return Object.assign({}, s, { activeModuleIds: ids, activeModuleId: ids[0] });
+    return Object.assign({}, s, { activeModuleIds: ids, activeModuleId: ids[0] }, estado(u.studentId).real ? {} : { unlockMode: 'free' });   // AUDITOR-TODO-V1: candado libre = cada material se abre con un clic
   }
   const esFalta = (id, day) => estado(id).faltas.indexOf(day) >= 0;
 
@@ -167,7 +170,7 @@
   const probar = async (u, s, lv) => { const g = lv === s.level ? s.group : await ponNivel(s.id, lv); const y = lee(YO, {}); y[u.id || u.username] = s.id; pon(YO, y); pon(EQ, u);
     pon('jucum_user', { role: 'student', studentId: s.id, name: s.fullName, username: s.username, level: lv, groupId: g }); if (window.JUCUM_NAV) window.JUCUM_NAV.clearAll(); location.reload(); };
   const volver = () => { const u = equipo(); if (!u) return; pon('jucum_user', u); localStorage.removeItem(EQ); if (window.JUCUM_NAV) window.JUCUM_NAV.clearAll(); location.reload(); };
-  window.JUCUM_AUD = { equipo, pruebas, suyo, probar, volver, VERSION: 'AUDITOR-DIAS-V1', NIV, PERSONAS, sesion, estado, guarda, trae, ajustes, esFalta, adelantar, aplica, esperas, crear, cambiarNivel, atras,
+  window.JUCUM_AUD = { todo: todo1, equipo, pruebas, suyo, probar, volver, VERSION: 'AUDITOR-DIAS-V1', NIV, PERSONAS, sesion, estado, guarda, trae, ajustes, esFalta, adelantar, aplica, esperas, crear, cambiarNivel, atras,
     es: st => !!st && !!D() && D().isAuditGroup(st.group), pendiente: () => lee(PEND, null) };
 })();
 
@@ -208,6 +211,7 @@ function AuditorBarra({ student, onExamenes }) {
   React.useEffect(() => {
     const iv = setInterval(() => {
       if (ven || paso || document.visibilityState !== 'visible' || auTapado()) return;
+      if (A.todo(student)) return;   // AUDITOR-TODO-V1: con todo abierto no hay nada que esperar
       const S = (D.STUDENTS || []).find(x => x.id === student.id) || student; let v = {}; try { v = JSON.parse(sessionStorage.getItem('jucum_aud_vistos') || '{}'); } catch (e) {}
       const q = A.esperas(S).find(x => !v[x.k + '|' + st.dias]); if (!q) return;
       v[q.k + '|' + st.dias] = 1; try { sessionStorage.setItem('jucum_aud_vistos', JSON.stringify(v)); } catch (e) {}
@@ -247,6 +251,8 @@ function AuditorBarra({ student, onExamenes }) {
         <div className="auven">
           {avisos}
           {A.equipo() && <button type="button" className="ausi" disabled={ocupado} onClick={A.volver}>‹ Volver a mi panel</button>}
+          <section><h5>Cómo quieres revisar</h5><div className="aufila">{[[false, 'Todo abierto'], [true, 'Como un alumno']].map(([k, t]) => <button key={t} type="button" disabled={ocupado} aria-pressed={!!st.real === k} onClick={() => { if (!!st.real !== k) corre(() => A.guarda(student.id, Object.assign({}, st, { real: k }))); }}>{t}</button>)}</div>
+            <p style={{ margin: '10px 0 0' }}>{st.real ? 'Los materiales, los personajes y el bosque se abren paso a paso, igual que a un alumno.' : 'Todo está desbloqueado para que lo veas con un clic. Tus notas se guardan igual.'}</p></section>
           {mods.length > 0 && <section><h5><label htmlFor="aumod" style={{ font: 'inherit', padding: 0 }}>Módulo en clase ahora</label></h5>
             <select id="aumod" disabled={ocupado} value={act1} onChange={e => { const v = e.target.value; corre(() => A.guarda(student.id, Object.assign({}, st, { mod: Object.assign({}, st.mod, { [student.level]: v }) }))); }}>{mods.map((m, i) => <option key={m.id} value={m.id}>{student.level === 'pre-a1' ? (i + 1) + '. ' : ''}{m.name}</option>)}</select></section>}
           <section><h5>Adelantar días</h5>{st.dias > 0 && <p>Ya adelantaste {d(st.dias)}.</p>}
@@ -275,6 +281,12 @@ const AU_EX = (() => {
     a2: f('A2', 'examen-a2-', ['Explaining past events and problems', 'Quantities, services and responsibilities', 'Plans and possibilities', 'Experience and progress', 'Describing people, work and options']).map((x, i) => ({ ...x, sub: 'Examen del módulo ' + ['🧩', '🧾', '🔮', '🏆', '👥'][i] })).sort((a, b) => Q.indexOf(a.act.slice(-2)) - Q.indexOf(b.act.slice(-2))),
   };
 })();
+const auExUrl = (x, student) => x.url + '?jucum_exam=1&jucum_aud=1&jucum_retry=1&jucum_uid=' + encodeURIComponent(student.id) + '&jucum_group=' + encodeURIComponent(student.group || '') + '&jucum_mod=' + encodeURIComponent('aud-' + x.act) + '&jucum_act=examen';
+/* AUDITOR-TODO-V1: el examen de un planeta, dentro de su tarjeta. El M7 de Pre-A1 no tiene examen propio: lo cubre el final */
+function AuditorPlaneta({ student, p }) {
+  const L = AU_EX[student.level] || [], F = L.filter(x => /final/.test(x.act)), E = p.final ? F : L.filter(x => x.n === p.mod.name), V = E.length ? E : F; if (!V.length) return null;
+  return <div className="cj">{V === F && !p.final && <p>Este módulo se evalúa en el examen final.</p>}{V.map(x => <a key={x.act} className="go" href={auExUrl(x, student)}>{/final/.test(x.act) ? 'Dar el ' + x.n.replace('Examen final · ', 'examen final, ').replace('Parte', 'parte') : 'Dar examen'}</a>)}</div>;
+}
 function AuditorExamenes({ student }) {
   const [lv, setLv] = React.useState(student.level), [notas, setNotas] = React.useState({}), [mal, setMal] = React.useState(false);
   React.useEffect(() => {
@@ -285,7 +297,7 @@ function AuditorExamenes({ student }) {
     }, () => vivo && setMal(true));
     return () => { vivo = false; };
   }, [student.id]);
-  const ir = x => { location.href = x.url + '?jucum_exam=1&jucum_aud=1&jucum_retry=1&jucum_uid=' + encodeURIComponent(student.id) + '&jucum_group=' + encodeURIComponent(student.group || '') + '&jucum_mod=' + encodeURIComponent('aud-' + x.act) + '&jucum_act=examen'; };
+  const ir = x => { location.href = auExUrl(x, student); };
   return (
     <section className="auex" aria-label="Exámenes para auditores">
       <div className="auext"><div><h2>Todos los exámenes</h2><p>Están abiertos para ti: sin fecha, sin requisitos y las veces que quieras.</p></div>
@@ -339,4 +351,4 @@ function AuditorAltas({ onListo }) {
     </div>
   );
 }
-window.auTapado = auTapado; window.AuditorBarra = AuditorBarra; window.AuditorEntrar = AuditorEntrar; window.AuditorAltas = AuditorAltas; window.AuditorExamenes = AuditorExamenes;
+window.AuditorPlaneta = AuditorPlaneta; window.auTapado = auTapado; window.AuditorBarra = AuditorBarra; window.AuditorEntrar = AuditorEntrar; window.AuditorAltas = AuditorAltas; window.AuditorExamenes = AuditorExamenes;

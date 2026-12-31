@@ -2785,7 +2785,7 @@ function MedalShowcase({ student, defs }) {
   return (
     <div className="medal-grid">
       {Object.entries(defs).map(([key, def]) => {
-        const p = medalProgress(student, key);
+        const p = (window.JUCUM_AUD && window.JUCUM_AUD.todo && window.JUCUM_AUD.todo(student)) ? { done: true, pct: 100 } : medalProgress(student, key);   // AUDITOR-TODO-V1
         const ringColor = p.lost ? '#C62828' : def.color;
         const ringBg = `conic-gradient(${ringColor} ${p.pct}%, #ECE9E0 ${p.pct}%)`;
         const cls = p.done ? (p.fading ? 'unlocked fading' : 'unlocked') : (p.lost ? 'locked lost' : 'locked');
