@@ -81,6 +81,9 @@
       const r = await sb.from('app_settings').select('value').eq('key', 'bosq_' + id).maybeSingle(); if (r.error) throw r.error;
       let v = r.data && r.data.value; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { v = null; } }
       if (v && typeof v === 'object') { const nv = atras(v, p.n), w = await sb.from('app_settings').upsert({ key: 'bosq_' + id, value: nv }, { onConflict: 'key' }); if (w.error) throw w.error; const q = lee('jucum_bosq_v1', {}); q[id] = nv.a || {}; pon('jucum_bosq_v1', q); }
+      const rp = await sb.from('app_settings').select('value').eq('key', 'pers_' + id).maybeSingle(); if (rp.error) throw rp.error;   // PERSONAJES-V1
+      let vp = rp.data && rp.data.value; if (typeof vp === 'string') { try { vp = JSON.parse(vp); } catch (e) { vp = null; } }
+      if (vp && typeof vp === 'object') { const np = atras(vp, p.n), w = await sb.from('app_settings').upsert({ key: 'pers_' + id, value: np }, { onConflict: 'key' }); if (w.error) throw w.error; const q = lee('jucum_pers_v1', {}); q[id] = np; pon('jucum_pers_v1', q); }
       marca('bosq');
     }
     if (!p.hecho.neuro) {   // preguntas de Neuro en espera: si la nube calcula ella la fecha, no pasa nada

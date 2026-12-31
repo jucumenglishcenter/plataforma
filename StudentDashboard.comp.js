@@ -450,7 +450,7 @@ function StudentDashboard({ user, onLogout }) {
   const payNoticeToday = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
   const showPayNotice = acct.state === 'aviso' && payNoticeSeen !== payNoticeToday;
   const closePayNotice = () => { try { localStorage.setItem(payNoticeKey, payNoticeToday); } catch {} setPayNoticeSeen(payNoticeToday); };
-  const [modNuevo, setModNuevo] = React.useState(false);   // MODULO-NUEVO-V1
+  const [modNuevo, setModNuevo] = React.useState(false); const [pjNuevo, setPjNuevo] = React.useState(false);   // MODULO-NUEVO-V1
   const [celebrate, setCelebrate] = React.useState(() => P ? P.pendingConfirmCelebration(student.id) : null);
   const closeCelebrate = () => { if (celebrate && P) P.markCelebrationSeen(celebrate.id); setCelebrate(null); };
 
@@ -638,10 +638,13 @@ function StudentDashboard({ user, onLogout }) {
       {!showOnb && !celebrate && !alertKind && !dropExp && taskDue && <TaskDueCartel assignment={taskDue} onGo={() => { setTaskDue(null); setView('tasks'); }} onClose={() => setTaskDue(null)} />}
       {!showOnb && !celebrate && !alertKind && !dropExp && !taskDue && muteModal && <ForumMuteModal info={muteModal} onClose={() => setMuteModal(null)} />}
       {!showOnb && !celebrate && !alertKind && !dropExp && !taskDue && !muteModal && badgeCeleb && window.BadgeCelebration && <BadgeCelebration student={student} onDone={() => setBadgeCeleb(false)} />}
-      {!showOnb && !celebrate && !alertKind && !dropExp && !taskDue && !muteModal && !badgeCeleb && !showPayNotice && !modNuevo && surveyDue && <SurveyModal student={student} onDone={() => setSurveyDue(false)} />}
+      {!showOnb && !celebrate && !alertKind && !dropExp && !taskDue && !muteModal && !badgeCeleb && !showPayNotice && !modNuevo && !pjNuevo && surveyDue && <SurveyModal student={student} onDone={() => setSurveyDue(false)} />}
       {/* MODULO-NUEVO-V1: «El planeta se enciende» al abrirse un módulo */}
       {J2 && window.JModuloNuevo && !acct.blocked && <JModuloNuevo key={student.id} student={student} ids={activeIds.join(',')} listoNube={cloudReady === 'ready'} onCambio={setModNuevo}
-        libre={(view === 'dashboard' || view === 'practica') && !jVen && !showOnb && !celebrate && !alertKind && !dropExp && !taskDue && !muteModal && !badgeCeleb && !showPayNotice} />}
+        libre={(view === 'dashboard' || view === 'practica') && !jVen && !showOnb && !celebrate && !alertKind && !dropExp && !taskDue && !muteModal && !badgeCeleb && !showPayNotice && !pjNuevo} />}
+      {/* PERSONAJES-V1: «¡Personaje nuevo!» va al final de la fila de ventanas */}
+      {J2 && window.PjVigila && !acct.blocked && <PjVigila key={'pj' + student.id} student={student} listoNube={cloudReady === 'ready'} onCambio={setPjNuevo}
+        libre={['dashboard','practica','profile'].includes(view) && !jVen && !showOnb && !celebrate && !alertKind && !dropExp && !taskDue && !muteModal && !badgeCeleb && !showPayNotice && !modNuevo} />}
       {showPayNotice && window.PayNoticeModal && <PayNoticeModal status={acct} student={student} onClose={closePayNotice} onGo={() => { closePayNotice(); setView('payments'); }} />}
       {J2 && window.JLlegada && <JLlegada />}
       {J2 && window.AuditorBarra && window.JUCUM_AUD.sesion() && <AuditorBarra student={student} onExamenes={() => setView('exam')} />}
@@ -2149,7 +2152,7 @@ function WeekChampionsCard({ student }) {
   const myRank = D.championRank(student);
   const sceneBg = LG_SCENES[champ.scenario] || LG_SCENES['theme-gold'];
   const champ1 = champions.find(c=>c.rank===1);
-  const myEmoji = myRank ? D.getChampionEmoji(student.group, student.id) : '';
+  const myEmoji = myRank ? D.getChampionEmoji(student.group, student.id) : '';   // PERSONAJES-V1: guarda que ya reclamó; la cara es su personaje
   const podMap = [2,1,3];
   return (
     <div className="scard" style={{padding:0, overflow:'hidden', border:'none', boxShadow:'0 10px 30px rgba(20,36,89,.16)'}}>
@@ -2164,9 +2167,9 @@ function WeekChampionsCard({ student }) {
           <div style={{display:'flex',alignItems:'flex-end',justifyContent:'center',gap:10,margin:'16px 0 4px'}}>
             {podMap.map(rk=>{const c=champions.find(x=>x.rank===rk);if(!c)return <div key={rk} style={{width:60}} />;const A=LG_AVA[rk];const isMe=c.student.id===student.id;
               return (<div key={rk} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:5}}>
-                <div style={{position:'relative',width:A.a,height:A.a,borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800,fontSize:c.emoji?A.e:A.a*0.4,color:'#fff',background:c.emoji?'rgba(255,255,255,.16)':A.ab,border:'2.5px solid rgba(255,255,255,.6)',boxShadow:(isMe?'0 0 0 3px #fff,':'')+A.ring}}>
+                <div style={{position:'relative',width:A.a,height:A.a,borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800,fontSize:A.a*0.4,color:'#fff',overflow:'visible',background:A.ab,border:'2.5px solid rgba(255,255,255,.6)',boxShadow:(isMe?'0 0 0 3px #fff,':'')+A.ring}}>
                   {rk===1 && <span style={{position:'absolute',top:-17,left:'50%',transform:'translateX(-50%)',fontSize:18}}>👑</span>}
-                  {c.emoji||lgIni(c.student)}
+                  <PjCara id={c.student.id} />
                 </div>
                 <div style={{width:A.a+6,height:A.b,background:A.bg,borderRadius:'8px 8px 0 0',display:'flex',alignItems:'flex-start',justifyContent:'center',paddingTop:6,fontFamily:"'Fredoka',sans-serif",fontWeight:700,fontSize:17,color:'rgba(0,0,0,.45)'}}>{rk}</div>
                 <div style={{fontSize:11,fontWeight:800,color:isMe?'#FFE08A':'#fff',textShadow:'0 1px 3px rgba(0,0,0,.5)'}}>{isMe?'Tú':c.student.fullName.split(' ')[0]}</div>
@@ -2175,7 +2178,7 @@ function WeekChampionsCard({ student }) {
         )}
         {champions.length>0 && (myRank>0 ? (myEmoji ? (
           <div style={{marginTop:14,background:'rgba(255,255,255,.92)',borderRadius:12,padding:'11px 13px',display:'flex',alignItems:'center',gap:10,color:'#3a2a00'}}>
-            <span style={{fontSize:30}}>{myEmoji}</span>
+            <PjCara id={student.id} w={44} />
             <div style={{flex:1}}><div style={{fontSize:12.5,fontWeight:800,color:'#9c5d00'}}>🎉 Premio reclamado</div><div style={{fontSize:11,color:'#B26A00',fontWeight:700}}>Todos te ven así · fijo hasta el lunes</div></div>
             <button onClick={()=>setModal(true)} style={{border:'none',background:'rgba(0,0,0,.08)',color:'#9c5d00',fontWeight:800,fontSize:11,padding:'6px 10px',borderRadius:14,cursor:'pointer'}}>Cambiar</button>
           </div>
@@ -2194,18 +2197,18 @@ function ChampionRewardModal({ student, myRank, onClose, onSaved }) {
   const D = window.JUCUM_DATA;
   const champ = D.getWeekChampions(student.group);
   const champions = champ.champions || [];
-  const [pick, setPick] = React.useState(D.getChampionEmoji(student.group, student.id) || '🦁');
+  const [pick, setPick] = React.useState(window.JUCUM_PERS.lleva(student.id));
   const [sc, setSc] = React.useState(D.getLeagueScenario(student.group));
   const isOne = myRank===1;
   const previewScene = isOne ? sc : champ.scenario;
-  const save = ()=>{ D.setChampionEmoji(student.group, student.id, pick); if(isOne) D.setLeagueScenario(student.group, sc); onSaved(); };
+  const save = ()=>{ D.setChampionEmoji(student.group, student.id, 'pj:' + pick); window.JUCUM_PERS.usa(student.id, pick); if(isOne) D.setLeagueScenario(student.group, sc); onSaved(); };
   const mini = (highlightMe)=>{ const podMap=[2,1,3];
     return (<div style={{borderRadius:11,overflow:'hidden'}}>
       <div style={{fontSize:10,fontWeight:800,textAlign:'center',padding:5,color:'#fff',background:'rgba(0,0,0,.25)',textShadow:'0 1px 2px rgba(0,0,0,.4)'}}>{highlightMe?'👁️ En tu panel':'En el de tus compañeros'}</div>
       <div style={{display:'flex',alignItems:'flex-end',justifyContent:'center',gap:6,padding:'6px 4px 9px',background:LG_SCENES[previewScene]}}>
         {podMap.map(rk=>{const c=champions.find(x=>x.rank===rk);if(!c)return <div key={rk} style={{width:24}}/>;const isMe=c.student.id===student.id;const em=isMe?pick:c.emoji;const z={1:{a:30,b:26},2:{a:24,b:20},3:{a:23,b:15}}[rk];const ab={1:'#C99700',2:'#8E939C',3:'#B06A2C'}[rk];const bg={1:'linear-gradient(#F4B400,#D49A00)',2:'linear-gradient(#B8BCC4,#8E939C)',3:'linear-gradient(#D98C4A,#B06A2C)'}[rk];
           return (<div key={rk} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:3}}>
-            <div style={{width:z.a,height:z.a,borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800,color:'#fff',fontSize:em?z.a*0.55:z.a*0.42,background:em?'rgba(255,255,255,.18)':ab,border:'2px solid rgba(255,255,255,.6)',boxShadow:(isMe&&highlightMe)?'0 0 0 2px #fff':'none'}}>{em||lgIni(c.student)}</div>
+            <div style={{width:z.a,height:z.a,borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800,color:'#fff',fontSize:em?z.a*0.55:z.a*0.42,background:em?'rgba(255,255,255,.18)':ab,border:'2px solid rgba(255,255,255,.6)',boxShadow:(isMe&&highlightMe)?'0 0 0 2px #fff':'none'}}><PjCara id={c.student.id} k={isMe?pick:undefined} /></div>
             <div style={{width:z.a+4,height:z.b,background:bg,borderRadius:'5px 5px 0 0',display:'flex',alignItems:'flex-start',justifyContent:'center',paddingTop:3,fontFamily:"'Fredoka',sans-serif",fontWeight:700,fontSize:11,color:'rgba(0,0,0,.45)'}}>{rk}</div>
             <div style={{fontSize:8.5,fontWeight:800,color:(isMe&&highlightMe)?'#FFE08A':'#fff',textShadow:'0 1px 2px rgba(0,0,0,.5)'}}>{isMe?'Tú':c.student.fullName.split(' ')[0]}</div>
           </div>);})}
@@ -2225,10 +2228,10 @@ function ChampionRewardModal({ student, myRank, onClose, onSaved }) {
             <div style={{fontSize:10.5,fontWeight:800,textTransform:'uppercase',letterSpacing:'.05em',color:'var(--text-soft,#6B6B6B)',textAlign:'center',marginBottom:9}}>✨ Vista previa en vivo</div>
             <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>{mini(true)}{mini(false)}</div>
           </div>
-          <div style={{fontFamily:"'Fredoka',sans-serif",fontWeight:600,fontSize:14,color:'#9c5d00'}}>🎭 Tu emoji de avatar</div>
+          <div style={{fontFamily:"'Fredoka',sans-serif",fontWeight:600,fontSize:14,color:'#9c5d00'}}>🎭 Tu personaje en el podio</div>
           <div style={{fontSize:12,fontWeight:700,color:'#B26A00',margin:'2px 0 10px'}}>Será tu cara en el podio. <b>Solo tú</b> cambias el tuyo.</div>
-          <div style={{display:'grid',gridTemplateColumns:'repeat(8,1fr)',gap:7}}>
-            {LG_EMOJIS.map(([e,l])=> <button key={e} title={l} onClick={()=>setPick(e)} style={{aspectRatio:'1',minWidth:0,border:pick===e?'1.5px solid #F4B400':'1.5px solid var(--border)',background:pick===e?'#FFF4D6':'#fff',boxShadow:pick===e?'0 0 0 2px rgba(244,180,0,.25)':'none',borderRadius:9,fontSize:18,cursor:'pointer'}}>{e}</button>)}
+          <div style={{display:'grid',gridTemplateColumns:'repeat(5,1fr)',gap:9}}>
+            {window.JUCUM_PERS.lista(student).filter(q=>q[1]===0||q[4]>=q[3]||window.JUCUM_PERS.est(student.id).g[q[0]]).map(([e])=> <button key={e} title={window.JUCUM_PERS.N[e][0]} aria-label={window.JUCUM_PERS.N[e][0]} aria-pressed={pick===e} onClick={()=>setPick(e)} style={{padding:0,minWidth:0,border:pick===e?'3px solid #F4B400':'3px solid transparent',background:'none',borderRadius:'50%',cursor:'pointer'}}><PjCara k={e} /></button>)}
           </div>
           {isOne && <><div style={{borderTop:'1px solid #EEE',margin:'16px 0 14px'}}></div>
             <div style={{fontFamily:"'Fredoka',sans-serif",fontWeight:600,fontSize:14,color:'#1F3A8A'}}>👑 Escenario del grupo</div>
@@ -2237,8 +2240,8 @@ function ChampionRewardModal({ student, myRank, onClose, onSaved }) {
               {LG_SCENE_META.map(([k,em,l])=>{const on=sc===k;return <button key={k} onClick={()=>setSc(k)} style={{position:'relative',height:50,borderRadius:10,border:on?'2px solid #1F3A8A':'2px solid transparent',boxShadow:on?'0 0 0 2px rgba(31,58,138,.3)':'none',cursor:'pointer',overflow:'hidden',background:LG_SCENES[k],color:'#fff',fontFamily:'inherit',fontWeight:800,fontSize:9.5,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'flex-end',padding:'0 0 4px',textShadow:'0 1px 2px rgba(0,0,0,.6)'}}>{on&&<span style={{position:'absolute',top:2,right:4,fontSize:10}}>✓</span>}<span style={{fontSize:15}}>{em}</span>{l}</button>;})}
             </div></>}
           <div style={{display:'flex',alignItems:'center',gap:10,marginTop:14,background:'#FFFDF6',border:'1px solid #F0C66B',borderRadius:11,padding:'9px 12px'}}>
-            <span style={{fontSize:26}}>{pick}</span>
-            <div style={{fontSize:12.5,fontWeight:800,color:'#9c5d00'}}>Tu avatar de campeón<small style={{display:'block',fontWeight:700,color:'#B26A00',fontSize:11}}>{(LG_EMOJIS.find(x=>x[0]===pick)||[null,''])[1]} — elegido</small></div>
+            <PjCara k={pick} w={44} />
+            <div style={{fontSize:12.5,fontWeight:800,color:'#9c5d00'}}>Con este te verán todos<small style={{display:'block',fontWeight:700,color:'#B26A00',fontSize:12}}>{window.JUCUM_PERS.N[pick][0]}</small></div>
             <button onClick={save} style={{marginLeft:'auto',border:'none',background:'#F4B400',color:'#3a2a00',fontFamily:"'Fredoka',sans-serif",fontWeight:600,fontSize:13,padding:'9px 18px',borderRadius:16,cursor:'pointer'}}>Guardar</button>
           </div>
         </div>

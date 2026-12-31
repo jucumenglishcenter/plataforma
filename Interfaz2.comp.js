@@ -47,6 +47,7 @@ function JGuia({ student, pasos, meta, arriba, abajo, generico }) {
   const de = jGuiaDe(student), hechos = pasos.filter(p => p.ok).length, n = pasos.length, k0 = pasos.findIndex(p => !p.ok && !p.lock && !p.medio), k = k0 >= 0 ? k0 : pasos.findIndex(p => !p.ok && !p.lock);
   const [ab, setAb] = React.useState(null), [en, setEn] = React.useState(false), [taps, setTaps] = React.useState(0), [rec, setRec] = React.useState(0), t0 = React.useRef(0);
   const cuenta = pasos.filter(p => p.ok || p.medio).length;
+  React.useEffect(() => { if (n > 0 && hechos === n) window.JUCUM_PERS.anota(student.id, 'guia', jHoyP()); }, [hechos, n]);   // PERSONAJES-V1
   React.useEffect(() => {   // cada actividad terminada recarga a Neuro una vez
     const T = jLee(J_REC, {}), v = T[student.id], key = jHoyP(); let t; const L = v && v.d === key ? v.n : null;
     if (cuenta > (L || 0) && (L != null || cuenta)) { setRec(1); t = setTimeout(() => { setRec(2); t = setTimeout(() => setRec(0), 1900); }, 1500); }
@@ -263,6 +264,7 @@ function JPerfil({ student, group, level, hechas, total, onClave }) {
     <div className="big"><b style={{ font: '600 24px Fredoka,sans-serif' }}>{student.fullName}</b><p style={{ margin: 0 }}>{group ? group.name : ''} · {level.code}</p><p style={{ margin: 0 }}>Usuario: {student.username}</p></div>
     <JNiveles student={student} />
     <div className="x4"><div><em>🔥</em><b>{r}</b>{r === 1 ? 'día seguido' : 'días seguidos'}</div><div><em>📊</em><b>{student.avgScore || '—'}</b>promedio</div><div><em>✅</em><b>{hechas} de {total}</b>actividades</div><div><em>⏱️</em><b>{m >= 60 ? Math.floor(m / 60) + ' h' : m + ' min'}</b>de práctica</div></div>
+    <PjPerfil student={student} />
     <JFila e="⭐" t="Mis palabras guardadas" s={pals.length ? pals.length + (pals.length === 1 ? ' palabra' : ' palabras') : 'Guarda la palabra del día en Inicio'} onClick={() => setPal(true)} />
     <JFila e="🪐" t="Mis planetas" s="Lo que ya dominaste y lo que falta" onClick={() => jIr('exam')} />
     <JAcc t="🏆 Mis logros">{window.BadgeShelf && window.JUCUM_BADGES && window.JUCUM_BADGES.enabledFor(student) && <BadgeShelf student={student} />}{window.AchievementWarning && <AchievementWarning student={student} />}<MedalShowcase student={student} defs={D.ACHIEVEMENT_DEFS} /></JAcc>

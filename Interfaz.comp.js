@@ -69,7 +69,7 @@ function JCriterios({ x, onGo }) {
 const J_TIT = { dashboard: 'Inicio', practica: 'Mi práctica', tasks: 'Tareas', bosque: 'Mi bosque', exam: 'Examen', seguimiento: 'Mi seguimiento', avance: 'Mi avance', report: 'Mi avance', diagnosis: 'Mi avance', mensajes: 'Hablemos', forum: 'Foro', profile: 'Mi perfil', payments: 'Pagos', boletin: 'Mi perfil' };
 function JCabecera({ student, level, view, tick, abierto, onMenu, onCuenta, onGo, bell, aviso, alerta }) {
   const D = window.JUCUM_DATA, home = view === 'dashboard', pc = jPc();
-  const [mini, setMini] = React.useState(false), [ver, setVer] = React.useState(false);
+  const [mini, setMini] = React.useState(false), [ver, setVer] = React.useState(false), pj = window.JUCUM_PERS; pj.useP(); const pjK = pj.lleva(student.id);   // PERSONAJES-V1
   const x = React.useMemo(() => home || view === 'exam' ? null : jExamen(student), [student.id, student.group, student.level, view, tick]);
   React.useEffect(() => {
     setMini(false);
@@ -79,7 +79,7 @@ function JCabecera({ student, level, view, tick, abierto, onMenu, onCuenta, onGo
   React.useEffect(() => { document.body.setAttribute('data-j2', '1'); return () => document.body.removeAttribute('data-j2'); }, []);   // «Actualizar» vive en Mi cuenta: se esconde el botón flotante
   const mods = D.MODULE_CATALOG[student.level] || [], fid = D.getFocusModuleId && D.getFocusModuleId(student), mod = mods.find(m => m.id === fid);
   const outline = D.getLevelOutline ? D.getLevelOutline(student.level) : mods, n = mod ? outline.findIndex(o => o.name === mod.name) + 1 : 0;
-  const cara = <span className="us us1"><u style={{ background: '#ffe08a' }}></u><i><img src={JUI().B + 'a-gorra.webp'} alt="" /></i>{alerta && <span className="dotn">!</span>}</span>;
+  const cara = <span className="us us1"><u style={{ background: pj.N[pjK][1] }}></u><i><img src={JUI().B + 'a-' + pjK + '.webp'} alt="" /></i>{alerta && <span className="dotn">!</span>}</span>;
   return (
     <div className={'j2 cu j2top' + (pc ? ' pc' : '')} data-l={student.level}>
       <div className="hd h1">
@@ -100,9 +100,7 @@ function JCabecera({ student, level, view, tick, abierto, onMenu, onCuenta, onGo
 
 /* ── Menú «Cuaderno» con el mini podio al pie ── */
 function JAvatar({ c, w }) {
-  if (c.emoji) return <>{c.emoji}</>;
-  const k = ['gorra', 'flores', 'mono'][String(c.student.id).split('').reduce((a, z) => a + z.charCodeAt(0), 0) % 3];   // hasta que lleguen los personajes (parte 4)
-  return <img className="avz" src={JUI().B + 'a-' + k + '.webp'} alt="" style={{ width: w || '100%', borderRadius: '50%' }} />;
+  return <PjCara id={c.student.id} w={w} />;   // PERSONAJES-V1: cada campeón sale con el personaje que lleva
 }
 function JPodio({ student, onOpen }) {
   const D = window.JUCUM_DATA, [, force] = React.useReducer(x => x + 1, 0);
@@ -154,12 +152,14 @@ function jBosque(student) { try { const q = window.JUCUM_BOSQUE; return q && q.a
 
 /* ── Mi cuenta ── */
 function JCuenta({ student, group, level, alerta, onClose, onView, onLogout }) {
-  const [sale, setSale] = React.useState(false);
+  const [sale, setSale] = React.useState(false), [alb, setAlb] = React.useState(false);
   const R = (e, t, s, f) => <button type="button" className="r" onClick={f}><em>{e}</em><div><b>{t}</b>{s && <span className={s[1] || 'm'}>{s[0]}</span>}</div><i>›</i></button>;
+  if (alb) return <JVentana student={student} titulo="Mis personajes" onClose={onClose}><PjAlbum student={student} /></JVentana>;
   if (sale) return <JVentana student={student} titulo="¿Cerrar sesión?" onClose={onClose}><p>Tu avance ya está guardado.</p><button type="button" className="go" onClick={onClose}>Quedarme</button><button type="button" className="lk" onClick={onLogout}>Cerrar sesión</button></JVentana>;
   return (
     <JVentana student={student} titulo={student.fullName} onClose={onClose}>
       <p className="m">{group.name}</p>
+      {R('🎭', 'Mis personajes', ['Elige con cuál te ven todos'], () => setAlb(true))}
       {R(<img className="ico" src={JUI().B + 'i-pe.webp'} width="34" alt="" />, 'Mi perfil', null, () => onView('profile'))}
       {R(<img className="ico" src={JUI().B + 'i-pa.webp'} width="34" alt="" />, 'Pagos', alerta ? ['Revisa tu fecha de pago', 'u'] : null, () => onView('payments'))}
       {R('🔄', 'Actualizar la plataforma', ['Si algo no se ve bien'], () => location.reload())}
@@ -197,14 +197,14 @@ function JInicio({ student, activeModule, todayMin, meta, tick, onView, children
   const toca = a => {
     if (a === 'tap') { setTaps(x => x + 1); clearTimeout(t0.current); t0.current = setTimeout(() => setTaps(0), 3200); }
     else if (a === 'racha') setVen('racha');
-    else if (a === 'frase') { const v = jLee(J_VIO, {}); v[student.id] = hoy; jPon(J_VIO, v); setVen('frase'); }
+    else if (a === 'frase') { const v = jLee(J_VIO, {}); v[student.id] = hoy; jPon(J_VIO, v); if (guard) window.JUCUM_PERS.anota(student.id, 'pal', hoy); setVen('frase'); }
   };
   const tocaPal = a => {
     if (a === 'es') setEs(x => !x);
     else if (a === 'oir') { try { speechSynthesis.cancel(); const s = new SpeechSynthesisUtterance(q[1] + ' ... ' + q[3].replace(/\*/g, '')); s.lang = 'en-US'; s.rate = .85; speechSynthesis.speak(s); } catch (e) {} }
     else if (a === 'guardar') {
       const T = jLee(J_PAL, {}), L = T[student.id] || []; T[student.id] = guard ? L.filter(x => x !== pid) : [...L, pid]; jPon(J_PAL, T); clearTimeout(t1.current);
-      if (guard) { setCar(0); force(); } else { setCar(1); t1.current = setTimeout(() => { setCar(2); t1.current = setTimeout(() => setCar(0), 1700); }, 1350); }
+      if (guard) { setCar(0); force(); } else { window.JUCUM_PERS.anota(student.id, 'pal', hoy); setCar(1); t1.current = setTimeout(() => { setCar(2); t1.current = setTimeout(() => setCar(0), 1700); }, 1350); }
     }
   };
   const x = React.useMemo(() => jExamen(student), [student.id, student.group, lv, tick]);

@@ -49,6 +49,7 @@ function pzAdd(students, s, date, kind) {
   const r = pzRec(date, s.id) || {}; const n = (r.participation || 0) + 1;
   A.setAttendance(date, s.group, s.id, r.status === 'tarde' ? 'tarde' : 'asistio', n, r.note || '');
   const gid = s.group; const d = pzDay(date, gid); const k = { ...(d.k || {}) }; k[s.id] = [...(k[s.id] || []), kind]; pzSetDay(date, gid, { ...d, k });
+  if (window.JUCUM_PERS) window.JUCUM_PERS.sumaTipo(s.id, kind, 1);   // PERSONAJES-V1: Plátano, Loro y Superhéroe
   let xp = 0;
   if (n * PZ_XP <= PZ_XPMAX) {
     xp = PZ_XP; try { if (D && D.addBonusXP) D.addBonusXP(s.id, xp); } catch (e) {}
@@ -62,7 +63,7 @@ function pzUndo(s, date) {
   const A = window.JUCUM_ATT; const D = window.JUCUM_DATA; const r = pzRec(date, s.id); if (!A || !r || !r.participation) return;
   const n = r.participation; A.setAttendance(date, s.group, s.id, r.status, n - 1, r.note || '');
   if (n * PZ_XP <= PZ_XPMAX) { try { if (D && D.addBonusXP) D.addBonusXP(s.id, -PZ_XP); } catch (e) {} }
-  const d = pzDay(date, s.group); const k = { ...(d.k || {}) }; k[s.id] = (k[s.id] || []).slice(0, -1);
+  const d = pzDay(date, s.group); const k = { ...(d.k || {}) }; if (window.JUCUM_PERS && (k[s.id] || []).length) window.JUCUM_PERS.sumaTipo(s.id, k[s.id][k[s.id].length - 1], -1); k[s.id] = (k[s.id] || []).slice(0, -1);
   const base = { ...(d.base || {}) }; if ((base[s.id] || 0) > n - 1) base[s.id] = n - 1;
   pzSetDay(date, s.group, { ...d, k, base }); pzPing();
 }
