@@ -152,7 +152,7 @@ function JExtras({ student }) {
 const J_EST = { done: '✓ Terminado', cur: 'En clase ahora', lock: 'Se abre en clase', ph: 'Próximamente' };
 function JExplorar({ student, settings }) {
   const D = window.JUCUM_DATA, ruta = D.getModuleRoute(student), foco = D.getFocusModuleId(student), [sel, setSel] = React.useState(() => { try { const m = sessionStorage.getItem('jucum_exp_mod_v1'); if (m) return m; } catch (e) {} return foco; }), [ven, setVen] = React.useState(false), [quiz, setQuiz] = React.useState(null);
-  const N = window.JUCUM_MODN, aud = D.isAuditGroup(student.group), nuevo = r => !!N && aud && !r.placeholder && r.state !== 'lock' && r.mod.id !== foco && !N.visto(student.id, r.mod.id);   // MODULO-NUEVO-V1
+  const N = window.JUCUM_MODN, aud = D.isAuditGroup(student.group), nuevo = r => !!N && aud && !r.placeholder && r.state !== 'lock' && r.mod.id !== foco && !N.visto(student.id, r.mod.id) && !N.primero(student, r.mod.id);   // MODULO-NUEVO-V1 · PRIMER-MODULO-V1
   React.useEffect(() => { try { sessionStorage.removeItem('jucum_exp_mod_v1'); } catch (e) {} const f = e => setSel(e.detail.id); window.addEventListener('jucum-modn-ir', f); return () => window.removeEventListener('jucum-modn-ir', f); }, []);
   const x = ruta.find(r => r.mod.id === sel) || ruta.find(r => r.state === 'cur') || ruta[0]; if (!x) return <div className="c"><h4>Todavía no hay módulos abiertos</h4></div>;
   const i = ruta.indexOf(x), pre = student.level === 'pre-a1', es = r => r.placeholder ? 'ph' : r.state, txt = r => r.mod.id === foco ? 'En clase ahora' : es(r) === 'cur' ? 'Abierto' : J_EST[es(r)];

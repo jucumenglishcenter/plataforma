@@ -4,6 +4,8 @@
  *  · Los auditores tienen todos los módulos abiertos: lo ven la primera vez que entran a cada uno.
  *  · Lo visto se guarda por alumno en app_settings 'modv_<id>': { v:[ids], p:'<id pendiente>', t } y en el equipo.
  *  · Primera vez de un alumno que ya venía practicando: sus módulos de siempre no se anuncian; solo el de clase si aún no lo empezó.
+ *  · MODULO-NUEVO-QUIETO-V1: al terminar la entrada (.fin) solo se saltan las animaciones de una vez, por nombre. Nunca con «*»: aceleraba también
+ *    las que se repiten (Neuro y las estrellas vibraban).
  *  · Va en la fila de ventanas (VENTANAS-UNA-A-LA-VEZ-V1), nunca encima de otra. */
 (function () {
   const K = 'jucum_modv_v1', lee = () => { try { return JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { return {}; } };
@@ -20,9 +22,13 @@
     const m = l && l.t > (c.t || 0) ? l : c, o = lee(); o[id] = { v: Array.from(new Set((c.v || []).concat(l ? l.v : []))), p: m.p || '', t: Math.max(c.t || 0, l ? l.t : 0) }; pon(o); ev('jucum-modn-c'); return true;
   };
   const visto = (id, mod) => { const e = est(id); return !!e && e.v.indexOf(mod) >= 0; };
+  /* PRIMER-MODULO-V1 (31-dic, Ari): con el primer módulo no se desbloqueó nada, así que no se anuncia. Es el M1 de Pre-A1 (lineal) y, en
+   * cualquier nivel, el primero que ese alumno tiene. Se marca como visto en silencio; el segundo ya se anuncia. */
+  const primero = (st, mod) => { const D = window.JUCUM_DATA, L = D.MODULE_CATALOG[st.level] || [], o = (D.getLevelOutline(st.level) || [])[0], m = L.find(x => x.id === mod);
+    return !!m && ((st.level === 'pre-a1' && !!o && o.name === m.name) || !L.some(x => x.id !== mod && visto(st.id, x.id))); };
   const listo = (id, mod) => { const e = est(id); if (e && e.p === mod) guarda(id, { v: e.v, p: '' }); };
   const ir = mod => { try { sessionStorage.setItem('jucum_nh_tab_v1', 'ex'); sessionStorage.setItem('jucum_exp_mod_v1', mod); } catch (e) {} ev('jucum-go', { view: 'practica' }); ev('jucum-modn-ir', { id: mod }); };
-  window.JUCUM_MODN = { est, guarda, trae, visto, listo, ir, anuncia: id => ev('jucum-modn', { id }) };
+  window.JUCUM_MODN = { est, guarda, trae, visto, primero, listo, ir, anuncia: id => ev('jucum-modn', { id }) };
 })();
 
 /* Planeta de cada módulo (assets/j2/pl-*.webp) y lo que el alumno va a poder hacer; por nombre, porque A1 y A2 no llevan número */
@@ -64,11 +70,11 @@ const JMN_CSS = `
 .jmt{position:relative;display:grid;gap:8px;justify-items:center;width:100%;max-width:430px;animation:jmX .6s ease-out 3.85s both}@keyframes jmX{from{opacity:0;visibility:hidden;transform:translateY(20px)}}.jmt small{font-weight:800;font-size:16px;color:#ffe27a}.jmt h2{font:600 31px/1.1 Fredoka,sans-serif;margin:0;text-wrap:balance;color:#fff}.jmt p{margin:0;font-size:17px;line-height:1.4;font-weight:700;text-wrap:balance}.jmt p+p{font-size:15px}
 .jmn button{font-family:Nunito,sans-serif;cursor:pointer;border:0}.jmt .si{background:#ffc928;color:#2b1c00;box-shadow:0 3px 0 #d99a00;margin-top:10px;width:100%;min-height:52px;border-radius:15px;font-weight:800;font-size:17px}.jmt .no{background:none;color:#fff;font-weight:800;font-size:16px;min-height:46px;padding:0 20px;text-decoration:underline}
 .jmn .sal{position:absolute;right:12px;top:12px;z-index:2;color:#fff;font-weight:800;font-size:15px;min-height:44px;padding:0 16px;border-radius:14px;background:#ffffff2e}.jmn button:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.jmn.fin *{animation-duration:.001s!important;animation-delay:0s!important}.jmn.fin .nav{animation:jmH 3.2s ease-in-out infinite!important}.jmn.fin .aro{display:none}
+.jmn.fin .jmp,.jmn.fin .jmp .color,.jmn.fin .jmp .cnd,.jmn.fin .jmp .ar,.jmn.fin .jmt{animation-duration:.001s!important;animation-delay:0s!important}.jmn.fin .nav{animation:jmH 3.2s ease-in-out infinite!important}.jmn.fin .aro{display:none}
 .jmn.sale{animation:jmS .55s ease-in both!important}.jmn.sale .jmp{animation:jmV .55s cubic-bezier(.6,0,.9,.5) both!important}.jmn.sale .jmt,.jmn.sale .nav{visibility:hidden}@keyframes jmS{60%{opacity:1}to{opacity:0}}@keyframes jmV{to{transform:scale(4.6)}}
 .jmc{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;text-align:left;background:#2f3fc4;color:#fff;border:0;border-radius:22px;padding:14px 16px;flex:none;cursor:pointer;font-family:Nunito,sans-serif}.jmc:hover{background:#2a38b2}.jmc .jmp{width:92px;height:92px;animation:none}.jmc .jmp .color{animation:none}.jmc .jmp .em{font-size:44px}.jmc>span:last-child{flex:1;min-width:0;display:block;font-weight:700;font-size:15px;line-height:1.35}.jmc em{display:block;font-style:normal;font-weight:800;font-size:14px;color:#ffe27a}.jmc b{display:block;font:600 20px/1.15 Fredoka,sans-serif;margin:1px 0 3px}.jmc i{display:inline-block;font-style:normal;background:#ffc928;color:#2b1c00;font:600 16px/42px Fredoka,sans-serif;border-radius:13px;padding:0 18px;margin-top:8px;box-shadow:0 3px 0 #d99a00}
 @media(max-height:600px){.jmn>div{gap:12px;padding-top:58px}.jmp{width:150px;height:150px}.jmc .jmp{width:92px;height:92px}}
-@media(prefers-reduced-motion:reduce){.jmn,.jmn *{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important}.jmp .aro{display:none}}`;
+@media(prefers-reduced-motion:reduce){.jmn,.jmn *{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important}.jmp .aro{display:none}.jmn.fin .nav{animation:none!important}}`;
 const jmnCss = () => { if (!document.getElementById('jmn-css')) { const s = document.createElement('style'); s.id = 'jmn-css'; s.textContent = JMN_CSS; document.head.appendChild(s); } };
 const JMN_E = [[13, 8, 7], [30, 20, 5], [72, 9, 8], [90, 22, 6], [6, 44, 5], [94, 48, 6], [52, 5, 5], [83, 36, 5]];
 
@@ -110,6 +116,7 @@ function JModuloNuevo({ student, ids, listoNube, libre, onCambio }) {
     va(); return () => { v = false; clearTimeout(t); };
   }, [student.id, listoNube]);
   const abre = id => { const m = cat(id); if (!m) return; const e = S.est(student.id) || { v: [], p: '' };
+    if (S.primero(student, id)) return S.guarda(student.id, { v: e.v.concat(aud ? [] : D.getStudentModuleIds(student), [id]), p: e.p });
     S.guarda(student.id, { v: e.v.concat(aud ? [id] : D.getStudentModuleIds(student), [id]), p: aud ? '' : id }); setMod(m); };
   React.useEffect(() => {
     if (!sabe || !libre || mod) return;
@@ -130,7 +137,7 @@ function JModuloTarjeta({ student }) {
   const S = window.JUCUM_MODN, D = window.JUCUM_DATA, [, pinta] = React.useReducer(x => x + 1, 0); jmnCss();
   React.useEffect(() => { window.addEventListener('jucum-modn-c', pinta); return () => window.removeEventListener('jucum-modn-c', pinta); }, []);
   const e = S.est(student.id), id = e && e.p, m = id && D.getStudentModuleIds(student).indexOf(id) >= 0 && (D.MODULE_CATALOG[student.level] || []).find(x => x.id === id);
-  if (!m || Object.keys((D.getStudentProgress(student.id) || {}).completed || {}).some(k => k.indexOf(id + ':') === 0)) return null;
+  if (!m || S.primero(student, id) || Object.keys((D.getStudentProgress(student.id) || {}).completed || {}).some(k => k.indexOf(id + ':') === 0)) return null;
   return <button type="button" className="jmc" onClick={() => { S.listo(student.id, id); S.ir(id); }}><span className="jmp" aria-hidden="true"><JmnPlaneta mod={m} /></span><span><em>Módulo desbloqueado</em><b lang="en">{m.name}</b>{JMN[m.name] ? 'Aprenderás a ' + JMN[m.name][1] + '.' : ''}<br /><i>Entrar al módulo</i></span></button>;
 }
 Object.assign(window, { JModuloNuevo, JModuloTarjeta });
