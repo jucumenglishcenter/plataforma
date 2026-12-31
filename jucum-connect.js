@@ -235,6 +235,9 @@
   var actId = q.get('jucum_act') || 'auto';
   var teacher = q.get('jucum_teacher') === '1'; // profesor: vista libre para dar clase
   var exam = q.get('jucum_exam') === '1';       // alumno rindiendo examen (no registra como práctica)
+  /* EXAMEN-V4 (28-dic-2026): los exámenes nuevos traen su propio reloj, reglas, ⚙ y pantalla de resultado: aquí no se dibuja nada
+   * encima; el registro de la nota y de las salidas es el de siempre. jucum_aud=1 = auditor: no toca su avance. */
+  var exV4 = !!window.JUCUM_EXAMEN_V4, examAud = exam && q.get('jucum_aud') === '1';
   var demo = !uid || teacher || exam; // sin uid / profesor / examen → no registra avance
   var payPaused = false;              // 💳 pausa por pago confirmada por la nube (ver payGate al final)
   var groupId = q.get('jucum_group') || '';
@@ -417,6 +420,7 @@
     chip.title = demo
       ? 'Modo prueba: abriste el material fuera de la plataforma, el tiempo NO se registra.'
       : 'Tiempo activo de práctica (se registra en tu progreso).';
+    if (exV4) chip.style.display = 'none';
     document.body.appendChild(chip);
 
     // ── Chip ARRASTRABLE (en clase, al hacer zoom estorba: que se pueda mover) ──
@@ -497,6 +501,7 @@
         ov.remove(); jecSendReport(m || '-', k);
       };
     };
+    if (exV4) bugBtn.style.display = 'none';
     document.body.appendChild(bugBtn);
     window.JUCUM_CONNECT = window.JUCUM_CONNECT || {};
     window.JUCUM_CONNECT.report = function (msg, kind, part) {
@@ -525,11 +530,12 @@
         strip.textContent = '🎓 EXAMEN EN CURSO — no abras otras pestañas ni salgas de esta ventana: cada salida queda registrada' + (examFocusLoss > 0 ? ' · ⚠ salidas: ' + examFocusLoss : '');
       }
       stripMsg();
-      document.body.appendChild(strip);
+      if (!exV4) document.body.appendChild(strip);
 
       // — registro de salidas (pestaña oculta / ventana pierde el foco) —
       var lastLoss = 0;
       function integrityPush() {
+        if (examAud) return;
         var s = ensureExSb(); if (!s) return;
         s.from('activity_parts').upsert({
           user_id: uid, module_id: modId, activity_id: actId, part: 99,
@@ -584,6 +590,7 @@
 
       // — reglas + inicio —
       var resumed = d0.answers && Object.keys(d0.answers).length > 0;
+      if (exV4) { saveDraft({ acceptedAt: new Date().toISOString() }); return; }
       var ov = document.createElement('div');
       ov.id = 'jec-exam-rules';
       ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.78);z-index:1000001;display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif;';
@@ -766,7 +773,9 @@
       try { if (window.parent && window.parent !== window) window.parent.postMessage({ source: 'jucum-connect', type: 'done', uid: uid, mod: modId, act: actId, score: sc, minutes: minutes }, '*'); } catch (e) {}
 
       if (demo) {
+        if (examAud) return;
         if (exam && uid) { finishExam(pct, minutes, sc != null); return; }
+        if (exV4) return;
         showResultCard(pct, '🧪 Modo prueba · ' + minutes + ' min' + (sc != null ? ' · ' + sc + '%' : '') + ' (no se registró)', sc != null, lowStakes);
         return;
       }
@@ -999,6 +1008,7 @@
       return               { emoji:'🤗', title:'¡Sigue adelante!', text:'Equivocarse ES aprender — tu cerebro ya está cambiando aunque no lo sientas. Repasa con calma y verás el avance.', bg:'#FCE4EC', color:'#AD1457' };
     }
     function showResultCard(pct, statusMsg, hasScore, lowStakes) {
+      if (exV4) return;
       var m = jecMotivation(pct);
       var needRetry = hasScore && pct < PASS_MARK && !lowStakes;
       var retryHtml = needRetry ? '<div style="font-size:13px;font-weight:800;color:#92510F;background:#FFF3D6;border:1.5px solid #F0C66B;border-radius:12px;padding:11px 13px;margin-bottom:14px;line-height:1.5;">🔁 Necesitas <b>75% o más</b> de respuestas correctas para aprobar. Revisa el feedback y <b>vuelve a realizar la actividad</b> para completarla. 🕐 Ojo: tu nota se actualiza recién <b>media hora después</b> de este intento — usa ese tiempo para repasar.</div>' : '';

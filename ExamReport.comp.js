@@ -111,8 +111,8 @@ const ER_TEMA_NOMBRES = {
 };
 const _erTemaCache = {};
 function erTemasOf(bv) {
+  if (bv && _erTemaCache[bv]) return _erTemaCache[bv];
   if (!bv || !ER_TEMAS[bv]) return null;
-  if (_erTemaCache[bv]) return _erTemaCache[bv];
   const m = {};
   ER_TEMAS[bv].split('|').forEach(x => { const [i, ts] = x.split(':'); m[+i] = ts.split(','); });
   return (_erTemaCache[bv] = m);
@@ -130,10 +130,11 @@ const erTxt = (v) => String((v && typeof v === 'object' && !Array.isArray(v)) ? 
 const erStrip = (h) => erTxt(h).replace(/<br\s*\/?>/gi, ' · ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 function erNorm(s) { return String(s || '').toLowerCase().replace(/[’‘´`]/g, "'").replace(/[.?!¿¡,]+\s*$/, '').replace(/\s+/g, ' ').trim(); }
 function erIns(q, k) { const w = (q.words || []).slice(); w.splice(k, 0, q.ins); return w.join(' ') + (q.end || ''); }
-function erHot(q, z) { const f = ((q.map || {}).zones || []).find(x => x.id === z); return f ? f.label : String(z); }
+function erHot(q, z) { if (Array.isArray(q.map)) return 'Lugar ' + z; const f = ((q.map || {}).zones || []).find(x => x.id === z); return f ? f.label : String(z); }
 function erAns(q, p) {
   if (!q || p == null) return null;
   try {
+    if (q.lab) return q.lab['ABCD'.indexOf(p)] || String(p);   /* EXAMEN-V4: opciones con dibujo */
     if (q.type === 'hs') return (q.finds || []).map((f, k) => (k + 1) + ') ' + (((p || {})[k]) || '—')).join(' · ');
     if (q.type === 'insert') return erIns(q, p);
     if (q.type === 'hotspot') return erHot(q, p);
@@ -151,6 +152,7 @@ function erAns(q, p) {
 function erCorr(q) {
   if (!q) return '';
   try {
+    if (q.lab) return q.lab[0];
     if (q.type === 'hs') return (q.finds || []).map((f, k) => (k + 1) + ') oración ' + f.ans).join(' · ');
     if (q.type === 'insert') return erIns(q, q.slot);
     if (q.type === 'hotspot') return erHot(q, q.zone);
@@ -209,6 +211,8 @@ async function erLoadBank(url) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const b = erExtractBank(await res.text());
       if (!b) throw new Error('sin banco');
+      /* EXAMEN-V4: cada pregunta trae su tema (tm: 'T3' o ['T1','T4']); ya no hace falta la lista ER_TEMAS. Solo A1 y A2 (una versión). */
+      if (b.bv && !ER_TEMAS[b.bv] && b.bank.adults && !b.bank.kids) { const m = {}; b.bank.adults.forEach((q, i) => { const t = [].concat(q.tm || []).filter(x => /^T\d+$/.test(x)); if (t.length) m[i] = t; }); if (Object.keys(m).length) _erTemaCache[b.bv] = m; }
       return b;
     } catch (e) { delete _erBanks[base]; return null; }
   })();

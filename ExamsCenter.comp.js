@@ -162,7 +162,7 @@ function EcReglasStrip({ group, onChange }) {
   const F = window.JUCUM_EXAMFLOW;
   const [min, setMin] = ecUS(F.minGradeFor(group.id));
   ecUE(() => { setMin(F.minGradeFor(group.id)); }, [group.id]);
-  const save = () => { const n = Math.max(1, Math.min(100, parseInt(min, 10) || 75)); if (n === F.minGradeFor(group.id)) { setMin(n); return; } F.setCfg(group.id, { minGrade: n }); setMin(n); onChange(); };
+  const save = () => { const n = Math.max(1, Math.min(100, parseInt(min, 10) || 70)); if (n === F.minGradeFor(group.id)) { setMin(n); return; } F.setCfg(group.id, { minGrade: n }); setMin(n); onChange(); };
   const chip = { display:'inline-flex', alignItems:'center', gap:6, fontSize:11.5, fontWeight:800, color:'#6B665C', background:'#FBFAF5', border:'1px solid #EFE7D2', borderRadius:10, padding:'4px 10px' };
   return (
     <div style={{display:'flex', gap:8, flexWrap:'wrap', alignItems:'center', marginBottom:16}}>

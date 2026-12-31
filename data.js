@@ -2608,7 +2608,7 @@ function getStudentModuleIds(student) {
   const gid = student.group || student.closedGroup;
   const s = getGroupSettings(gid) || {};
   const ids = (s.activeModuleIds && s.activeModuleIds.length) ? s.activeModuleIds : (s.activeModuleId ? [s.activeModuleId] : []);
-  if (!isCyclicLevel(student.level)) return ids.slice();
+  if (!isCyclicLevel(student.level) || isAuditGroup(gid)) return ids.slice();   // AUDITOR-MODULOS-V1: a un auditor no se le piden insignias
   const extra = Array.isArray(student.extraModules) ? student.extraModules : [];
   const key = student.id + '|' + ids.join(',') + '|' + extra.join(',');
   const hit = _modAccessCache[student.id];

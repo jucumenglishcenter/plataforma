@@ -31,6 +31,7 @@
     try {
       if (!window.JUCUM_SB) return;
       const { data } = await window.JUCUM_SB.getClient().from('app_settings').select('value').eq('key', 'exam_flow').maybeSingle();
+      if (data && typeof data.value === 'string') { try { data.value = JSON.parse(data.value); } catch (e) {} }
       if (data && data.value && typeof data.value === 'object') {
         localStorage.setItem(KEY, JSON.stringify({ ann: data.value.ann || {}, pre: data.value.pre || {}, ret: data.value.ret || {}, cfg: data.value.cfg || {} }));
         try { window.dispatchEvent(new CustomEvent('jucum:examflow')); } catch (e) {}
@@ -97,7 +98,9 @@
   function examDesde(exam) {
     try { const t = Date.parse((exam && exam.date) || ''); if (!t) return null; return new Date(t - 86400000).toISOString().slice(0, 10); } catch (e) { return null; } /* día-ok */
   }
-  function minGradeFor(groupId) { const n = Number((load().cfg[groupId] || {}).minGrade); return (n >= 1 && n <= 100) ? n : 75; }
+  function minGradeFor(groupId) { const n = Number((load().cfg[groupId] || {}).minGrade); if (n >= 1 && n <= 100) return n;
+    /* NOTA-MINIMA-70-V1 (31-dic-2026, Ari): 70 en los tres niveles, y se cambia por grupo en Exámenes («Aprueba con»). Los grupos ya finalizados conservan 75: sus diplomas no cambian */
+    const D = window.JUCUM_DATA, g = D && (D.GROUPS || []).find(function (x) { return x.id === groupId; }); return g && g.finishedAt ? 75 : 70; }
   /* 🎓 NOTA OFICIAL del examen (23-ago-2026) · regla fija, no volver a promediar ni "la mejor":
    * vale el PRIMER intento. Un intento posterior solo cuenta si cayó DENTRO de la ventana de
    * recuperación que abrió la profesora (la única repetición autorizada). Devuelve además

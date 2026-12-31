@@ -151,15 +151,17 @@ function JExtras({ student }) {
 }
 const J_EST = { done: '✓ Terminado', cur: 'En clase ahora', lock: 'Se abre en clase', ph: 'Próximamente' };
 function JExplorar({ student, settings }) {
-  const D = window.JUCUM_DATA, ruta = D.getModuleRoute(student), foco = D.getFocusModuleId(student), [sel, setSel] = React.useState(foco), [ven, setVen] = React.useState(false), [quiz, setQuiz] = React.useState(null);
+  const D = window.JUCUM_DATA, ruta = D.getModuleRoute(student), foco = D.getFocusModuleId(student), [sel, setSel] = React.useState(() => { try { const m = sessionStorage.getItem('jucum_exp_mod_v1'); if (m) return m; } catch (e) {} return foco; }), [ven, setVen] = React.useState(false), [quiz, setQuiz] = React.useState(null);
+  const N = window.JUCUM_MODN, aud = D.isAuditGroup(student.group), nuevo = r => !!N && aud && !r.placeholder && r.state !== 'lock' && r.mod.id !== foco && !N.visto(student.id, r.mod.id);   // MODULO-NUEVO-V1
+  React.useEffect(() => { try { sessionStorage.removeItem('jucum_exp_mod_v1'); } catch (e) {} const f = e => setSel(e.detail.id); window.addEventListener('jucum-modn-ir', f); return () => window.removeEventListener('jucum-modn-ir', f); }, []);
   const x = ruta.find(r => r.mod.id === sel) || ruta.find(r => r.state === 'cur') || ruta[0]; if (!x) return <div className="c"><h4>Todavía no hay módulos abiertos</h4></div>;
   const i = ruta.indexOf(x), pre = student.level === 'pre-a1', es = r => r.placeholder ? 'ph' : r.state, txt = r => r.mod.id === foco ? 'En clase ahora' : es(r) === 'cur' ? 'Abierto' : J_EST[es(r)];
-  const elige = r => { if (r.placeholder || r.state === 'lock') return; setSel(r.mod.id); setVen(false); };
+  const elige = r => { if (r.placeholder || r.state === 'lock') return; setVen(false); if (nuevo(r)) N.anuncia(r.mod.id); else { setSel(r.mod.id); if (N) N.listo(student.id, r.mod.id); } };
   const rutaM = <div className="rt"><ol>{ruta.map((r, k) => <li key={r.mod.id} className={r === x ? 'k1' : r.state === 'done' ? 'k2' : r.placeholder ? 'k3' : r.state === 'cur' ? 'k2 k9' : 'k0'}><button type="button" onClick={() => r.placeholder || r.state === 'lock' ? setVen(true) : elige(r)} aria-label={r.mod.name + ': ' + txt(r)}><span>{r !== x && r.state === 'done' ? '✓' : r.mod.emoji || '📦'}</span></button></li>)}</ol>
     <div className="pie"><div><span className="m">{txt(x)} · {i + 1} de {ruta.length}</span><h4>{pre ? 'M' + (i + 1) + ' · ' : ''}{x.mod.name}</h4></div><button type="button" className="lk" onClick={() => setVen(true)}>Ver todos</button></div></div>;
   const due = D.getDueReviews(student) || [], rep = !(window.JUCUM_MIX && window.JUCUM_MIX.enabledFor && window.JUCUM_MIX.enabledFor(student)) && (due.length || (D.getLastReviewResult && D.getLastReviewResult(student)));
   return <><JExpMod key={x.mod.id} student={student} x={x} rutaM={rutaM} onQuiz={setQuiz} rep={rep} due={due.length} />
-    {ven && <JVentana student={student} titulo="Mis módulos" onClose={() => setVen(false)}>{ruta.map((r, k) => { const c = r.placeholder || r.state === 'lock'; return <JFila key={r.mod.id} e={r.mod.emoji || '📦'} t={(pre ? 'M' + (k + 1) + ' · ' : '') + r.mod.name} s={(c ? '🔒 ' : '') + txt(r) + (c ? '' : ` · ${r.doneCount} de ${r.total}`)} off={c} onClick={() => elige(r)} />; })}</JVentana>}
+    {ven && <JVentana student={student} titulo="Mis módulos" onClose={() => setVen(false)}>{ruta.map((r, k) => { const c = r.placeholder || r.state === 'lock'; return <JFila key={r.mod.id} e={r.mod.emoji || '📦'} t={(pre ? 'M' + (k + 1) + ' · ' : '') + r.mod.name} s={(c ? '🔒 ' : nuevo(r) ? '✨ Nuevo · ' : '') + txt(r) + (c ? '' : ` · ${r.doneCount} de ${r.total}`)} off={c} onClick={() => elige(r)} />; })}</JVentana>}
     {quiz && <JVentana student={student} titulo="Quizlet" onClose={() => setQuiz(null)}><p style={{ margin: 0 }}>Elige el juego. Se abre en otra pestaña.</p>{quizletGames(quiz.a).map(g => <JFila key={g.key} e={g.ico} t={g.label} s={g.sub} onClick={() => { try { D.markActivityComplete(student.id, x.mod.id, quiz.a.id, null, 0, { quizlet: g.key }); } catch (e) {} window.open(g.url, '_blank', 'noopener'); setQuiz(null); }} />)}</JVentana>}</>;
 }
 function JExpMod({ student, x, rutaM, onQuiz, rep, due }) {
@@ -172,6 +174,7 @@ function JExpMod({ student, x, rutaM, onQuiz, rep, due }) {
 function JPractica({ student, settings, hoy, explorar, n }) {
   const [tab, setTab] = React.useState(() => { try { return sessionStorage.getItem('jucum_nh_tab_v1') || 'hoy'; } catch (e) { return 'hoy'; } });
   const ir = t => { setTab(t); try { sessionStorage.setItem('jucum_nh_tab_v1', t); } catch (e) {} };
+  React.useEffect(() => { const f = () => setTab('ex'); window.addEventListener('jucum-modn-ir', f); return () => window.removeEventListener('jucum-modn-ir', f); }, []);   // MODULO-NUEVO-V1
   return <J2Pag student={student} ancho={jPc() ? 1060 : 0}>
     <div className="tb" role="tablist">{[['hoy', '🎯 Hoy'], ['ex', '🧭 Explorar']].map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => ir(k)}>{t}</button>)}</div>
     {tab === 'hoy' ? <>{hoy}<JFila e="🧭" t="Seguir en mi álbum" s="Todo el material de tu módulo" onClick={() => { ir('ex'); window.scrollTo(0, 0); }} /></> : <JExplorar student={student} settings={settings} />}

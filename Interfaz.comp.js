@@ -213,6 +213,7 @@ function JInicio({ student, activeModule, todayMin, meta, tick, onView, children
   const R = (e, t, s, f, u) => <button type="button" className="r" onClick={f}><em>{e}</em><div><b>{t}</b><span className={u ? 'u' : 'm'}>{s}</span></div><i>›</i></button>;
   return (
     <div className={'j2 cu' + (jPc() ? ' pc' : '')} data-l={lv}><div className="j2ini">
+      {window.JModuloTarjeta && <JModuloTarjeta student={student} />}
       {children}
       <JHtml h={U.tarjeta(o)} onA={toca} />
       {sg ? <div className="nx"><div><b>{sg.nota != null ? '↻ Mejora tu nota' : '▶ Lo que sigue'}</b><h4>{sg.a.name}</h4><p>{sg.nota != null ? `Tienes ${sg.nota} %. Repítela para aprobarla.` : `${activeModule.emoji || ''} ${activeModule.name}`}</p><button type="button" className="go" onClick={() => openMat(sg.href)}>{sg.nota != null ? 'Repetir' : 'Empezar'}</button></div></div>

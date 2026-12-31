@@ -318,7 +318,7 @@ function StudentDashboard({ user, onLogout }) {
   const activeModules = allModules.filter(m => activeIds.includes(m.id));
   const activeModule = activeModules[0] || allModules[0];
   const [view, setViewRaw] = React.useState(() => { /* IR-PRACTICA-V1: los materiales vuelven con ?ir=practica */
-    try { const u = new URL(location.href); if (u.searchParams.get('ir') === 'practica') { u.searchParams.delete('ir'); history.replaceState(null, '', u.pathname + u.search + u.hash); try { sessionStorage.setItem('jucum_nh_tab_v1', 'ex'); } catch (e) {} return 'practica'; } } catch (e) {}
+    try { const u = new URL(location.href); if (u.searchParams.get('ir') === 'examen') { u.searchParams.delete('ir'); history.replaceState(null, '', u.pathname + u.search + u.hash); return 'exam'; } if (u.searchParams.get('ir') === 'practica') { u.searchParams.delete('ir'); history.replaceState(null, '', u.pathname + u.search + u.hash); try { sessionStorage.setItem('jucum_nh_tab_v1', 'ex'); } catch (e) {} return 'practica'; } } catch (e) {}
     return (window.JUCUM_NAV ? window.JUCUM_NAV.load('student', 'dashboard') : 'dashboard'); });
   React.useEffect(() => { if (window.JUCUM_NAV) window.JUCUM_NAV.save('student', view); }, [view]);
   /* 📋 TAREA-MATERIAL-V1: una fila de tarea en la práctica pide ir a 📝 Tareas */
@@ -450,6 +450,7 @@ function StudentDashboard({ user, onLogout }) {
   const payNoticeToday = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
   const showPayNotice = acct.state === 'aviso' && payNoticeSeen !== payNoticeToday;
   const closePayNotice = () => { try { localStorage.setItem(payNoticeKey, payNoticeToday); } catch {} setPayNoticeSeen(payNoticeToday); };
+  const [modNuevo, setModNuevo] = React.useState(false);   // MODULO-NUEVO-V1
   const [celebrate, setCelebrate] = React.useState(() => P ? P.pendingConfirmCelebration(student.id) : null);
   const closeCelebrate = () => { if (celebrate && P) P.markCelebrationSeen(celebrate.id); setCelebrate(null); };
 
@@ -637,10 +638,13 @@ function StudentDashboard({ user, onLogout }) {
       {!showOnb && !celebrate && !alertKind && !dropExp && taskDue && <TaskDueCartel assignment={taskDue} onGo={() => { setTaskDue(null); setView('tasks'); }} onClose={() => setTaskDue(null)} />}
       {!showOnb && !celebrate && !alertKind && !dropExp && !taskDue && muteModal && <ForumMuteModal info={muteModal} onClose={() => setMuteModal(null)} />}
       {!showOnb && !celebrate && !alertKind && !dropExp && !taskDue && !muteModal && badgeCeleb && window.BadgeCelebration && <BadgeCelebration student={student} onDone={() => setBadgeCeleb(false)} />}
-      {!showOnb && !celebrate && !alertKind && !dropExp && !taskDue && !muteModal && !badgeCeleb && !showPayNotice && surveyDue && <SurveyModal student={student} onDone={() => setSurveyDue(false)} />}
+      {!showOnb && !celebrate && !alertKind && !dropExp && !taskDue && !muteModal && !badgeCeleb && !showPayNotice && !modNuevo && surveyDue && <SurveyModal student={student} onDone={() => setSurveyDue(false)} />}
+      {/* MODULO-NUEVO-V1: «El planeta se enciende» al abrirse un módulo */}
+      {J2 && window.JModuloNuevo && !acct.blocked && <JModuloNuevo key={student.id} student={student} ids={activeIds.join(',')} listoNube={cloudReady === 'ready'} onCambio={setModNuevo}
+        libre={(view === 'dashboard' || view === 'practica') && !jVen && !showOnb && !celebrate && !alertKind && !dropExp && !taskDue && !muteModal && !badgeCeleb && !showPayNotice} />}
       {showPayNotice && window.PayNoticeModal && <PayNoticeModal status={acct} student={student} onClose={closePayNotice} onGo={() => { closePayNotice(); setView('payments'); }} />}
       {J2 && window.JLlegada && <JLlegada />}
-      {J2 && window.AuditorBarra && window.JUCUM_AUD.sesion() && <AuditorBarra student={student} />}
+      {J2 && window.AuditorBarra && window.JUCUM_AUD.sesion() && <AuditorBarra student={student} onExamenes={() => setView('exam')} />}
       {J2 && jVen === 'cuenta' && <JCuenta student={student} group={group} level={level} alerta={!!(acct.blocked || acct.state==='por_vencer' || acct.state==='aviso')} onClose={() => setJVen('')} onView={v => { setJVen(''); setView(v); }} onLogout={onLogout} />}
       {J2 && jVen === 'podio' && <JCampeones student={student} onClose={() => setJVen('')} />}
       {J2 && <JCabecera student={student} level={level} view={view} tick={todayMin + ':' + doneCount} abierto={sideOpen} onMenu={toggleSide} onCuenta={() => setJVen('cuenta')} onGo={setView} aviso={msgUnread + forumUnread} alerta={!!(acct.blocked || acct.state==='por_vencer' || acct.state==='aviso')} bell={bell} />}
@@ -702,7 +706,7 @@ function StudentDashboard({ user, onLogout }) {
         <StudentSeguimiento student={student} onBack={() => setView('dashboard')} />
       ) : view === 'exam' ? (
         /* 🪐 MIS-PLANETAS-V1 (30-oct) · PLANETAS-TODOS-V1 (16-dic): la sección Examen = «Mis planetas» (todos los módulos del nivel) */
-        window.MisPlanetas ? <MisPlanetas student={student} onBack={() => setView('dashboard')} onPractice={() => setView('practica')} onTasks={() => setView('tasks')} />
+        window.MisPlanetas ? <>{window.AuditorExamenes && window.JUCUM_AUD.sesion() && <AuditorExamenes student={student} />}<MisPlanetas student={student} onBack={() => setView('dashboard')} onPractice={() => setView('practica')} onTasks={() => setView('tasks')} /></>
           : <StudentExams user={user} onBack={() => setView('dashboard')} />
       ) : (view === 'avance' || view === 'report' || view === 'diagnosis') ? (
         <>{window.JExtras && <main style={{paddingBottom:0}}><JExtras student={student} /></main>}<StudentAvance user={user} student={student} onBack={() => setView('dashboard')} /></>

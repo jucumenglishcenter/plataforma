@@ -30,12 +30,13 @@
     if (v && typeof v === 'object') { const all = lee(K, {}); all[id] = v; pon(K, all); return true; } return false;
   };
 
-  /* data.js: el módulo elegido por este auditor manda en su equipo (los de A1/A2: el último de la lista es «En clase ahora») */
+  /* data.js: el módulo elegido por este auditor manda en su equipo (el último de la lista es «En clase ahora») */
   function ajustes(groupId, s) {
     const u = sesion(); if (!u || String(u.groupId) !== String(groupId)) return s;
     const mods = (D().MODULE_CATALOG[u.level] || []).filter(m => (m.activities || []).length); if (!mods.length) return s;
-    const i = Math.max(0, mods.findIndex(m => m.id === estado(u.studentId).mod[u.level])), cic = D().isCyclicLevel(u.level);
-    const ids = cic ? mods.filter((m, k) => k !== i).map(m => m.id).concat(mods[i].id) : [mods[i].id];
+    const i = Math.max(0, mods.findIndex(m => m.id === estado(u.studentId).mod[u.level]));
+    /* AUDITOR-MODULOS-V1 (31-dic-2026, pedido de Ari): los auditores tienen abiertos TODOS los módulos del nivel; el último de la lista es «En clase ahora» */
+    const ids = mods.filter((m, k) => k !== i).map(m => m.id).concat(mods[i].id);
     return Object.assign({}, s, { activeModuleIds: ids, activeModuleId: ids[0] });
   }
   const esFalta = (id, day) => estado(id).faltas.indexOf(day) >= 0;
@@ -165,6 +166,10 @@ body:has(.aubar){padding-bottom:70px}.aubar{position:fixed;right:10px;bottom:10p
 .aufila{display:flex;flex-wrap:wrap;gap:8px}.aufila button,.auven select{min-height:46px;padding:0 16px;border:0;border-radius:14px;background:#e6eef8;color:#14213d;font:800 15px Nunito,sans-serif;cursor:pointer}.aufila [aria-pressed=true]{background:#0b3f93;color:#fff}.auven select{width:100%}
 .auven .ausi{background:#ffc928;color:#2b1c00;min-height:52px;width:100%;border:0;border-radius:15px;font:800 16px Nunito,sans-serif;box-shadow:0 3px 0 #d99a00;cursor:pointer}.auven .auno{background:none;border:0;min-height:46px;color:#0b3f93;font:800 15px Nunito,sans-serif;text-decoration:underline;cursor:pointer}
 .auven label{display:flex;gap:10px;align-items:flex-start;font-size:15px;font-weight:700;line-height:1.4;padding:8px 0;cursor:pointer}.auven label input{width:22px;height:22px;flex:none;margin:0}.auerr{background:#ffe3e1;color:#8d0f18;border-radius:12px;padding:11px 14px;font-weight:700}.auven button:disabled{opacity:.55;cursor:default}
+.auex{color:#1b2740;padding:18px;max-width:1120px;margin:0 auto;box-sizing:border-box;font-family:Nunito,sans-serif}.auex h2{font:600 25px/1.15 Fredoka,sans-serif;margin:0}.auex p{margin:4px 0 0;font-size:16px;line-height:1.45;font-weight:600}.auext{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:center;margin-bottom:14px}
+.auexn{display:flex;background:#e6eef8;border-radius:14px;padding:4px}.auexn button{min-height:44px;padding:0 16px;border:0;border-radius:11px;background:none;color:#14213d;font:800 15px Nunito,sans-serif;cursor:pointer}.auexn [aria-pressed=true]{background:#14213d;color:#fff}
+.auexl{--c:#2196F3;--s:#e6f4ff;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}.auexl.n-pre-a1{--c:#F9A825;--s:#fff6dc}.auexl.n-a2{--c:#2EA84B;--s:#e3f9e8}
+.auexl button{display:grid;gap:3px;align-content:start;grid-template-rows:auto auto 1fr auto;text-align:left;background:var(--s);color:#1b2740;border:0;border-radius:22px;padding:15px 16px;cursor:pointer;font:600 15px/1.35 Nunito,sans-serif}.auexl small{font-size:15px;font-weight:800;color:#3f4a63}.auexl b{font:600 19px/1.2 Fredoka,sans-serif}.auexl i{font:600 17px/46px Fredoka,sans-serif;text-align:center;background:var(--c);color:#04172b;border-radius:15px;margin-top:10px}.auex button:focus-visible{outline:3px solid #0b3f93;outline-offset:2px}
 .aufila.auniv button{flex:1;min-height:56px;background:#ffc928;color:#2b1c00;font-size:17px;box-shadow:0 3px 0 #d99a00}.aucen{text-align:center}.aucen .nro{margin:0 auto}`;
 
 /* ¿Hay otra ventana encima? Cualquier capa fija que cubra la pantalla cuenta (encuesta, avisos, llegada, foro…) */
@@ -176,7 +181,7 @@ function auTapado() {
 }
 
 /* Botón y ventanas del auditor, encima de la pantalla del alumno */
-function AuditorBarra({ student }) {
+function AuditorBarra({ student, onExamenes }) {
   const A = window.JUCUM_AUD, D = window.JUCUM_DATA;
   const [ven, setVen] = React.useState('');            // '' · 'panel' · 'aviso'
   const [esp, setEsp] = React.useState(null), [paso, setPaso] = React.useState(''), [err, setErr] = React.useState('');
@@ -214,6 +219,7 @@ function AuditorBarra({ student }) {
     <>
       <div className="aubar" role="group" aria-label="Nivel que quieres revisar">
         {A.NIV.map(([k, t]) => <button key={k} type="button" disabled={ocupado} aria-pressed={student.level === k} onClick={() => { if (k !== student.level) { setNiv(t); setVen('nivel'); corre(() => A.cambiarNivel(student, k)); } }}>{t}</button>)}
+        {onExamenes && <button type="button" onClick={onExamenes}>Exámenes</button>}
         <button type="button" className="auchip" onClick={() => setVen('panel')}>Auditoría</button>
       </div>
       {ven === 'nivel' && <JVentana student={student} titulo={'Ir a ' + niv} onClose={cierra}><div className="auven">{avisos}<p>Tu avance en este nivel se guarda. Puedes volver cuando quieras.</p></div></JVentana>}
@@ -239,6 +245,43 @@ function AuditorBarra({ student }) {
           <p>Antes de adelantar, cierra las actividades que tengas abiertas. Las fechas de tareas, exámenes y clases no cambian, porque son de todo el grupo.</p>
         </div></JVentana>}
     </>
+  );
+}
+
+/* EXAMENES-AUDITOR-V1 (28-dic-2026, pedido de Ari): los auditores dan TODOS los exámenes sin restricciones: sin apto, sin fecha, sin
+ * candado y las veces que quieran. La lista es fija (no depende de que el examen esté registrado ni anunciado). El enlace lleva
+ * jucum_aud=1 (jucum-connect no toca el avance) y jucum_retry=1 (el examen no dice «Ya rendiste»). Los intentos se guardan aparte,
+ * en diagnostic_attempts, con el usuario del auditor. */
+const AU_EX = (() => {
+  const O = ['m1', 'm3', 'm2', 'm4', 'm5'], Q = ['m1', 'm4', 'm5', 'm2', 'm3'];
+  const B = 'https://jucumenglishcenter.github.io/', f = (rp, pre, L) => L.map((n, i) => ({ n, sub: 'Módulo ' + (i + 1), act: pre + 'm' + (i + 1), url: B + rp + '/m' + (i + 1) + '/examen/index.html' }));
+  return {
+    'pre-a1': f('Pre-a1', 'examen-', ['Personal Identity', 'Essential Actions', 'Place, Time & Movement', 'Home, School & Objects', 'Nature, Food & Animals', 'Feelings, States & Qualities'])
+      .concat([1, 2].map(d => ({ n: 'Examen final · Parte ' + d, sub: 'Todo el nivel', act: 'examen-final-d' + d, url: B + 'Pre-a1/m7/examen-dia' + d + '/index.html' }))),
+    /* A1 y A2 son cíclicos: sin número, en el orden del currículo */
+    a1: f('A1', 'examen-a1-', ['Daily life and responsibilities', 'Shopping, food and services', 'Places', 'Past events', 'Plans and invitations']).map((x, i) => ({ ...x, sub: 'Examen del módulo ' + ['🌅', '🛍️', '🗺️', '📸', '📅'][i] })).sort((a, b) => O.indexOf(a.act.slice(-2)) - O.indexOf(b.act.slice(-2))),
+    a2: f('A2', 'examen-a2-', ['Explaining past events and problems', 'Quantities, services and responsibilities', 'Plans and possibilities', 'Experience and progress', 'Describing people, work and options']).map((x, i) => ({ ...x, sub: 'Examen del módulo ' + ['🧩', '🧾', '🔮', '🏆', '👥'][i] })).sort((a, b) => Q.indexOf(a.act.slice(-2)) - Q.indexOf(b.act.slice(-2))),
+  };
+})();
+function AuditorExamenes({ student }) {
+  const [lv, setLv] = React.useState(student.level), [notas, setNotas] = React.useState({}), [mal, setMal] = React.useState(false);
+  React.useEffect(() => {
+    let vivo = true; const sb = window.JUCUM_SB && window.JUCUM_SB.getClient(); if (!sb) return;
+    sb.from('diagnostic_attempts').select('activity_id,score,created_at').eq('user_id', student.id).order('created_at', { ascending: true }).limit(500).then(r => {
+      if (!vivo) return; if (r.error) { setMal(true); return; }
+      const o = {}; (r.data || []).forEach(x => { const y = o[x.activity_id] || { n: 0 }; o[x.activity_id] = { n: y.n + 1, s: x.score }; }); setNotas(o);
+    }, () => vivo && setMal(true));
+    return () => { vivo = false; };
+  }, [student.id]);
+  const ir = x => { location.href = x.url + '?jucum_exam=1&jucum_aud=1&jucum_retry=1&jucum_uid=' + encodeURIComponent(student.id) + '&jucum_group=' + encodeURIComponent(student.group || '') + '&jucum_mod=' + encodeURIComponent('aud-' + x.act) + '&jucum_act=examen'; };
+  return (
+    <section className="auex" aria-label="Exámenes para auditores">
+      <div className="auext"><div><h2>Todos los exámenes</h2><p>Están abiertos para ti: sin fecha, sin requisitos y las veces que quieras.</p></div>
+        <div className="auexn" role="group" aria-label="Nivel">{window.JUCUM_AUD.NIV.map(([k, t]) => <button key={k} type="button" aria-pressed={lv === k} onClick={() => setLv(k)}>{t}</button>)}</div></div>
+      <div className={'auexl n-' + lv}>{AU_EX[lv].map(x => { const y = notas[x.act]; return (
+        <button key={x.act} type="button" onClick={() => ir(x)}><small>{x.sub}</small><b>{x.n}</b><span>{y ? 'Última nota: ' + y.s + ' · ' + (y.n === 1 ? '1 vez' : y.n + ' veces') : 'Sin dar todavía'}</span><i>{y ? 'Dar otra vez' : 'Dar examen'}</i></button>); })}</div>
+      <p>{mal ? 'No se pudieron leer tus notas. Los exámenes funcionan igual.' : 'Si encuentras un error, toca ⚙ dentro del examen y «Reportar un error».'}</p>
+    </section>
   );
 }
 
@@ -284,4 +327,4 @@ function AuditorAltas({ onListo }) {
     </div>
   );
 }
-window.AuditorBarra = AuditorBarra; window.AuditorEntrar = AuditorEntrar; window.AuditorAltas = AuditorAltas;
+window.auTapado = auTapado; window.AuditorBarra = AuditorBarra; window.AuditorEntrar = AuditorEntrar; window.AuditorAltas = AuditorAltas; window.AuditorExamenes = AuditorExamenes;
