@@ -607,11 +607,11 @@ function ErStudentBlock({ student, exam, att, mod }) {
   const model = erStudentModel([att], banks || {}, mod);
   if (!model.secs.length) return null;
   return (
-    <div className="mp-card">
-      <b className="mp-h" style={{'--a':'#8EE6F2'}}>📊 Lo que más te costó</b>
-      <ErStudentDetail model={model} dark max={5} />
-      {banks === null && <span className="mp-s">Cargando tus preguntas…</span>}
-      {banks && !Object.keys(banks).length && Array.isArray(att.answers) && <span className="mp-s">No pude abrir tus preguntas ahora. Vuelve a tocar el planeta en un rato.</span>}
+    <div className="rev">
+      <h4>Lo que más te costó</h4>
+      <ErStudentDetail model={model} max={5} />
+      {banks === null && <span className="m">Cargando tus preguntas…</span>}
+      {banks && !Object.keys(banks).length && Array.isArray(att.answers) && <span className="m">No pude abrir tus preguntas ahora. Vuelve a tocar el planeta en un rato.</span>}
     </div>);
 }
 
