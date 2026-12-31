@@ -190,7 +190,7 @@ function StudentAttendanceCard({ student }) {
       </div>
 
       <div style={{padding:'10px 12px', borderRadius:10, fontSize:12.5, lineHeight:1.5, background:'#FFF8E8', border:'1px solid #F4C430', color:'#7A5C00'}}>
-        🏆 <b>Asiste toda la semana</b> y mantente al día en tus prácticas para ganar <b>+120 XP</b> y subir en el Top. ¡La asistencia te hace más competitivo!
+        🏆 Cada clase a la que vienes suma <b>10 puntos</b> para el podio de la semana, y cada vez que participas, 5 más.
       </div>
 
       <div className="al-items" style={{marginTop:12}}>

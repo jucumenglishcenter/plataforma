@@ -84,6 +84,9 @@
       const rp = await sb.from('app_settings').select('value').eq('key', 'pers_' + id).maybeSingle(); if (rp.error) throw rp.error;   // PERSONAJES-V1
       let vp = rp.data && rp.data.value; if (typeof vp === 'string') { try { vp = JSON.parse(vp); } catch (e) { vp = null; } }
       if (vp && typeof vp === 'object') { const np = atras(vp, p.n), w = await sb.from('app_settings').upsert({ key: 'pers_' + id, value: np }, { onConflict: 'key' }); if (w.error) throw w.error; const q = lee('jucum_pers_v1', {}); q[id] = np; pon('jucum_pers_v1', q); }
+      const rq = await sb.from('app_settings').select('value').eq('key', 'pts_' + id).maybeSingle(); if (rq.error) throw rq.error;   // PUNTOS-SEMANA-V1
+      let vq = rq.data && rq.data.value; if (typeof vq === 'string') { try { vq = JSON.parse(vq); } catch (e) { vq = null; } }
+      if (vq && typeof vq === 'object') { const nq = atras(vq, p.n), w = await sb.from('app_settings').upsert({ key: 'pts_' + id, value: nq }, { onConflict: 'key' }); if (w.error) throw w.error; const q = lee('jucum_pts_v1', {}); q[id] = nq; pon('jucum_pts_v1', q); }
       marca('bosq');
     }
     if (!p.hecho.neuro) {   // preguntas de Neuro en espera: si la nube calcula ella la fecha, no pasa nada

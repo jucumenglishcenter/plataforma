@@ -264,6 +264,7 @@ function JPerfil({ student, group, level, hechas, total, onClave }) {
     <div className="big"><b style={{ font: '600 24px Fredoka,sans-serif' }}>{student.fullName}</b><p style={{ margin: 0 }}>{group ? group.name : ''} · {level.code}</p><p style={{ margin: 0 }}>Usuario: {student.username}</p></div>
     <JNiveles student={student} />
     <div className="x4"><div><em>🔥</em><b>{r}</b>{r === 1 ? 'día seguido' : 'días seguidos'}</div><div><em>📊</em><b>{student.avgScore || '—'}</b>promedio</div><div><em>✅</em><b>{hechas} de {total}</b>actividades</div><div><em>⏱️</em><b>{m >= 60 ? Math.floor(m / 60) + ' h' : m + ' min'}</b>de práctica</div></div>
+    <PtFila student={student} />
     <PjPerfil student={student} />
     <JFila e="⭐" t="Mis palabras guardadas" s={pals.length ? pals.length + (pals.length === 1 ? ' palabra' : ' palabras') : 'Guarda la palabra del día en Inicio'} onClick={() => setPal(true)} />
     <JFila e="🪐" t="Mis planetas" s="Lo que ya dominaste y lo que falta" onClick={() => jIr('exam')} />

@@ -14,10 +14,10 @@
 
   /* ── guardado ── */
   const lee = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }, pon = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const vacio = () => ({ g: {}, s: [], u: '', t: 0, guia: [], pal: [], pod: [] }), est = id => Object.assign(vacio(), lee(K, {})[id] || {}), uni = (a, b) => Array.from(new Set([].concat(a || [], b || []))).sort();
+  const vacio = () => ({ g: {}, s: [], u: '', t: 0, guia: [], pal: [], pod: [], rec: [] }), est = id => Object.assign(vacio(), lee(K, {})[id] || {}), uni = (a, b) => Array.from(new Set([].concat(a || [], b || []))).sort();
   const ev = () => { try { window.dispatchEvent(new CustomEvent('jucum-pers')); } catch (e) {} };
   const obj = v => { if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { v = null; } } return v && typeof v === 'object' ? v : null; };
-  const une = (a, b) => { a = Object.assign(vacio(), a); b = Object.assign(vacio(), b); const n = (b.t || 0) > (a.t || 0) ? b : a; return { g: Object.assign({}, b.g, a.g), s: uni(a.s, b.s), u: n.u || a.u || b.u, t: Math.max(a.t || 0, b.t || 0), guia: uni(a.guia, b.guia), pal: uni(a.pal, b.pal), pod: uni(a.pod, b.pod) }; };
+  const une = (a, b) => { a = Object.assign(vacio(), a); b = Object.assign(vacio(), b); const n = (b.t || 0) > (a.t || 0) ? b : a; return { g: Object.assign({}, b.g, a.g), s: uni(a.s, b.s), u: n.u || a.u || b.u, t: Math.max(a.t || 0, b.t || 0), guia: uni(a.guia, b.guia), pal: uni(a.pal, b.pal), pod: uni(a.pod, b.pod), rec: uni(a.rec, b.rec) }; };
   const listos = {};   // la nube ya contestó: antes no se escribe, para no pisar lo que ganó en otro equipo
   const sube = id => { if (!listos[id]) return; try { SB().from('app_settings').upsert({ key: 'pers_' + id, value: est(id) }, { onConflict: 'key' }).then(() => {}, () => {}); } catch (e) {} };
   const guarda = (id, e) => { const all = lee(K, {}); all[id] = e; pon(K, all); sube(id); ev(); };

@@ -151,7 +151,7 @@ function HowToSubmit() {
     <ol style={{margin:0, paddingLeft:18, fontSize:13, lineHeight:1.65, color:'#444'}}>
       <li>Realiza el ejercicio en el recurso indicado (o según las instrucciones).</li>
       <li>Adjunta tu evidencia: <b>foto, PDF, captura</b> o <b>audio</b> (máx. 50&nbsp;MB por archivo). Puedes añadir un comentario.</li>
-      <li>Pulsa <b>📨 Entregar tarea</b>: verás <b>“Entregado”</b> y ganas <b>XP</b>.</li>
+      <li>Pulsa <b>📨 Entregar tarea</b>: verás <b>“Entregado”</b> y, si es a tiempo, ganas <b>25 puntos</b>.</li>
       <li>Mientras no esté calificada puedes <b>reemplazar tu entrega</b>. Si cierra el plazo, ya no se puede enviar.</li>
     </ol>
   );
@@ -1570,7 +1570,7 @@ function StudentAssignments({ user, onBack }) {
         <div className="welcome-text">
           <div className="eyebrow">📝 Tareas</div>
           <h1>Mis tareas</h1>
-          <p>{nPend ? nPend + ' por entregar' : 'Estás al día 🎉'} · entregar suma <b>XP</b>.</p>
+          <p>{nPend ? nPend + ' por entregar' : 'Estás al día 🎉'} · entregar a tiempo suma <b>puntos</b>.</p>
           {M.nUrg > 0 && <div style={{ display: 'inline-block', marginTop: 6, background: MT_RED, color: '#fff', borderRadius: 20, padding: '5px 12px', fontSize: 12.5, fontWeight: 900 }}>⚠️ {M.nUrg} {M.nUrg === 1 ? 'vence' : 'vencen'} hoy o mañana</div>}
         </div>
       </div>
@@ -1593,7 +1593,7 @@ function StudentAssignments({ user, onBack }) {
             <span style={{ ...mtSec, fontSize: 18, color: 'var(--ld)', padding: '0 2px' }}>👉 Lo que sigue</span>
             {row(M.heroTask)}
           </div>}
-          {!hasPendView && <div className="scard" style={{ borderTop: '3.5px solid var(--lp)', textAlign: 'center' }}><div style={{ fontSize: 34 }}>🎉</div><div style={{ ...mtSec, fontSize: 19 }}>¡Estás al día!</div><div style={{ fontSize: 13.5, color: 'var(--text-soft)', fontWeight: 700, marginTop: 4 }}>No tienes tareas por entregar.{M.extras.length ? ' Si quieres sumar XP, mira el desafío extra.' : ''}</div></div>}
+          {!hasPendView && <div className="scard" style={{ borderTop: '3.5px solid var(--lp)', textAlign: 'center' }}><div style={{ fontSize: 34 }}>🎉</div><div style={{ ...mtSec, fontSize: 19 }}>¡Estás al día!</div><div style={{ fontSize: 13.5, color: 'var(--text-soft)', fontWeight: 700, marginTop: 4 }}>No tienes tareas por entregar.{M.extras.length ? ' Si quieres más, mira el desafío extra.' : ''}</div></div>}
 
           {M.urgent.length > 0 && <div style={{ background: '#FFF1F0', border: '2px solid #EF9A9A', borderRadius: 16, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div><div style={{ ...mtSec, fontSize: 18, color: '#B71C1C' }}>🚨 Por vencer</div><div style={{ fontSize: 12.5, fontWeight: 800, color: '#8E2A2A' }}>Vencen hoy o mañana. Hazlas aunque no sean lo siguiente de tu ruta.</div></div>
@@ -1606,9 +1606,9 @@ function StudentAssignments({ user, onBack }) {
           </div>)}
 
           {M.extras.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span style={{ ...mtSec, color: '#7B1FA2', padding: '0 2px' }}>✨ Extra · si quieres más XP</span>
+            <span style={{ ...mtSec, color: '#7B1FA2', padding: '0 2px' }}>✨ Extra · si quieres más</span>
             {M.extras.map(x => opened(x, <div key={x.a.id} style={{ display: 'flex', gap: 11, alignItems: 'center', padding: 12, background: '#FCF7FD', border: '1.5px dashed #CE93D8', borderRadius: 14 }}>
-              <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 14, fontWeight: 800 }}>{mtName(x)}</div><div style={{ fontSize: 12, fontWeight: 700, color: '#6B4A7A', lineHeight: 1.4 }}>Opcional · no cuenta en tu promedio · +{x.a.xp || 60} XP{x.due ? ' · hasta el ' + mtWhen(x.due, false) : ''}</div></div>
+              <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 14, fontWeight: 800 }}>{mtName(x)}</div><div style={{ fontSize: 12, fontWeight: 700, color: '#6B4A7A', lineHeight: 1.4 }}>Opcional · no cuenta en tu promedio{x.due ? ' · hasta el ' + mtWhen(x.due, false) : ''}</div></div>
               <button type="button" onClick={() => go(x)} aria-label={'Abrir ' + mtName(x)} style={{ ...mtPlay, background: '#fff', border: '1.5px solid #BA68C8', color: '#7B1FA2' }}>▶</button>
             </div>))}
           </div>}

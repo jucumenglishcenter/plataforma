@@ -54,7 +54,7 @@ function pzAdd(students, s, date, kind) {
   if (n * PZ_XP <= PZ_XPMAX) {
     xp = PZ_XP; try { if (D && D.addBonusXP) D.addBonusXP(s.id, xp); } catch (e) {}
     const kl = (PZ_KINDS.find(x => x[0] === kind) || PZ_KINDS[0])[2].toLowerCase();
-    try { if (window.JUCUM_NOTIF) window.JUCUM_NOTIF.pushNotif(s.id, { type: 'teacher-feedback', title: '🙋 ¡Participaste en clase! (+' + xp + ' XP)', body: 'Tu teacher registró que ' + kl + ' en clase (' + n + (n === 1 ? ' vez' : ' veces') + ' hoy). ¡Sigue así! ⭐', link: 'progress' }); } catch (e) {}
+    try { if (window.JUCUM_NOTIF) window.JUCUM_NOTIF.pushNotif(s.id, { type: 'teacher-feedback', title: '🙋 ¡Participaste en clase! (+' + xp + ' puntos)', body: 'Tu teacher registró que ' + kl + ' en clase (' + n + (n === 1 ? ' vez' : ' veces') + ' hoy). ¡Sigue así! ⭐', link: 'progress' }); } catch (e) {}
   }
   pzMaybeNewRound(students, date, gid); pzPing();
   return xp;
@@ -82,7 +82,7 @@ function PzPanel({ students, group, date, onClose, onSorteo }) {
   const prev = React.useMemo(() => pzPrev(students, date), [students.length, date]);
   const P = pzPresent(students, date); const pool = pzPool(students, date, gid); const d = pzDay(date, gid);
   const show = t => { setToast(t); clearTimeout(window.__pzT); window.__pzT = setTimeout(() => setToast(null), 1800); };
-  const add = s => { const xp = pzAdd(students, s, date, kind); show(xp ? '+' + xp + ' XP · ' + pzFirst(s) + ' participó 🙋' : pzFirst(s) + ' participó · ya tiene el máximo de XP de hoy'); };
+  const add = s => { const xp = pzAdd(students, s, date, kind); show(xp ? '+' + xp + ' puntos · ' + pzFirst(s) + ' participó 🙋' : pzFirst(s) + ' participó · ya tiene el máximo de puntos de hoy'); };
   const setAbs = (s, on) => { pzEnsure(students, date); const r = pzRec(date, s.id) || {}; A.setAttendance(date, s.group, s.id, on ? 'falto' : 'asistio', on ? 0 : (r.participation || 0), r.note || ''); pzMaybeNewRound(students, date, gid); pzPing(); };
   const saveNote = s => { if (txt.trim() && TT && TT.addNote) { TT.addNote({ studentId: s.id, groupId: s.group, text: txt.trim(), tag: 'clase' }); setSavedFor(s.id); setTimeout(() => setSavedFor(null), 1500); } setNoteFor(null); setTxt(''); };
   const kinds = sid => (d.k || {})[sid] || [];
@@ -208,7 +208,7 @@ function PzCloseSummary({ students, date }) {
   const xp = P.reduce((a, s) => a + Math.min(PZ_XPMAX, pzCount(date, s.id) * PZ_XP), 0);
   return (
     <div style={{border:'1px solid #A5D6A7', borderRadius:12, padding:'10px 12px', background:'#F4FBF4', display:'flex', flexDirection:'column', gap:7}}>
-      <div style={{fontSize:12.5, fontWeight:800, color:'#1B5E20'}}>🙋 Participación de hoy · {yes.length} de {P.length} participaron · {xp} XP repartido</div>
+      <div style={{fontSize:12.5, fontWeight:800, color:'#1B5E20'}}>🙋 Participación de hoy · {yes.length} de {P.length} participaron · {xp} puntos repartidos</div>
       {yes.length > 0 && <div style={{display:'flex', gap:6, flexWrap:'wrap'}}>{yes.map(s => <span key={s.id} style={{background:'#E8F5E9', color:'#1B5E20', borderRadius:12, padding:'3px 9px', fontSize:12, fontWeight:800}}>{pzFirst(s)} {pzCount(date, s.id)}</span>)}</div>}
       {no.length ? <div style={{background:'#FFF4E5', border:'1px solid #FFCC80', borderRadius:10, padding:'7px 10px', fontSize:12.5, fontWeight:800, color:'#7A4A00'}}>🤫 No participaron: {no.map(pzFirst).join(', ')} → en la próxima clase salen primero en el 🎲 sorteo.</div>
         : <div style={{fontSize:12.5, fontWeight:800, color:'#1B5E20'}}>🎉 Todos los presentes participaron.</div>}

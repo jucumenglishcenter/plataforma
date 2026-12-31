@@ -443,7 +443,7 @@ function NeuroPractice({ student, settings, onBack, helpers, extras, explore, co
     bonus = (
       <div className={'bonus' + (full ? ' full' : '')}>
         {rev.isNew && <div className="nwk">🎉 ¡Semana nueva! Neuro preparó tus repasos</div>}
-        <div className="bh2"><b>⭐ Repasos de la semana</b><span className="c1">Opcional</span><span className="c2">x2 XP</span></div>
+        <div className="bh2"><b>⭐ Repasos de la semana</b><span className="c1">Opcional</span><span className="c2">+10 puntos</span></div>
         <div className="bud">
           <div className="bt"><span><b>{dn} de {T}</b> repasos completos</span><span>{wkLabel}</span></div>
           <div className="pbar" style={{ background: '#F3E3B0' }}><i style={{ width: (totItems ? resolved / totItems * 100 : 0) + '%', background: 'linear-gradient(90deg,#FFCA28,#F59E00)' }}></i></div>

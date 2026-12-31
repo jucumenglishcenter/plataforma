@@ -181,7 +181,7 @@ function MixedPlayer({ uid, mats, run, setRun, color, onFinish, onAnswered }) {
         <span className="mx-cnt">{run.k + 1} / {run.seq.length}</span>
       </div>
       {run.mode === 'box' && <span className="mx-tag">🧠 Caja de errores · repaso 2 h después</span>}
-      {run.mode === 'bonus' && <span className="mx-tag bon">⭐ Repaso bonus · opcional · cada acierto x2 XP · puedes salir cuando quieras</span>}
+      {run.mode === 'bonus' && <span className="mx-tag bon">⭐ Repaso bonus · opcional · puedes salir cuando quieras</span>}
       <div className="mx-mini">
         {ids.filter(k => { const m = mats.find(x => x.key === k); return m && !m.noProg; }).map(k => { const m = mats.find(x => x.key === k); const p = MIX.matProgress(uid, m).pct; return <div key={k} className={k === st.mat ? 'cur' : ''} style={{ transform: k === st.mat ? 'scale(1.15)' : 'none', transition: 'transform .3s' }} title={m.name + ' · ' + p + '%'}><MxRing m={m} color={color(k)} size={38} pct={p} small /></div>; })}
       </div>
@@ -282,7 +282,7 @@ function MixedPlayer({ uid, mats, run, setRun, color, onFinish, onAnswered }) {
         </div>}
       {answered && (
         <div className={'mx-fb ' + (ok ? 'ok' : 'no')} ref={fbRef}>
-          <div className="mx-ft">{ok ? (run.mode === 'bonus' ? '✅ ¡Correcto! +2 XP' : '✅ ¡Correcto!' + (gotXp ? ' +' + gotXp + ' XP' : '')) : 'Casi… veamos por qué' + (gotXp ? ' · +' + gotXp + ' XP por intentarlo' : '')}</div>
+          <div className="mx-ft">{ok ? '✅ ¡Correcto!' : 'Casi… veamos por qué'}</div>
           {!ok && !huntFixOk && <div className="mx-cmp"><span className="yo">Tu respuesta<b>{chosenText}</b></span><span className="ok2">Correcta<b>{rightText}</b></span></div>}
           {huntTaps > 0 && <div className="mx-blk" style={{ background: '#FFF7EC', border: '1px solid #F3C892' }}><small style={{ color: '#B86A00' }}>👆 Por qué no contó</small>{huntFixOk ? <>Elegiste bien la corrección (<b style={{ color: '#2E7D32' }}>{st.h.want}</b>), pero antes de encontrar el error tocaste <b>{huntTaps} palabras</b> que estaban bien</> : <>Además, antes de encontrar el error tocaste <b>{huntTaps} palabras</b> que estaban bien</>}{hunt.miss.length ? <>: <b>{hunt.miss.join(' · ')}</b></> : null}.<div style={{ marginTop: 4 }}>Para que cuente, tienes que encontrar el error con <b>máximo 1 toque equivocado</b>. 💡 Lee toda la oración antes de tocar.</div></div>}
           {pres === 'write' || pres === 'hunt' ? (
@@ -358,8 +358,6 @@ function MixedSummary({ uid, mats, sum, color, pending, onAgain, onClose }) {
       <div className="mx-sum">
         <div className="big">{sum.mode === 'box' ? '🧠' : sum.mode === 'bonus' ? '⭐' : '🎉'}</div>
         <h2>{sum.mode === 'box' ? '¡Errores repasados!' : sum.mode === 'bonus' ? '¡Repaso bonus hecho!' : '¡Sesión completada!'}</h2>
-        {sum.mode !== 'bonus' && sum.xp > 0 && <div style={{ fontFamily: "'Fredoka',sans-serif", fontWeight: 600, fontSize: 22, color: '#B87400' }}>+{sum.xp} XP</div>}
-        {sum.mode === 'bonus' && sum.xp > 0 && <div style={{ fontFamily: "'Fredoka',sans-serif", fontWeight: 600, fontSize: 22, color: '#B87400' }}>+{sum.xp} XP</div>}
         <div style={{ fontSize: 14, fontWeight: 800, color: '#5B4A3A' }}>{ok} de {sum.res.length} bien{sum.mode === 'box' && ok ? ' · lo que acertaste ya cuenta para tu avance' : ''}</div>
         {keys.filter(k => { const m = mats.find(x => x.key === k); return m && !m.noProg; }).map(k => { const m = mats.find(x => x.key === k); const b = sum.before[k] || 0, a = sum.after[k] || 0; return (
           <div className="mx-srow" key={k}><span style={{ fontSize: 16 }}>{mxIcon(m)}</span><span className="sn">{m.name}</span><div className="pb"><i style={{ width: (anim ? a : b) + '%', background: color(k) }}></i></div><em>{a}%{a > b ? <small style={{ display: 'block', fontSize: 10, color: '#2EA84B' }}>+{a - b}</small> : null}</em></div>
@@ -369,7 +367,7 @@ function MixedSummary({ uid, mats, sum, color, pending, onAgain, onClose }) {
         {wrong > 0 && sum.mode === 'box' && <div className="mx-sbox">🧠 {wrong} vuelve{wrong > 1 ? 'n' : ''} a tu caja en 2 h. ¡Paso a paso!</div>}
         {wrong > 0 && sum.mode === 'bonus' && <div className="mx-sbox" style={{ background: '#FFFBEA', borderColor: '#E9C45A', color: '#5A3E00' }}>⭐ {wrong} vuelve{wrong > 1 ? 'n' : ''} en otra ronda de esta semana. No te quita puntos.</div>}
         {/* XP-EXPLICA-V1 (23-oct-2026): honesto — las rondas mixtas y la caja no dan XP al responder */}
-        {(sum.mode === 'mix' || sum.mode === 'box') && !sum.xp && !sum.won.length && <div style={{ fontSize: 12, fontWeight: 700, color: '#6B5A48', lineHeight: 1.45 }}>🧠 Esta ronda entrenó tu memoria. Tus prácticas de hoy ya estaban completas: el XP por intento se gana mientras una práctica no está terminada. Toca <b>⚡</b> en Mi práctica para ver más.</div>}
+        {(sum.mode === 'mix' || sum.mode === 'box') && !sum.xp && !sum.won.length && <div style={{ fontSize: 12, fontWeight: 700, color: '#6B5A48', lineHeight: 1.45 }}>🧠 Esta ronda entrenó tu memoria. Tus prácticas de hoy ya estaban completas.</div>}
         <div className="mx-sbtn">
           {pending > 0 && (sum.mode === 'mix' || sum.mode === 'bonus') && <button type="button" className="mx-b1" style={sum.mode === 'bonus' ? { background: 'linear-gradient(180deg,#FFCA28,#F59E00)', color: '#3D2A00' } : null} onClick={onAgain}>{sum.mode === 'bonus' ? '⭐ Otra ronda bonus' : '▶ Otra ronda'}</button>}
           <button type="button" className="mx-b2" onClick={onClose}>Volver a Mi práctica</button>

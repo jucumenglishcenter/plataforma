@@ -137,6 +137,7 @@ window.JUCUM_UI = {
   on: () => true,
   login: () => true,
   B, LOGO, esc, dd, hora: horaT, saludo: k => CLM[k][1], estado, reaccion: n => TK[Math.min(n, TK.length - 1)], tarjeta, vida, palabra, palabraHoy: l => PDD[LV(l)][idxHoy(l)], idxHoy, palabras: l => PDD[LV(l)],
+  mini: e => { const q = 'q' + (++uid); const [a, z] = PAI[e](q); return `<svg class="mi" viewBox="0 0 340 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${a}${z}</svg>`; }, NMP,
   guia, obra, nave, planeta, HOST, tira, fondo, viaje, neuro: (g, w) => { RN = 0; return nro(g, w, 'no'); },
 };
 })();

@@ -384,7 +384,7 @@ function GroupsView({ stats, onSelectGroup, onLeads, onClosed, teacherName }) {
                   <div style={{display:'flex',alignItems:'center',gap:7,marginTop:9,padding:'7px 10px',borderRadius:9,background:'linear-gradient(120deg,#FFF7E0,#FFFDF6)',border:'1px solid #F0D89A'}}>
                     <span style={{fontSize:15}}>🏆</span>
                     {champ1 ? (
-                      <span style={{fontSize:12,fontWeight:700,color:'#9c5d00'}}>Campeón: <b style={{fontWeight:800}}>{champ1.emoji ? champ1.emoji + ' ' : ''}{champ1.student.fullName.split(' ')[0]} {(champ1.student.fullName.split(' ')[1]||'')[0]||''}.</b></span>
+                      <span style={{fontSize:12,fontWeight:700,color:'#9c5d00'}}>Campeón: <b style={{fontWeight:800}}>{champ1.student.fullName.split(' ')[0]} {(champ1.student.fullName.split(' ')[1]||'')[0]||''}.</b></span>
                     ) : (
                       <span style={{fontSize:12,fontWeight:700,color:'#B6852B'}}>Sin campeón aún esta semana</span>
                     )}
@@ -414,6 +414,7 @@ const TCH_SCENES = {
   'theme-party': 'radial-gradient(3px 3px at 12% 20%, #FFD54F, transparent), radial-gradient(3px 3px at 30% 52%, #FF6F9C, transparent), radial-gradient(3px 3px at 70% 40%, #7CFFB2, transparent), radial-gradient(3px 3px at 86% 22%, #FFB347, transparent), linear-gradient(160deg,#2A2F86,#15184A)',
 };
 function TeacherChampions({ groupId, levelColor }) {
+  if (window.PtTeacher) return <PtTeacher groupId={groupId} />;   // PUNTOS-SEMANA-V1
   const D = window.JUCUM_DATA;
   const [, force] = React.useReducer(x => x + 1, 0);
   React.useEffect(() => { if (D.loadLeagueFromCloud) D.loadLeagueFromCloud().then(() => force()); }, [groupId]); // eslint-disable-line

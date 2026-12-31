@@ -469,8 +469,8 @@ function StudentDashboard({ user, onLogout }) {
     try { localStorage.setItem(seenKey, wk); } catch {}
     window.JUCUM_NOTIF.pushNotif(student.id, {
       type: 'streak', link: 'practica',
-      title: '🎉 ¡Nueva semana! Gana XP extra',
-      body: 'Vuelve a practicar tus materiales: cada uno te da XP de nuevo (una vez por material esta semana). Tus materiales siguen igual.',
+      title: '🎉 ¡Nueva semana!',
+      body: 'Los puntos del podio empiezan en cero para todos. ¡Suma los primeros hoy!',
     });
   }, [student.id]);
 
@@ -543,17 +543,13 @@ function StudentDashboard({ user, onLogout }) {
         window.JUCUM_NOTIF.pushNotif(student.id, {
           type: 'streak', link: 'practica',
           title: `🔥 ¡Meta cumplida! Racha de ${streakNow} día${streakNow === 1 ? '' : 's'}`,
-          body: si
-            ? `Hoy cuenta para tu racha: +${gained} XP que ya son tuyos (no se pierden). ${tomorrow > gained ? 'Vuelve mañana y gana +' + tomorrow + ' XP' : 'Vuelve mañana: sigues ganando +' + tomorrow + ' XP por día'} — mientras más larga tu racha, más XP.`
-            : tomorrow > gained
-            ? `Tu racha te da +${gained} XP. Vuelve mañana y sube a +${tomorrow} XP — mientras más larga tu racha, más XP. ¿Quieres más hoy? Los refuerzos ✨ también suman.`
-            : `Tu racha te da +${gained} XP (¡tope alcanzado!). No la sueltes — y los refuerzos ✨ siguen sumando XP extra.`,
+          body: 'Hoy cuenta para tu racha y suma puntos para el podio. ¡Vuelve mañana!',
         });
         localStorage.setItem(k, '1');
       }
     }
     const d = D.getRealInactiveDays ? D.getRealInactiveDays(student) : 0;
-    if (d >= 2 && D.getInactivityXPLoss) {
+    if (false) {   // PUNTOS-SEMANA-V1: el XP ya no se ve
       const k2 = `jucum_xploss_${student.id}_${today}`;
       if (!localStorage.getItem(k2)) {
         const loss = D.getInactivityXPLoss(d), next = D.getInactivityXPLoss(d + 1);
@@ -645,6 +641,8 @@ function StudentDashboard({ user, onLogout }) {
       {/* PERSONAJES-V1: «¡Personaje nuevo!» va al final de la fila de ventanas */}
       {J2 && window.PjVigila && !acct.blocked && <PjVigila key={'pj' + student.id} student={student} listoNube={cloudReady === 'ready'} onCambio={setPjNuevo}
         libre={['dashboard','practica','profile'].includes(view) && !jVen && !showOnb && !celebrate && !alertKind && !dropExp && !taskDue && !muteModal && !badgeCeleb && !showPayNotice && !modNuevo} />}
+      {/* PUNTOS-SEMANA-V1: los puntos ganados vuelan al podio */}
+      {J2 && window.PtVuela && !acct.blocked && <PtVuela key={'pt' + student.id} student={student} listoNube={cloudReady === 'ready'} libre={view !== 'exam' && !jVen && !showOnb && !celebrate && !alertKind && !dropExp && !taskDue && !muteModal && !badgeCeleb && !showPayNotice && !modNuevo && !pjNuevo} />}
       {showPayNotice && window.PayNoticeModal && <PayNoticeModal status={acct} student={student} onClose={closePayNotice} onGo={() => { closePayNotice(); setView('payments'); }} />}
       {J2 && window.JLlegada && <JLlegada />}
       {J2 && window.AuditorBarra && window.JUCUM_AUD.sesion() && <AuditorBarra student={student} onExamenes={() => setView('exam')} />}
@@ -2578,19 +2576,13 @@ function NeuroCoach({ student, defaultOpen, startTopic }) {
     } catch (e) { return null; }
   })();
   const QA = [
-    { q:'⚡ ¿Cómo subo mi XP?', a:<span>
-      {xpWeek && <span style={{display:'block', background:'#FFF8E1', border:'1.5px dashed #E9C45A', borderRadius:10, padding:'8px 11px', marginBottom:8, color:'#5A3E00'}}>📌 Esta semana ya ganaste el XP de {xpWeek.list}. {xpWeek.one ? 'Repetirla' : 'Repetirlas'} entrena tu memoria, y {xpWeek.one ? 'vuelve' : 'vuelven'} a darte XP desde el <b>lunes {xpWeek.next}</b>.</span>}
-      <span style={{display:'block'}}>✅ Cada práctica <b>nueva</b> te da XP <b>una vez</b>: si la apruebas (≥{thrN}%), mientras mejor tu nota, más XP (si no, +5). Las <b>stories</b> dan XP por tiempo de lectura (10 min +5 · 20 min +10 · 30 min +15).</span>
-      <span style={{display:'block', marginTop:6}}>🔁 <b>Repetir</b> una práctica te da la mitad de su XP <b>una vez por semana</b>. Si la repites otra vez esa semana, solo suma si mejoras tu nota.</span>
-      {mixOn && <span style={{display:'block', marginTop:6}}>🧠 En las <b>rondas con Neuro</b> cada respuesta te da XP <b>mientras esa práctica no esté terminada</b>: <b>+2</b> si aciertas y <b>+1</b> por intentarlo (también en tu caja de errores). El repaso del resumen y el vocabulario dan <b>+1</b> por acierto. Cuando la práctica llega al 100 % recibes además su XP de siempre. Tope: 80 XP por día en las rondas.</span>}
-      <span style={{display:'block', marginTop:6}}>🔥 Tu <b>racha</b>: cada día que llegas a tu <b>meta de minutos</b> te da XP — <b>+10</b> los días 1 y 2, <b>+20</b> del 3 al 6 y <b>+30</b> desde el 7.º — y ese XP <b>ya no se pierde</b>. El domingo es libre y tienes <b>1 escudo 🛡 por semana</b> que cubre un día sin práctica. También suman tus medallas 🏅, tus tareas y tu participación en clase. ¡Mientras más constante, más XP! 💪</span>
-    </span> },
+    { q:'🏁 ¿Cómo gano puntos para el podio?', a:<span>Practica un poco <b>cada día</b>: llegar a tu meta, completar tu práctica de hoy, aprobar materiales nuevos, un Extra, repasar y guardar la palabra del día suman una vez al día. También suman tus tareas a tiempo y tus clases. Un día sin practicar resta 10. Mira el detalle en <b>Campeones de la semana</b>.</span> },
     { q:'📚 ¿Cómo funcionan las prácticas?', a:<span>Se abren <b>en orden</b>: completa una para desbloquear la siguiente. Lee o escucha <b>sin traducir</b>, responde, y si fallas traduce <b>solo esa parte</b>. Vuelve al día siguiente para afianzar lo aprendido ✨</span> },
-    { q:'🔁 ¿Por qué me vuelve a salir algo que ya hice?', a:<span>¡No es un error! Es el <b>repaso espaciado</b>: tu cerebro guarda mejor lo que repasa después de unos días de descanso. Cuando veas 🔁 en un módulo, esa práctica <b>toca repasarla</b> — hacerla de nuevo te da XP (una vez por semana) y fija lo aprendido para siempre 🧠</span> },
+    { q:'🔁 ¿Por qué me vuelve a salir algo que ya hice?', a:<span>¡No es un error! Es el <b>repaso espaciado</b>: tu cerebro guarda mejor lo que repasa después de unos días de descanso. Cuando veas 🔁 en un módulo, esa práctica <b>toca repasarla</b> — hacerla de nuevo fija lo aprendido para siempre 🧠</span> },
     { q:'📊 ¿Qué significan los porcentajes?', a:<span>Cada material muestra <b>tu mejor nota</b> en él. En tu nivel necesitas <b>≥{thrN}%</b> para aprobarlo y desbloquear lo siguiente (si sacas menos queda con ↻, o sea «puedes mejorarla»). Y el % del <b>módulo</b> en tu ruta es cuánto llevas completado de él. Si repites y subes tu nota, ¡el porcentaje sube contigo!</span> },
-    { q:'⏳ Repetí la práctica y mi nota no cambió', a:<span>Es a propósito: en el <b>mismo ejercicio</b> tu nota nueva se guarda <b>media hora después</b> del intento anterior, para que muestre lo que aprendiste y no lo que acabas de memorizar. ¡Tu práctica, tu tiempo, tu racha y tu XP <b>sí</b> se registran al toque! Al abrir el material te sale una <b>cuenta regresiva</b>: cuando llegue a cero, repite y tu nota sube. Mientras tanto, avanza con otra actividad 😉</span> },
-    { q:'🏁 Ya terminé todo, ¿y ahora?', a:<span>¡Bravo! Pero ojo: terminar todo en un día <b>no termina tu camino</b> 😉 Cada día tendrás tu <b>práctica diaria</b> y <b>refuerzos ✨</b> (repasar lo aprobado): dan <b>XP extra</b> (una vez por semana cada material) y mantienen tu racha viva. El que practica a diario le gana al que hace todo de golpe 🔥</span> },
-    { q:'💛 ¿Cómo hago que Neuro se sienta mejor?', a:<span>¡Fácil! Practica <b>un poquito cada día</b>. Mi energía sube con tu constancia y subo de etapa (¡hasta <b>imparable</b> 🚀!). Si dejas de practicar pierdo energía y tú pierdes XP… ¡no me dejes solito! 🧠</span> },
+    { q:'⏳ Repetí la práctica y mi nota no cambió', a:<span>Es a propósito: en el <b>mismo ejercicio</b> tu nota nueva se guarda <b>media hora después</b> del intento anterior, para que muestre lo que aprendiste y no lo que acabas de memorizar. ¡Tu práctica, tu tiempo, y tu racha <b>sí</b> se registran al toque! Al abrir el material te sale una <b>cuenta regresiva</b>: cuando llegue a cero, repite y tu nota sube. Mientras tanto, avanza con otra actividad 😉</span> },
+    { q:'🏁 Ya terminé todo, ¿y ahora?', a:<span>¡Bravo! Pero ojo: terminar todo en un día <b>no termina tu camino</b> 😉 Cada día tendrás tu <b>práctica diaria</b> y <b>refuerzos ✨</b> (repasar lo aprobado): suman puntos y mantienen tu racha viva. El que practica a diario le gana al que hace todo de golpe 🔥</span> },
+    { q:'💛 ¿Cómo hago que Neuro se sienta mejor?', a:<span>¡Fácil! Practica <b>un poquito cada día</b>. Mi energía sube con tu constancia y subo de etapa (¡hasta <b>imparable</b> 🚀!). Si dejas de practicar pierdo energía… ¡no me dejes solito! 🧠</span> },
   ];
   return (
     <div style={{background:'#fff', border:'1px solid var(--border,#E8E5DC)', borderTop:'4px solid #FF5FA0', borderRadius:16, padding:'14px 16px', marginTop:14, boxShadow:'0 2px 4px rgba(0,0,0,.06)'}}>
@@ -2607,7 +2599,7 @@ function NeuroCoach({ student, defaultOpen, startTopic }) {
           <span className="jwave" style={{position:'absolute', right:-11, bottom:-3, fontSize:21}}>👋</span>
         </div>
         <button type="button" onClick={() => setOpen(o => !o)} style={{flex:1, textAlign:'left', background:'#FFF0F6', border:'1.5px solid #FFC9DE', borderRadius:14, padding:'12px 15px', cursor:'pointer', fontFamily:'inherit', fontWeight:800, fontSize:13.5, color:'#B23A77', lineHeight:1.45}}>
-          👋 ¡Clic aquí y te explico cómo <b>aumentar tu XP</b>, cómo funcionan las <b>prácticas</b> y cómo hacer que <b>yo me sienta mejor</b>! 💛
+          👋 ¡Clic aquí y te explico cómo <b>ganar puntos</b>, cómo funcionan las <b>prácticas</b> y cómo hacer que <b>yo me sienta mejor</b>! 💛
         </button>
       </div>
       {open && (

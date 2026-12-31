@@ -88,7 +88,7 @@ function maybeGrantWeeklyReward(student) {
   if (window.JUCUM_NOTIF) window.JUCUM_NOTIF.pushNotif(student.id, {
     type: 'achievement',
     title: '🏆 ¡Semana perfecta!',
-    body: 'Asististe a todas tus clases y estás al día en tus prácticas. +120 XP y un lugar más alto en el Top. ¡Sigue así!',
+    body: 'Asististe a todas tus clases y estás al día en tus prácticas. ¡Sigue así!',
   });
   return { xp: 120, badge: 'week-perfect' };
 }

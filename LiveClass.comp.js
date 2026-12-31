@@ -265,7 +265,7 @@ function ClassBoard({ roster, groupId, onSelect }) {
       } catch (err) {}
       if (s.xp > 0 && D.addBonusXP) D.addBonusXP(e.student.id, s.xp);
       if (window.JUCUM_NOTIF) window.JUCUM_NOTIF.pushNotif(e.student.id, {
-        type:'teacher-feedback', title:`🙋 Tu teacher registró tu participación (+${s.xp} XP)`,
+        type:'teacher-feedback', title:`🙋 Tu teacher registró tu participación`,
         body:`Participación de hoy: ${s.label}. ¡Sigue así! 💪`,
       });
     });

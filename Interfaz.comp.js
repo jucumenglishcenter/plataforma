@@ -69,7 +69,7 @@ function JCriterios({ x, onGo }) {
 const J_TIT = { dashboard: 'Inicio', practica: 'Mi práctica', tasks: 'Tareas', bosque: 'Mi bosque', exam: 'Examen', seguimiento: 'Mi seguimiento', avance: 'Mi avance', report: 'Mi avance', diagnosis: 'Mi avance', mensajes: 'Hablemos', forum: 'Foro', profile: 'Mi perfil', payments: 'Pagos', boletin: 'Mi perfil' };
 function JCabecera({ student, level, view, tick, abierto, onMenu, onCuenta, onGo, bell, aviso, alerta }) {
   const D = window.JUCUM_DATA, home = view === 'dashboard', pc = jPc();
-  const [mini, setMini] = React.useState(false), [ver, setVer] = React.useState(false), pj = window.JUCUM_PERS; pj.useP(); const pjK = pj.lleva(student.id);   // PERSONAJES-V1
+  const [mini, setMini] = React.useState(false), [ver, setVer] = React.useState(false), pj = window.JUCUM_PERS; pj.useP(); const pjK = pj.lleva(student.id); let corona = false; try { corona = window.JUCUM_DATA.championRank(student) > 0; } catch (e) {}   // PERSONAJES-V1
   const x = React.useMemo(() => home || view === 'exam' ? null : jExamen(student), [student.id, student.group, student.level, view, tick]);
   React.useEffect(() => {
     setMini(false);
@@ -79,7 +79,7 @@ function JCabecera({ student, level, view, tick, abierto, onMenu, onCuenta, onGo
   React.useEffect(() => { document.body.setAttribute('data-j2', '1'); return () => document.body.removeAttribute('data-j2'); }, []);   // «Actualizar» vive en Mi cuenta: se esconde el botón flotante
   const mods = D.MODULE_CATALOG[student.level] || [], fid = D.getFocusModuleId && D.getFocusModuleId(student), mod = mods.find(m => m.id === fid);
   const outline = D.getLevelOutline ? D.getLevelOutline(student.level) : mods, n = mod ? outline.findIndex(o => o.name === mod.name) + 1 : 0;
-  const cara = <span className="us us1"><u style={{ background: pj.N[pjK][1] }}></u><i><img src={JUI().B + 'a-' + pjK + '.webp'} alt="" /></i>{alerta && <span className="dotn">!</span>}</span>;
+  const cara = <span className="us us1"><u style={{ background: pj.N[pjK][1], borderColor: corona ? '#ffc414' : undefined }}></u>{corona && <b className="crw" aria-hidden="true">👑</b>}<i><img src={JUI().B + 'a-' + pjK + '.webp'} alt="" /></i>{alerta && <span className="dotn">!</span>}</span>;
   return (
     <div className={'j2 cu j2top' + (pc ? ' pc' : '')} data-l={student.level}>
       <div className="hd h1">
@@ -104,7 +104,7 @@ function JAvatar({ c, w }) {
 }
 function JPodio({ student, onOpen }) {
   const D = window.JUCUM_DATA, [, force] = React.useReducer(x => x + 1, 0);
-  React.useEffect(() => { let a = true; if (D.loadLeagueFromCloud) D.loadLeagueFromCloud().then(() => a && force()).catch(() => {}); return () => { a = false; }; }, []);
+  React.useEffect(() => { let a = true; if (D.loadLeagueFromCloud) D.loadLeagueFromCloud().then(() => a && force()).catch(() => {}); const P = window.JUCUM_PTS; P.trae(student.group); window.addEventListener('jucum-pts', force); window.addEventListener('jucum-streak-change', force); return () => { a = false; window.removeEventListener('jucum-pts', force); window.removeEventListener('jucum-streak-change', force); }; }, [student.group]);
   let ch = []; try { ch = D.getWeekChampions(student.group).champions || []; } catch (e) {}
   let yo = null; try { yo = (D.getWeeklyRanking(student.group) || []).find(r => r.student.id === student.id); } catch (e) {}
   const mi = ch.find(c => c.student.id === student.id), nom = c => c.student.id === student.id ? 'Tú' : c.student.fullName.split(' ')[0];
@@ -113,7 +113,7 @@ function JPodio({ student, onOpen }) {
       <strong>Campeones de la semana</strong>
       {ch.length ? <span className="mp3">{[2, 1, 3].map(k => { const c = ch.find(z => z.rank === k); return c ? <span key={k} className={'q' + k}>{k === 1 && <i>👑</i>}<u><JAvatar c={c} /></u><b>{nom(c)}</b><em>{k}</em></span> : <span key={k} className={'q' + k}></span>; })}</span>
         : <span style={{ display: 'block', fontWeight: 700, fontSize: 14, padding: '4px 0' }}>El lunes sale el primer podio</span>}
-      <span className="mpt">Tú: <b>{((yo && yo.xp) || 0).toLocaleString()} puntos</b> esta semana</span>
+      <span className="mpt">Tú: <b>{((yo && yo.xp) || 0).toLocaleString()} {yo && yo.xp === 1 ? 'punto' : 'puntos'}</b> esta semana</span>
       {mi && !mi.emoji && <mark>🎁 Reclama</mark>}
     </button></div>
   );
@@ -226,7 +226,7 @@ function JInicio({ student, activeModule, todayMin, meta, tick, onView, children
       {ta.prox && R('📝', ta.prox.a.title, (ta.prox.u === 0 ? 'Vence hoy, ' : ta.prox.u === 1 ? 'Vence mañana, ' : 'Vence el ' + new Date(ta.prox.due).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', timeZone: 'America/Lima' }) + ', ') + hora, () => onView('tasks'), ta.prox.u < 2)}
       {nb > 0 && R('🌳', nb > 1 ? `${nb} plantas tienen sed` : 'Una planta tiene sed', 'Mi bosque', () => onView('bosque'))}
       {ven === 'racha' && <JVentana student={student} titulo="Neuro y tu racha" onClose={() => setVen('')}><JHtml h={U.vida(o)} /></JVentana>}
-      {ven === 'frase' && <JVentana student={student} titulo="Hoy en inglés" onClose={() => { setVen(''); setCar(0); }}><JHtml h={U.palabra(lv, { es, guardada: guard, car })} onA={tocaPal} />
+      {ven === 'frase' && <JVentana student={student} titulo="Hoy en inglés" onClose={() => { setVen(''); setCar(0); }}><JHtml h={U.palabra(lv, { es, guardada: guard, car })} onA={tocaPal} /><PtFrase student={student} />
         {pals.length > 0 && <button type="button" className="lk" onClick={() => setVen('pal')}>Mis palabras guardadas ({pals.length}) ›</button>}</JVentana>}
       {ven === 'pal' && <JVentana student={student} titulo="Mis palabras guardadas" onClose={() => setVen('')}>{pals.filter(p => p.indexOf(lv + ':') === 0).map(p => { const w = U.palabras(lv)[+p.split(':')[1]]; return w ? <div className="c" key={p}><b lang="en" style={{ font: '600 19px Fredoka,sans-serif' }}>{w[1]}</b><p>{w[2]}</p></div> : null; })}</JVentana>}
       {ven === 'apto' && x && <JVentana student={student} titulo="Tu camino al examen" onClose={() => setVen('')}><JCriterios x={x} onGo={v => { setVen(''); onView(v); }} /></JVentana>}
@@ -240,7 +240,7 @@ function JPresenta({ student, view }) {
 }
 /* Ventana del podio: por dentro son las mismas tarjetas de siempre (premio y tabla) */
 function JCampeones({ student, onClose }) {
-  return <JVentana student={student} titulo="Campeones de la semana" onClose={onClose}><WeekChampionsCard student={student} /><GroupTopSimple student={student} /></JVentana>;
+  return <PtVentana student={student} onClose={onClose} />;   // PUNTOS-SEMANA-V1
 }
 
 /* ── Ingreso: la familia en Tingo María + la nave de Neuro ── */

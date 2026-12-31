@@ -1523,6 +1523,7 @@ function getWeeklyXPFromProgress(student) {
   return xp;
 }
 function getWeeklyRanking(groupId) {
+  if (window.JUCUM_PTS && window.JUCUM_SB) return window.JUCUM_PTS.tabla(groupId);   // PUNTOS-SEMANA-V1: misma cuenta que los campeones
   const live = STUDENTS
     .filter(s => s.group === groupId)
     .map(s => ({ student: s, xp: window.JUCUM_SB ? getWeeklyXPFromProgress(s) : (getWeeklyXP(s.id) || Math.floor(getStudentXP(s) * 0.12)) }))
@@ -1648,6 +1649,7 @@ function _leagueGroup(groupId, create) {
 }
 /* Campeones congelados de la semana cerrada: { week, scenario, champions:[{student,xp,rank,emoji}] } */
 function getWeekChampions(groupId) {
+  if (window.JUCUM_PTS && window.JUCUM_SB && window.JUCUM_PTS.vigente()) return window.JUCUM_PTS.campeones(groupId);   // PUNTOS-SEMANA-V1 (desde la semana del 28-dic-2026)
   const { g, wk } = _leagueGroup(groupId, true);
   const champions = (g.list || []).map(c => {
     const student = STUDENTS.find(s => s.id === c.id) || { id: c.id, fullName: c.name, group: groupId };

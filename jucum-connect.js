@@ -797,7 +797,7 @@
         /* NEURO-FIX-V2 · 2C (26-oct): reloj EN VIVO de la media hora en la tarjeta final + línea de XP semanal */
         if (res.gated) { var gEnd = Date.now() + gateLeftMs(partId); var giv = setInterval(function () { var el = document.getElementById('jec-gate-cd'); if (!el) { clearInterval(giv); return; } var l = gEnd - Date.now();
           if (l <= 0) { clearInterval(giv); if (el.parentNode) el.parentNode.innerHTML = '✅ ¡Ya pasó la media hora! Si lo intentas ahora, tu nota SÍ puede cambiar.'; return; } var s2 = Math.ceil(l / 1000); el.textContent = Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0'); }, 1000); }
-        if (!demo && !res.offline && prev != null) xpWeekLine();
+        /* PUNTOS-SEMANA-V1: sin XP, ya no hace falta avisar */
       });
     }
     function xpWeekLine() {

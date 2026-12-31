@@ -557,7 +557,7 @@ function GroupWorkspace({ groupId, onBack, onSelectStudent, onClassic }) {
     ['seg', '🔎', 'Seguimiento', hoy + ' de ' + N + ' practicaron hoy'],   // SEGUIMIENTO-AREAS-V1: reemplaza «Práctica de hoy» y «Prácticas»
     ['ref', '🎯', 'Qué reforzar', lowW ? lowW.c.label.replace('Comprensión ', '') + ' · ' + lowW.v + '%' : 'aún sin datos'],
     ['err', '❌', 'Lo que más falla', neuroOn ? 'preguntas · 1.er intento' : 'materiales con nota baja'],
-    ['champ', '🏆', 'Campeones', champ ? champ.student.fullName.split(' ')[0] + ' · ' + (champ.xp || 0).toLocaleString() + ' XP' : 'de la semana'],
+    ['champ', '🏆', 'Campeones', champ ? champ.student.fullName.split(' ')[0] + ' · ' + (champ.xp || 0).toLocaleString() + ' puntos' : 'de la semana', window.JUCUM_PTS ? window.JUCUM_PTS.porRevisar(groupId) : 0],
     (() => { const ms = models.map(x => x.s), ok = ms.filter(s => s.streakInfo), n = ok.filter(s => s.streakInfo.streak > 0).length, rk = ok.filter(gwStreakRisk).length, h = Number(new Date(Date.now() - 5 * 3600e3).toISOString().slice(11, 13));
       return ['rachas', '🔥', 'Rachas', ok.length ? (n ? n + ' de ' + ms.length + ' con racha' : 'nadie con racha aún') : 'cargando…', rk && h >= 18 ? rk : 0]; })(),   // RACHA-AMABLE-V1
   ];
@@ -570,7 +570,7 @@ function GroupWorkspace({ groupId, onBack, onSelectStudent, onClassic }) {
     ref: { t: 'Qué reforzar en clase', s: 'por qué, a quién y con qué' + (clsMod ? ' · ' + clsMod.name : ''), b: <GwReinforce group={group} models={models} onPick={pick} /> },
     err: { t: 'Lo que más falla el grupo', s: neuroOn ? 'últimos 14 días · solo cuenta el primer intento' : 'módulos abiertos', b: neuroOn ? <NG group={group} students={members} onOpen={pick} only="gf" /> : <GwFails group={group} models={models} onPick={pick} /> },
     rachas: { t: 'Rachas del grupo', s: 'el día cuenta con ' + ((models[0] && models[0].s.streakInfo && models[0].s.streakInfo.goal) || 15) + ' min · domingo libre · 1 🛡 por semana', b: <GwStreaks group={group} models={models} onPick={pick} /> },
-    champ: { t: 'Campeones de la semana', s: 'XP de este grupo · hasta el lunes', b: TCH ? <TCH groupId={groupId} levelColor={level.dark} /> : null },
+    champ: { t: 'Campeones de la semana', s: 'puntos de la semana de este grupo', b: TCH ? <TCH groupId={groupId} levelColor={level.dark} /> : null },
     prac: { t: 'Prácticas del grupo', s: 'en curso y recién terminadas · se lee de la nube', b: window.SegGroupPractice ? <SegGroupPractice groupId={groupId} /> : null },   // SEG-GRUPO-V1
     closed: { t: 'Con avance cerrado', s: closedMembers.length + ' alumno' + (closedMembers.length === 1 ? '' : 's') + ' · se pueden reabrir', b: window.ClosedStudentsList ? React.createElement(window.ClosedStudentsList, { list: closedMembers, onChanged: refresh, onOpen: onSelectStudent }) : null },
   };
