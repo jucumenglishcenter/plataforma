@@ -318,7 +318,7 @@ function StudentDashboard({ user, onLogout }) {
   const activeModules = allModules.filter(m => activeIds.includes(m.id));
   const activeModule = activeModules[0] || allModules[0];
   const [view, setViewRaw] = React.useState(() => { /* IR-PRACTICA-V1: los materiales vuelven con ?ir=practica */
-    try { const u = new URL(location.href); if (u.searchParams.get('ir') === 'examen') { u.searchParams.delete('ir'); history.replaceState(null, '', u.pathname + u.search + u.hash); return 'exam'; } if (u.searchParams.get('ir') === 'practica') { u.searchParams.delete('ir'); history.replaceState(null, '', u.pathname + u.search + u.hash); try { sessionStorage.setItem('jucum_nh_tab_v1', 'ex'); } catch (e) {} return 'practica'; } } catch (e) {}
+    try { const u = new URL(location.href); if (u.searchParams.get('ir') === 'examen') { u.searchParams.delete('ir'); history.replaceState(null, '', u.pathname + u.search + u.hash); return 'exam'; } if (u.searchParams.get('ir') === 'bosque') { u.searchParams.delete('ir'); history.replaceState(null, '', u.pathname + u.search + u.hash); return 'bosque'; } if (u.searchParams.get('ir') === 'practica') { u.searchParams.delete('ir'); history.replaceState(null, '', u.pathname + u.search + u.hash); try { sessionStorage.setItem('jucum_nh_tab_v1', 'ex'); } catch (e) {} return 'practica'; } } catch (e) {}
     return (window.JUCUM_NAV ? window.JUCUM_NAV.load('student', 'dashboard') : 'dashboard'); });
   React.useEffect(() => { if (window.JUCUM_NAV) window.JUCUM_NAV.save('student', view); }, [view]);
   /* 📋 TAREA-MATERIAL-V1: una fila de tarea en la práctica pide ir a 📝 Tareas */
@@ -693,7 +693,7 @@ function StudentDashboard({ user, onLogout }) {
       {/* 🎓 APTO-SIEMPRE-V1 (16-dic): banda «Mi apto» arriba de TODAS las secciones, haya o no examen programado */}
       {!J2 && window.AptoBand && !acct.blocked && <AptoBand student={student} k={view} onGo={v => setView(v)} />}
 
-      {J2 && !acct.blocked && <JPresenta student={student} view={view} />}
+      {J2 && !acct.blocked && view !== 'bosque' && <JPresenta student={student} view={view} />}
       {acct.blocked && !['payments','profile','avance','report','diagnosis','boletin'].includes(view) ? (
         <PayBlockGate status={acct} student={student} setView={setView} onGo={() => setView('payments')} />
       ) : view === 'payments' ? (
@@ -1448,7 +1448,7 @@ function ChecklistRow({ it, mod, studentId }) {
       <span className="al-name">{a.name}{status==='locked' && it.lockMsg ? <span style={{display:'block', fontSize:11.5, fontWeight:700, color:'#8A7F6A', marginTop:1}}>🔒 {it.lockMsg}</span> : null}</span>
       <PhaseTags a={a} />
       {done && <span className="al-score">{done.score}{typeof done.score === 'number' && done.score <= 10 ? '' : '%'}</span>}
-      {it.bosque && <span className="al-score" title="Tu arbolito está en 🌳 Mi bosque: riégalo para que florezca y cuente en tu avance" style={{background: it.bosque.listo ? '#DCEEFF' : '#FFF6D6', color: it.bosque.listo ? '#1E4E74' : '#7A5200', whiteSpace:'nowrap'}}>{it.bosque.listo ? '💧 Riégalo en Mi bosque' : '⏳ Riego en ' + bosqueFalta(it.bosque.faltaMs)}</span>}
+      {it.bosque && <span className="al-score" title="Tu planta está en Mi bosque: riégala 3 días para que florezca y cuente en tu avance" style={{background: it.bosque.listo ? '#DCEEFF' : '#FFF6D6', color: it.bosque.listo ? '#1E4E74' : '#7A5200', whiteSpace:'nowrap'}}>{it.bosque.listo ? '💧 Riégala en Mi bosque' : '⏳ Riego mañana'}</span>}
       {status==='open' && <span className="al-arr">→</span>}
     </a>
   );
@@ -1682,7 +1682,7 @@ function lockGoOf(h) { const p = lockParts(h); return p.url ? { url: p.url, name
 function lockStuck(h) {
   try {
     const u = JSON.parse(localStorage.getItem('jucum_user') || 'null'); const sid = u && u.studentId; if (!sid || !window.JUCUM_NOTIF) return;
-    const p = lockParts(h); const an = p.an || p.msg; const day = window.JUCUM_DAY ? window.JUCUM_DAY.today() : '';
+    const p = lockParts(h); if (/^🌙/.test(p.msg)) return; const an = p.an || p.msg; const day = window.JUCUM_DAY ? window.JUCUM_DAY.today() : '';
     const k = 'jucum_stuck_v1'; let m = {}; try { m = JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) {}
     if (m.d !== day || m.u !== sid) m = { d: day, u: sid, n: {}, sent: {} };
     m.n[an] = (m.n[an] || 0) + 1;
@@ -1695,7 +1695,7 @@ function showLockToast(msg, go) {
     const old = document.getElementById('jec-lock-toast'); if (old) old.remove();
     const t = document.createElement('div'); t.id = 'jec-lock-toast';
     t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100000;background:#1B3B6F;color:#fff;font:700 14px/1.4 Nunito,system-ui,sans-serif;padding:12px 18px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:min(92vw,440px);text-align:center;';
-    t.textContent = '🔒 ' + msg;
+    t.textContent = (/^🌙/.test(msg) ? '' : '🔒 ') + msg;
     if (go && go.url) {
       const b = document.createElement('button'); b.type = 'button';
       b.style.cssText = 'display:block;margin:9px auto 0;border:none;background:#fff;color:#1B3B6F;font:800 13.5px Nunito,system-ui,sans-serif;border-radius:10px;padding:8px 14px;cursor:pointer;min-height:40px;';

@@ -150,7 +150,7 @@ function jTareas(student) {
     return { urg: L.filter(x => x.u < 2).length, prox: L[0] || null };
   } catch (e) { return { urg: 0, prox: null }; }
 }
-function jBosque(student) { try { const q = window.JUCUM_BOSQUE; return q && q.aplica(student) && window.MiBosque ? q.siguientes(q.modelo(student)).filter(o => o.tipo === 'regar' || o.tipo === 'agua').length : 0; } catch (e) { return 0; } }
+function jBosque(student) { try { const q = window.JUCUM_BOSQUE; return q && q.aplica(student) && window.MiBosque ? q.siguientes(q.modelo(student)).filter(o => o.tipo === 'regar').length : 0; } catch (e) { return 0; } }
 
 /* ── Mi cuenta ── */
 function JCuenta({ student, group, level, alerta, onClose, onView, onLogout }) {
@@ -224,7 +224,7 @@ function JInicio({ student, activeModule, todayMin, meta, tick, onView, children
         <button type="button" className="go" onClick={() => onView(g && x.fase !== 'today' ? J_IR[g.key] || 'practica' : 'exam')}>{x.fase === 'today' ? 'Ir a mi examen' : g ? g.txt + (g.gain ? ` · +${g.gain} %` : '') : 'Ver mi planeta'}</button>
         <button type="button" className="lk" onClick={() => setVen('apto')}>Ver los 4 criterios</button></div>}
       {ta.prox && R('📝', ta.prox.a.title, (ta.prox.u === 0 ? 'Vence hoy, ' : ta.prox.u === 1 ? 'Vence mañana, ' : 'Vence el ' + new Date(ta.prox.due).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', timeZone: 'America/Lima' }) + ', ') + hora, () => onView('tasks'), ta.prox.u < 2)}
-      {nb > 0 && R('🌳', nb > 1 ? `${nb} plantas te esperan` : 'Una planta te espera', 'Mi bosque', () => onView('bosque'))}
+      {nb > 0 && R('🌳', nb > 1 ? `${nb} plantas tienen sed` : 'Una planta tiene sed', 'Mi bosque', () => onView('bosque'))}
       {ven === 'racha' && <JVentana student={student} titulo="Neuro y tu racha" onClose={() => setVen('')}><JHtml h={U.vida(o)} /></JVentana>}
       {ven === 'frase' && <JVentana student={student} titulo="Hoy en inglés" onClose={() => { setVen(''); setCar(0); }}><JHtml h={U.palabra(lv, { es, guardada: guard, car })} onA={tocaPal} />
         {pals.length > 0 && <button type="button" className="lk" onClick={() => setVen('pal')}>Mis palabras guardadas ({pals.length}) ›</button>}</JVentana>}

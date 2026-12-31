@@ -77,6 +77,12 @@
       let v = r.data && r.data.value; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { v = null; } } if (v && typeof v === 'object' && v[id]) { const nv = Object.assign({}, v, { [id]: atras(v[id], p.n) }); const w = await sb.from('app_settings').upsert({ key: 'reviews', value: nv }, { onConflict: 'key' }); if (w.error) throw w.error; }
       marca('rep');
     }
+    if (!p.hecho.bosq) {   // BOSQUE-V2: días en que llegaron los animales
+      const r = await sb.from('app_settings').select('value').eq('key', 'bosq_' + id).maybeSingle(); if (r.error) throw r.error;
+      let v = r.data && r.data.value; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { v = null; } }
+      if (v && typeof v === 'object') { const nv = atras(v, p.n), w = await sb.from('app_settings').upsert({ key: 'bosq_' + id, value: nv }, { onConflict: 'key' }); if (w.error) throw w.error; const q = lee('jucum_bosq_v1', {}); q[id] = nv.a || {}; pon('jucum_bosq_v1', q); }
+      marca('bosq');
+    }
     if (!p.hecho.neuro) {   // preguntas de Neuro en espera: si la nube calcula ella la fecha, no pasa nada
       try { const r = await sb.from('practice_items').select('mat_key,item_id,due_at').eq('user_id', id).eq('status', 'box').limit(1000);
         await Promise.all((r.data || []).filter(x => x.due_at).map(x => sb.from('practice_items').update({ due_at: atras(x.due_at, p.n) }).eq('user_id', id).eq('mat_key', x.mat_key).eq('item_id', x.item_id))); } catch (e) {}
@@ -90,7 +96,7 @@
     // copias de este equipo: los días se vuelven a leer de la nube y los repasos quedan con su fecha nueva
     const ad = lee('jucum_active_days_v1', null); if (ad && ad[id]) { delete ad[id]; pon('jucum_active_days_v1', ad); }
     const rv = lee('jucum_reviews_v1', null); if (rv && rv[id]) { rv[id] = atras(rv[id], p.n); pon('jucum_reviews_v1', rv); }
-    try { localStorage.removeItem('jucum_gate_v1'); localStorage.removeItem(PEND); } catch (e) {}
+    try { localStorage.removeItem('jucum_gate_v1'); localStorage.removeItem('jucum_riego_int_v1'); localStorage.removeItem(PEND); } catch (e) {}
   }
   async function adelantar(st, n, modo, avisa) {   // modo: 'libre' (racha a salvo) · 'suma' (cuentan) · 'falta' (como si no hubieras entrado)
     const id = st.id, si = st.streakInfo || {}, t = hoy(), e = estado(id), cumple = !!si.todayCounts;
@@ -109,7 +115,7 @@
     try {
       const mo = window.JUCUM_BOSQUE && window.JUCUM_BOSQUE.aplica(st) ? window.JUCUM_BOSQUE.modelo(st) : null, L = [];
       (mo ? mo.islas : []).forEach(x => (x.parcelas || []).forEach(p => { if (p.arbolito && !p.listo && p.faltaMs > 0) L.push([Math.max(1, Math.ceil(p.faltaMs / 864e5)), p.tema.nombre || p.tema.name || p.tema.titulo || '', x.mod.id + p.tema.tr.id]); }));
-      L.sort((a, b) => a[0] - b[0]);
+      L.sort((a, b) => a[0] - b[0]); if (mo && mo.semillas === 0 && !L.length) out.push({ k: 'semilla', n: 1, t: 'para sembrar otro tema' });
       if (L[0]) out.push({ k: 'riego:' + L[0][2], n: L[0][0], t: 'para regar tu planta' + (L[0][1] ? ' de «' + L[0][1] + '»' : '') });
     } catch (e) {}
     if (st.streakInfo && st.streakInfo.todayCounts) out.push({ k: 'racha', n: 1, t: 'para sumar otro día a tu racha' });

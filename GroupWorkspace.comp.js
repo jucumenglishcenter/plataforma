@@ -424,6 +424,13 @@ function gwSuggest(x, cls) {
   if (x.r.apt) return <>Va bien y está <b>listo para el examen</b>.</>;
   return <>Va bien. Le falta subir su preparación para el examen ({x.r.overall}%, pide 75%{x.r.blocker === 'coverage' ? ' y hacer más actividades del módulo' : ''}).</>;
 }
+/* 🌰 BOSQUE-V2: 2 temas nuevos de gramática por día; la teacher puede quitarle el límite a un alumno (él no lo ve) */
+function GwSemillas({ s }) {
+  const B = window.JUCUM_BOSQUE, [si, setSi] = React.useState(null), [m, setM] = React.useState('');
+  React.useEffect(() => { let v = true; try { B.leeSinLimite(s.id).then(x => v && setSi(x), () => v && setM('No se pudo leer de la nube.')); } catch (e) { setM('No se pudo leer de la nube.'); } return () => { v = false; }; }, [s.id]);
+  const cambia = () => { const n = !si; setM('Guardando…'); B.ponSinLimite(s.id, n).then(() => { setSi(n); setM('✓ Guardado. Se aplica la próxima vez que abra la plataforma.'); }, () => setM('No se guardó. Revisa tu internet e inténtalo otra vez.')); };
+  return <><div className="gw-sub">Temas nuevos por día <em>Mi bosque</em></div><div className="gw-lr" style={{ marginBottom: 12 }}><span>{si ? 'Sin límite' : 'Máximo 2 temas nuevos por día'}<small>{m || (si ? 'Puede empezar todos los temas que quiera. El alumno no ve este permiso.' : 'Quítalo si necesita avanzar más rápido, por ejemplo antes de un examen. El alumno no ve este permiso.')}</small></span>{si != null && <button type="button" className="gw-bt sm" onClick={cambia}>{si ? 'Volver a poner el límite' : 'Quitar el límite'}</button>}</div></>;
+}
 function GwPanel({ x, pos, total, onMove, group, level, onOpen, onClose, onDelete, onMoveGroup, tab, setTab }) {
   const D = window.JUCUM_DATA, TT = window.JUCUM_TT;
   if (!x) return <div className="gw-cp"><div className="gw-empty">Elige un alumno de la lista</div></div>;
@@ -458,6 +465,7 @@ function GwPanel({ x, pos, total, onMove, group, level, onOpen, onClose, onDelet
     </>);
   }
   if (tab === 'mod') body = (<>
+    {window.JUCUM_BOSQUE && window.JUCUM_BOSQUE.ponSinLimite && gs.unlockMode !== 'free' && <GwSemillas key={s.id} s={s} />}
     <div className="gw-sub">Avance por módulo <em>actividades hechas y aprobadas</em></div>
     <div>{mods.map(m => { const st = m.id === clsId ? 'cls' : open.includes(m.id) ? 'rev' : 'off'; const acts = modCountActs(m, completed, s) /* PREEXAMEN-NO-CUENTA-V1 · PREA1-PLAN7-V1 */; const done = acts.filter(a => gwPassed(D, completed[m.id + ':' + a.id], a, s)).length; const p = acts.length ? Math.round(done / acts.length * 100) : 0; return (
       <div key={m.id} className={'gw-mr' + (st === 'off' && !done ? ' off' : '')}><span style={{ fontSize: 17, textAlign: 'center' }}>{m.emoji}</span><span>{m.name}<small>{st === 'cls' ? '▶ en clase' : st === 'rev' ? 'abierto para repasar' : 'cerrado para el grupo'} · {done} de {acts.length}</small></span><span className="gw-bar">{done ? <u style={{ width: p + '%', background: gwCol(p) }}></u> : null}</span><b>{done ? p + '%' : '—'}</b></div>); })}</div>

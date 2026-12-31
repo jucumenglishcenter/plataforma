@@ -1,55 +1,35 @@
-/* 🌳 BOSQUE-V1 (16-dic-2026 · pedido de la usuaria, espejo «Mi bosque» v6) ═══════════════════════════════
- * Reemplaza el candado de 7 días de las prácticas «latentes» (PASO 5): ya NO se bloquea nada.
- * Pre-A1, A1 y A2 (17-dic: todos los niveles y módulos). Cada tema de gramática de un módulo (grupo «T# · …») es una PARCELA de su ecosistema:
- *   tierra seca → 📘 Resumen = semilla → ✏️ Fill in = brote → 🔍 Identification = plantón → 🔁 Transform = arbolito
- *   → 💧 RIEGO (2 noches después) = árbol florecido.
- * · Aprobar el Transform abre el tema siguiente como siempre (candado por nota normal) y cuenta como la práctica del día.
- * · El árbol FLORECE con el riego: el «reto del tema» (5 preguntas tipo examen, florece con 4/5 = 80 %) o rehacer el
- *   Transform completo. El riego se registra con jucum-connect en la clave  <módulo>:riego-<id Transform>  (reto) o
- *   <módulo>:riegoc-<id Transform>  (práctica completa): nunca pisa la nota del Transform.
- * · Hasta florecer, ese Transform NO cuenta para el % del módulo ni para el «apto» (data.js lo pregunta con
- *   JUCUM_BOSQUE.pendiente). Lo aprobado ANTES de BOSQUE_DESDE ya está florecido (nadie pierde lo que tenía).
- * · Agua: 1 💧 por cada story, reading, listening o Quizlet practicado en el día (daily_sessions, máx. 3 al día).
- *   Cada riego usa 1 💧. Se cuenta desde BOSQUE_DESDE y en la ventana de daily_sessions que carga data.js (6 semanas).
- * · «Necesita ser regada»: tema empezado y sin terminar, sin práctica en 3 días o más (solo aviso, no se pierde nada).
- * Todo se calcula con datos que la plataforma ya tiene (progress + daily_sessions): sin tablas nuevas ni SQL. */
+/* 🌳 BOSQUE-V2 (31-dic-2026 · espejo aprobado por Ari el 23-dic; reglas en claude/plantas-florecen.md) ═══════════════
+ * Reemplaza BOSQUE-V1 (2 noches de espera, 1 riego y agua por leer).
+ * Cada tema de gramática de un módulo (grupo «T# · …») es una planta. Un módulo = un bioma del Perú (dibujos: MiBosque.comp.js).
+ *   📘 Resumen = semilla → ejercicios = brote y planta → 💧 3 riegos en 3 días distintos → 🌸 florece con el tercero.
+ * · Semillas: 2 temas nuevos por día. Terminar un tema empezado otro día no gasta semilla. No aplica a grupos con candado libre, a lo que el
+ *   teacher abre o asigna, ni al alumno a quien el teacher le quitó el límite (app_settings 'bosqlib_<id>'; el alumno no lo sabe).
+ * · Riego = repaso corto (riego.html). 1 y 2: 3 preguntas, cuentan al terminar. 3: el reto, 5 preguntas y 4 correctas; 2 intentos por día.
+ *   Basta con que sea otro día. Hasta 4 plantas por día. Si falta un día no pierde nada. Las de módulos anteriores se siguen regando.
+ *   Se guarda en progress con las claves  <módulo>:riego1-<id>, riego2-<id> y riego-<id>  (id = última práctica del tema).
+ * · Sol = leer una story; dura 2 días. Sin sol la planta crece y florece igual, pero se ve pálida.
+ * · Animales = uno por día con una actividad Extra del módulo (app_settings 'bosq_<id>': { a:{ <módulo>:[días] } }).
+ * · Hasta florecer, esa última práctica NO cuenta para el % del módulo ni para el «apto» (data.js pregunta con pendiente()).
+ *   Lo que ya había florecido no se vuelve a cerrar. */
 (function () {
   'use strict';
-  var BOSQUE_DESDE = '2026-12-17';        // antes de este día: no da agua y lo ya aprobado cuenta como florecido
-  var NOCHES = 2, DIAS_SECA = 3, AGUA_DIA = 3, RETO_APRUEBA = 80, VENTANA = 41;
-  var INPUT = { story: 1, reading: 1, listening: 1, quizlet: 1 };
-  /* Módulos con «reto del tema» listo en GitHub (carpeta <nivel>/<m#>/reto/). Los demás riegan rehaciendo el Transform. */
-  var RETOS = { 'PRE-A1/m1': 1, 'PRE-A1/m2': 1, 'PRE-A1/m3': 1, 'PRE-A1/m4': 1, 'PRE-A1/m5': 1, 'PRE-A1/m6': 1, 'PRE-A1/m7': 1,
-    /* A12-PLAN-V1 (26-dic-2026): en A1/A2 solo los temas con reto listo; los demás riegan rehaciendo el Transform */
-    'A1/m1': ["a1-adverbs-of-frequency-tr", "a1-negatives-and-questions-tr", "a1-routine-or-now-tr", "a1-have-to-tr", "a1-should-tr"],
-    'A1/m2': ["a1-some-any-tr", "a1-how-much-how-many-tr"],
-    'A1/m3': ["a1-there-is-are-places-tr", "a1-instructions-directions-tr"],
-    'A1/m4': ["a1-wh-questions-past-tr"],
-    'A1/m5': ["a1-going-to-tr", "a1-will-tr"],
-    'A2/m1': ["a2-past-continuous-tr", "a2-past-simple-vs-continuous-tr", "a2-linking-a-story-tr"],
-    'A2/m2': ["a2-quantifiers-tr"],
-    'A2/m3': ["a2-zero-first-conditional-tr"],
-    'A2/m4': ["a2-present-perfect-ever-never-tr", "a2-present-perfect-just-already-yet-tr", "a2-present-perfect-for-since-tr", "a2-present-perfect-vs-past-simple-tr"],
-    'A2/m5': ["a2-present-simple-vs-continuous-tr", "a2-comparing-tr", "a2-too-enough-tr", "a2-relative-clauses-tr"] };
-  var ECOS = [
-    { k: 'selva', e: '🌴', n: 'Selva amazónica', g: 'f' },
-    { k: 'sierra', e: '🏔️', n: 'Sierra andina', g: 'f' },
-    { k: 'neblina', e: '☁️', n: 'Bosque de neblina', g: 'm' },
-    { k: 'lomas', e: '🌊', n: 'Lomas y costa', g: 'fp' },
-    { k: 'manglar', e: '🦀', n: 'Manglar', g: 'm' },
-    { k: 'titicaca', e: '🦩', n: 'Lago Titicaca', g: 'm' },      // Pre-A1 tiene 7 módulos
-    { k: 'seco', e: '🌵', n: 'Bosque seco', g: 'm' },
-  ];
+  var BOSQUE_DESDE = '2026-12-17';        // lo aprobado antes de este día ya cuenta como florecido
+  var SEMILLAS = 2, RIEGOS = 3, MAX_RIEGOS = 4, INTENTOS = 2, DIAS_SOL = 2, RETO_APRUEBA = 80;
+  /* temas con preguntas en riegos-<nivel>.js; si un tema nuevo no las tiene, se riega repitiendo sus ejercicios */
+  var BANCO = ["t1-tr","t2-tr","t2b-tr","pre-possessive-adj-tr","pre-a-an-plurals-tr","pre-this-that-tr","pre-possessive-s-tr","pre-there-is-are-tr","pre-the-tr","pre-prep-place-tr","pre-ps-affirmative-tr","pre-ps-negative-tr","pre-prep-time-tr","pre-ps-yes-no-tr","pre-ps-wh-tr","pre-pc-affirmative-tr","pre-pc-negative-tr","pre-can-tr","pre-was-were-tr","pre-past-verbs-tr","a1-adverbs-of-frequency-tr","a1-negatives-and-questions-tr","a1-routine-or-now-tr","a1-have-to-tr","a1-should-tr","a1-some-any-tr","a1-how-much-how-many-tr","a1-there-is-are-places-tr","a1-instructions-directions-tr","a1-wh-questions-past-tr","a1-going-to-tr","a1-will-tr","a1-requests-offers-tr","a1-possessives-tr","a1-comparatives-tr","a1-superlatives-tr","a1-was-were-ago-tr","a1-past-regular-tr","a1-past-irregular-tr","a1-did-didnt-tr","a1-want-need-would-like-to-tr","a1-present-continuous-future-tr","a2-past-continuous-tr","a2-past-simple-vs-continuous-tr","a2-linking-a-story-tr","a2-quantifiers-tr","a2-zero-first-conditional-tr","a2-present-perfect-ever-never-tr","a2-present-perfect-just-already-yet-tr","a2-present-perfect-for-since-tr","a2-present-perfect-vs-past-simple-tr","a2-present-simple-vs-continuous-tr","a2-comparing-tr","a2-too-enough-tr","a2-relative-clauses-tr","a2-could-may-tr","a2-must-have-to-tr","a2-future-forms-tr","a2-will-might-tr","a2-time-clauses-tr"];
+  var enBanco = {}; BANCO.forEach(function (x) { enBanco[x] = 1; });
+  var K = 'jucum_bosq_v1', KI = 'jucum_riego_int_v1';
 
   function D() { return window.JUCUM_DATA || {}; }
-  function corte(student) { return window.JUCUM_AUD && window.JUCUM_AUD.es(student) ? '2000-01-01' : BOSQUE_DESDE; }   // AUDITOR-DIAS-V1
+  function esAud(student) { return !!(window.JUCUM_AUD && window.JUCUM_AUD.es(student)); }
+  function corte(student) { return esAud(student) ? '2000-01-01' : BOSQUE_DESDE; }   // AUDITOR-DIAS-V1
   function J() { return window.JUCUM_DAY; }
   function hoy() { return J().today(); }
   function diaDe(x) { return x ? J().of(x) : ''; }
-  function msMedianoche(d) { return Date.parse(d + 'T05:00:00Z'); }   // 00:00 de Lima de ese día
-  function diasEntre(a, b) { return Math.round((msMedianoche(b) - msMedianoche(a)) / 86400000); }
   function aplica(student) { return !!student && (student.level === 'pre-a1' || student.level === 'a1' || student.level === 'a2'); }
   function pctDe(e) { var p = D().scorePct ? D().scorePct(e && e.score) : null; return p == null ? null : p; }
+  function lee(k) { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) { return {}; } }
+  function pon(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
   /* ── temas de un módulo (cache por firma del catálogo) ── */
   var _temas = {};
@@ -70,7 +50,7 @@
       var practicas = pasos.filter(function (a) { return a.type === 'grammar'; });
       var tr = practicas[practicas.length - 1] || null;
       var m = g.match(/^\s*[TG](\d+)/i);
-      return { group: g, num: m ? +m[1] : 0, nombre: g.replace(/^\s*[TG]\d+\s*·\s*/i, ''), pasos: pasos, tr: tr };
+      return { group: g, num: m ? +m[1] : 0, nombre: g.replace(/^\s*[TG]\d+\s*·\s*/i, ''), pasos: pasos, practicas: practicas, tr: tr };
     }).filter(function (t) { return t.tr; });
     v.sort(function (a, b) { return a.num - b.num; });
     _temas[mod.id] = { sig: sig, v: v };
@@ -82,15 +62,14 @@
     for (var i = 0; i < ts.length; i++) if (ts[i].group === a.group) return ts[i];
     return null;
   }
-  function retoUrl(t) {
-    var u = t && t.tr && t.tr.url ? String(t.tr.url) : '';
-    var m = u.match(/^(https?:\/\/[^?#]+?\/(Pre-a1|A1|A2)\/(m\d+))\//i);
-    if (!m) return null;
-    var k = m[2].toUpperCase() + '/' + m[3].toLowerCase();
-    var r = RETOS[k];
-    if (!r) return null;
-    if (r !== 1 && r.indexOf && r.indexOf(t.tr.id) < 0) return null;   // A12-PLAN-V1: lista de temas con reto en ese módulo
-    return m[1] + '/reto/index.html?t=' + encodeURIComponent(t.tr.id);
+
+  /* ── fechas ── */
+  function diaAct(student) { return (window.__JEC_DAYACT || {})[student.id] || {}; }
+  /* primer día que se hizo algo: la fecha de la nota cambia cada vez que se repite, los minutos por día no */
+  function primerDia(student, key, completed) {
+    var e = completed[key], d = e && e.date ? diaDe(e.date) : '', da = diaAct(student);
+    Object.keys(da).forEach(function (x) { if (da[x] && da[x][key] != null && (!d || x < d)) d = x; });
+    return d;
   }
 
   /* ── estado de un tema para un alumno ── */
@@ -99,49 +78,41 @@
     if (a.type === 'summary' || a.type === 'quizlet') return true;
     return D().entryPassed ? D().entryPassed(e, student.level, student.group) : true;
   }
-  function riegoDe(mod, t, completed, student) {
-    var r = completed[mod.id + ':riego-' + t.tr.id], c = completed[mod.id + ':riegoc-' + t.tr.id];
-    var okR = r && (pctDe(r) == null || pctDe(r) >= RETO_APRUEBA);
-    var okC = c && aprobado(c, t.tr, student);
-    var ok = okR ? r : okC ? c : null;
-    return { ok: !!ok, entry: ok, intento: r || c || null };
+  function claveRiego(t, n) { return n === 3 ? 'riego-' + t.tr.id : 'riego' + n + '-' + t.tr.id; }
+  function riegosDe(mod, t, completed, student) {
+    var C = function (k) { return completed[mod.id + ':' + k]; };
+    var r1 = C('riego1-' + t.tr.id), r2 = C('riego2-' + t.tr.id), r3 = C('riego-' + t.tr.id), rc = C('riegoc-' + t.tr.id);
+    var ok3 = !!r3 && (pctDe(r3) == null || pctDe(r3) >= RETO_APRUEBA), okC = !!rc && aprobado(rc, t.tr, student);
+    var ok = ok3 || okC, n = ok ? 3 : r1 && r2 ? 2 : r1 || r2 ? 1 : 0, ult = '';
+    [r1, r2, ok ? (ok3 ? r3 : rc) : null].forEach(function (e) { var d = e && e.date ? diaDe(e.date) : ''; if (d > ult) ult = d; });
+    var fallo = !ok && r3 && r3.date ? diaDe(r3.date) : '';
+    return { n: n, ok: ok, ult: ult, fallo: fallo, pct: r3 ? pctDe(r3) : null };
   }
-  function estadoTema(student, mod, t, completed, diaAct) {
+  function intentosHoy(student, mod, t) { var x = lee(KI)[student.id + '|' + mod.id + '|' + t.tr.id]; return x && x.d === hoy() ? x.n || 0 : 0; }
+  function msManana() { return Math.max(0, Date.parse(J().add(hoy(), 1) + 'T05:00:00Z') - Date.now()); }
+  function estadoTema(student, mod, t, completed) {
     completed = completed || {};
     var n = t.pasos.length, s = 0;
-    for (var i = 0; i < n; i++) { var a = t.pasos[i]; if (aprobado(completed[mod.id + ':' + a.id], a, student)) s++; else break; }
-    var trE = completed[mod.id + ':' + t.tr.id];
-    var trOk = s === n;
-    var rg = riegoDe(mod, t, completed, student);
+    for (var i = 0; i < n; i++) { if (aprobado(completed[mod.id + ':' + t.pasos[i].id], t.pasos[i], student)) s++; else break; }
+    var trE = completed[mod.id + ':' + t.tr.id], trOk = s === n, rg = riegosDe(mod, t, completed, student);
     var viejo = trOk && trE && trE.date && diaDe(trE.date) < corte(student);
-    var flor = trOk && (rg.ok || !!viejo);
-    var listoDia = null, faltaMs = 0, listo = false;
-    if (trOk && !flor) {
-      listoDia = J().add(diaDe(trE && trE.date) || hoy(), NOCHES);
-      faltaMs = Math.max(0, msMedianoche(listoDia) - Date.now());
-      listo = faltaMs <= 0;
+    var flor = trOk && (rg.ok || !!viejo), arbolito = trOk && !flor, listo = false, porque = '';
+    if (arbolito) {
+      var ult = rg.n ? rg.ult : primerDia(student, mod.id + ':' + t.tr.id, completed);
+      if (ult >= hoy()) porque = rg.n ? 'regada' : 'nueva';
+      else if (rg.n === 2 && intentosHoy(student, mod, t) >= INTENTOS) porque = 'intentos';
+      else listo = true;
     }
-    /* último día con práctica en el tema (nota o tiempo) */
-    var ult = '';
-    t.pasos.forEach(function (a) {
-      var e = completed[mod.id + ':' + a.id]; var d = e && e.date ? diaDe(e.date) : '';
-      if (d > ult) ult = d;
-    });
-    if (diaAct) Object.keys(diaAct).forEach(function (d) {
-      var row = diaAct[d] || {};
-      t.pasos.forEach(function (a) { if (row[mod.id + ':' + a.id] != null && d > ult) ult = d; });
-    });
-    var empezado = s > 0 || !!ult;
-    var seca = !flor && !trOk && empezado && !!ult && diasEntre(ult, hoy()) >= DIAS_SECA;
-    var etapa = flor ? 5 : trOk ? 4 : n >= 4 ? s : (s === 0 ? 0 : Math.max(1, Math.ceil(s / n * 3)));
+    var ini = '';   // primer día del tema: decide si gastó una semilla hoy
+    if (s > 0) t.pasos.forEach(function (a) { var k = mod.id + ':' + a.id; if (!completed[k]) return; var d = primerDia(student, k, completed); if (d && (!ini || d < ini)) ini = d; });
+    var vis = flor ? 7 : trOk ? 4 + Math.min(2, rg.n) : s === 0 ? 0 : Math.max(1, Math.min(3, n >= 4 ? s : Math.ceil(s / n * 3)));
     return {
-      tema: t, pasos: n, hechos: s, siguiente: trOk ? null : t.pasos[s], etapa: etapa, flor: flor, arbolito: trOk && !flor,
-      listo: listo, listoDia: listoDia, faltaMs: faltaMs, seca: seca, ultimo: ult, diasSin: ult ? diasEntre(ult, hoy()) : null,
-      riego: rg, retoUrl: retoUrl(t), heredado: !!viejo && !rg.ok,
+      tema: t, pasos: n, hechos: s, siguiente: trOk ? null : t.pasos[s], vis: vis, flor: flor, arbolito: arbolito, listo: listo, porque: porque,
+      riegos: flor ? 3 : rg.n, riego: rg, inicio: ini, heredado: !!viejo && !rg.ok, faltaMs: arbolito && !listo ? msManana() : 0, banco: !!enBanco[t.tr.id],
     };
   }
 
-  /* ── ¿Este Transform está esperando su riego? (data.js: no cuenta para % ni apto hasta florecer) ── */
+  /* ── ¿Esta práctica está esperando sus riegos? (data.js: no cuenta para % ni apto hasta florecer) ── */
   function pendiente(student, mod, a, completed) {
     try {
       if (!aplica(student) || !a || a.type !== 'grammar' || !a.group) return false;
@@ -150,105 +121,122 @@
       var e = (completed || {})[mod.id + ':' + a.id];
       if (!e || !aprobado(e, a, student)) return false;
       if (e.date && diaDe(e.date) < corte(student)) return false;
-      return !riegoDe(mod, t, completed || {}, student).ok;
+      return !riegosDe(mod, t, completed || {}, student).ok;
     } catch (x) { return false; }
   }
 
-  /* ── agua 💧 ── */
-  function tipoDe(key) {
-    var p = key.indexOf(':'); if (p < 0) return null;
-    var modId = key.slice(0, p), actId = key.slice(p + 1);
-    var cat = D().MODULE_CATALOG || {};
-    for (var lv in cat) { var mods = cat[lv] || []; for (var i = 0; i < mods.length; i++) if (mods[i].id === modId) {
-      var acts = mods[i].activities || []; for (var j = 0; j < acts.length; j++) if (acts[j].id === actId) return acts[j].type; } }
-    return null;
+  /* ── ☀️ sol y ✨ ── */
+  function modsDe(student) { return (D().MODULE_CATALOG || {})[student.level] || []; }
+  function reciente(student, completed, mods, vale) {   // ¿hizo algo que vale hoy o ayer?
+    var desde = J().add(hoy(), 1 - DIAS_SOL), da = diaAct(student), i, j;
+    for (i = 0; i < mods.length; i++) { var acts = mods[i].activities || [];
+      for (j = 0; j < acts.length; j++) { if (!vale(acts[j])) continue;
+        var k = mods[i].id + ':' + acts[j].id, e = completed[k]; if (e && e.date && diaDe(e.date) >= desde) return true;
+        for (var d in da) if (d >= desde && da[d] && da[d][k] != null) return true; } }
+    return false;
   }
-  function agua(student, completed) {
-    var desde = J().add(hoy(), -VENTANA); if (desde < corte(student)) desde = corte(student);
-    var porDia = {};
-    var nube = (window.__JEC_DAYACT || {})[student.id] || {};
-    var put = function (d, k) { if (!d || d < desde) return; if (!INPUT[tipoDe(k)]) return; (porDia[d] = porDia[d] || {})[k] = 1; };
-    Object.keys(nube).forEach(function (d) { Object.keys(nube[d] || {}).forEach(function (k) { put(d, k); }); });
-    Object.keys(completed || {}).forEach(function (k) { var e = completed[k]; if (e && e.date) put(diaDe(e.date), k); });
-    var ganada = 0, hoyN = 0;
-    Object.keys(porDia).forEach(function (d) { var c = Math.min(AGUA_DIA, Object.keys(porDia[d]).length); ganada += c; if (d === hoy()) hoyN = c; });
-    var usada = 0;
-    Object.keys(completed || {}).forEach(function (k) {
-      if (!/:riegoc?-/.test(k)) return;
-      var e = completed[k]; var d = e && e.date ? diaDe(e.date) : '';
-      if (d && d >= desde) usada++;
-    });
-    return { agua: Math.max(0, ganada - usada), hoy: hoyN, tope: AGUA_DIA, hechasHoy: porDia[hoy()] || {}, cargada: !!window.__JEC_DAYACT };
+  var esStory = function (a) { return a.type === 'story' || a.type === 'dialog'; };
+  var noStory = function (a) { return !esStory(a); };
+
+  /* ── 🌰 semillas del día ── */
+  function semillasHoy(student, completed) {
+    var h = hoy(), n = 0;
+    modsDe(student).forEach(function (m) { temasDe(m).forEach(function (t) { var e = estadoTema(student, m, t, completed); if (e.hechos > 0 && e.inicio === h) n++; }); });
+    return n;
+  }
+  function sinLimite(student) {
+    if (sinLim[student.id]) return true;
+    try { return (D().getGroupSettings(student.group) || {}).unlockMode === 'free'; } catch (e) { return false; }
+  }
+  function asignada(student, mod, a) {   // lo que el teacher dejó para hoy o como tarea se abre siempre
+    try { var P = window.JUCUM_TT && window.JUCUM_TT.getTodayPracticeForStudent(student, hoy());
+      if (P && !P.isGeneric && (P.items || []).some(function (i) { return i && i.moduleId === mod.id && i.activityId === a.id; })) return true; } catch (e) {}
+    try { var T = window.JUCUM_TASKS; return !!T && T.assignmentsForStudent(student).some(function (x) { if (T.getSubmission(x.id, student.id)) return false; var j = JSON.stringify(x); return j.indexOf('"' + a.id + '"') >= 0 && j.indexOf('"' + mod.id + '"') >= 0; }); } catch (e) {}
+    return false;
+  }
+  /* data.js (getActivityLock): ¿este tema nuevo espera hasta mañana? */
+  function esperaManana(student, mod, a, completed) {
+    try {
+      if (!aplica(student) || !mod || !a || !a.group) return false;
+      var t = temaDeAct(mod, a); if (!t || t.pasos[0].id !== a.id) return false;
+      completed = completed || {};
+      if (t.pasos.some(function (x) { return completed[mod.id + ':' + x.id]; }) || sinLimite(student)) return false;
+      return semillasHoy(student, completed) >= SEMILLAS && !asignada(student, mod, a);
+    } catch (e) { return false; }
+  }
+
+  /* ── 🦋 animales y permiso del teacher (nube) ── */
+  var pedido = {}, sinLim = {};
+  function SB() { try { return window.JUCUM_SB && window.JUCUM_SB.getClient(); } catch (e) { return null; } }
+  function valor(r) { var v = r && r.data && r.data.value; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { v = null; } } return v && typeof v === 'object' ? v : null; }
+  function une(a, b) { var o = {}; [a, b].forEach(function (x) { Object.keys(x || {}).forEach(function (m) { o[m] = (o[m] || []).concat(x[m] || []); }); }); Object.keys(o).forEach(function (m) { o[m] = o[m].filter(function (d, i, l) { return l.indexOf(d) === i; }).sort(); }); return o; }
+  function carga(student) {
+    if (!student || pedido[student.id]) return; pedido[student.id] = 1; var sb = SB(); if (!sb) { pedido[student.id] = 0; return; }
+    sb.from('app_settings').select('key,value').in('key', ['bosq_' + student.id, 'bosqlib_' + student.id]).then(function (r) {
+      if (!r || r.error) { setTimeout(function () { pedido[student.id] = 0; }, 20000); return; }
+      (r.data || []).forEach(function (x) { var v = valor({ data: x }); if (!v) return;
+        if (x.key === 'bosqlib_' + student.id) sinLim[student.id] = !!v.lib;
+        else { var all = lee(K); all[student.id] = esAud(student) ? v.a || {} : une(all[student.id], v.a); pon(K, all); } });
+      pedido[student.id] = 2; try { window.dispatchEvent(new CustomEvent('jucum-bosque')); } catch (e) {}
+    }, function () { setTimeout(function () { pedido[student.id] = 0; }, 20000); });
+  }
+  function ponSinLimite(id, si) { return SB().from('app_settings').upsert({ key: 'bosqlib_' + id, value: { lib: !!si } }, { onConflict: 'key' }).then(function (r) { if (r && r.error) throw r.error; sinLim[id] = !!si; }); }
+  function leeSinLimite(id) { return SB().from('app_settings').select('value').eq('key', 'bosqlib_' + id).maybeSingle().then(function (r) { if (r && r.error) throw r.error; var v = valor(r); return !!(v && v.lib); }); }
+  function animales(student, mod, completed) {
+    var all = lee(K), mio = all[student.id] || {}, dias = (mio[mod.id] || []).slice(), n0 = dias.length, da = diaAct(student), mas = function (d) { if (d && dias.indexOf(d) < 0) dias.push(d); };
+    (mod.activities || []).forEach(function (a) { if (!a.extra) return; var k = mod.id + ':' + a.id, e = completed[k]; if (e && e.date) mas(diaDe(e.date)); Object.keys(da).forEach(function (d) { if (da[d] && da[d][k] != null) mas(d); }); });
+    if (dias.length > n0 && pedido[student.id] === 2) {
+      dias.sort(); mio[mod.id] = dias; all[student.id] = mio; pon(K, all);
+      try { SB().from('app_settings').upsert({ key: 'bosq_' + student.id, value: { a: mio } }, { onConflict: 'key' }).then(function () {}, function () {}); } catch (e) {}
+    }
+    return dias.length;
   }
 
   /* ── modelo completo del bosque de un alumno ── */
   function modelo(student) {
     if (!aplica(student)) return null;
-    var Dd = D();
-    var prog = Dd.getStudentProgress ? Dd.getStudentProgress(student.id) : { completed: {} };
-    var completed = prog.completed || {};
-    var route = Dd.getModuleRoute ? Dd.getModuleRoute(student) : [];
-    var focus = Dd.getFocusModuleId ? Dd.getFocusModuleId(student) : null;
-    var diaAct = (window.__JEC_DAYACT || {})[student.id] || null;
+    carga(student);
+    var Dd = D(), prog = Dd.getStudentProgress ? Dd.getStudentProgress(student.id) : { completed: {} }, completed = prog.completed || {};
+    var route = Dd.getModuleRoute ? Dd.getModuleRoute(student) : [], focus = Dd.getFocusModuleId ? Dd.getFocusModuleId(student) : null;
+    var meta = 15; try { meta = (Dd.getGroupSettings(student.group) || {}).dailyTargetMin || 15; } catch (e) {}
+    var min = prog.todayMinutes || 0, sol = reciente(student, completed, modsDe(student), esStory), h = hoy(), regadas = 0;
     var islas = route.map(function (x, i) {
-      var eco = ECOS[i % ECOS.length];
-      if (x.placeholder) return { idx: i, eco: eco, mod: x.mod, bloqueada: true, proximamente: true, parcelas: [] };
-      var bloqueada = x.state === 'lock';
-      var parcelas = temasDe(x.mod).map(function (t) { return estadoTema(student, x.mod, t, completed, diaAct); });
-      var input = (x.mod.activities || []).filter(function (a) { return INPUT[a.type]; });
-      return { idx: i, eco: eco, mod: x.mod, bloqueada: bloqueada, actual: x.mod.id === focus, parcelas: parcelas, input: input };
+      if (x.placeholder || x.state === 'lock') return { idx: i, mod: x.mod, bloqueada: true, proximamente: !!x.placeholder, parcelas: [], animales: 0 };
+      var actual = x.mod.id === focus, P = temasDe(x.mod).map(function (t) { return estadoTema(student, x.mod, t, completed); });
+      P.forEach(function (p) { if ((p.riego.ult === h && p.riego.n) || p.riego.fallo === h) regadas++; });
+      var so = actual ? sol : reciente(student, completed, [x.mod], esStory), llena = P.length > 0 && P.every(function (p) { return p.flor; });
+      return { idx: i, mod: x.mod, actual: actual, parcelas: P, llena: llena, sol: so, radiante: so && (actual ? min >= meta : reciente(student, completed, [x.mod], noStory)), animales: llena && !actual ? 99 : animales(student, x.mod, completed) };
     });
-    var a = agua(student, completed);
-    return { islas: islas, focus: focus, agua: a.agua, aguaHoy: a.hoy, aguaTope: a.tope, hechasHoy: a.hechasHoy, cargada: a.cargada };
+    var sed = [];
+    islas.slice().sort(function (a, b) { return (b.actual ? 1 : 0) - (a.actual ? 1 : 0) || a.idx - b.idx; }).forEach(function (x) { x.parcelas.forEach(function (p) { if (p.listo) sed.push({ isla: x, p: p, hoy: p.riego.fallo === h }); }); });
+    var queda = Math.max(0, MAX_RIEGOS - regadas), regar = sed.filter(function (o) { return o.hoy || queda-- > 0; });
+    var sem = semillasHoy(student, completed), lib = sinLimite(student);
+    return { islas: islas, focus: focus, sol: sol, regar: regar, sed: sed, regadas: regadas, semillas: lib ? null : Math.max(0, SEMILLAS - sem), sembradas: sem, min: min, meta: meta };
   }
 
-  /* ── lo que sigue (en el módulo actual) ── */
+  /* ── lo que sigue (globito, Inicio y Mi práctica) ── */
   function siguientes(mo) {
     if (!mo) return [];
+    var out = mo.regar.map(function (o) { return { tipo: 'regar', p: o.p, isla: o.isla }; });
     var isla = mo.islas.filter(function (x) { return x.actual; })[0];
-    if (!isla || isla.bloqueada) return [];
-    var out = [];
-    isla.parcelas.forEach(function (p) {
-      if (p.flor) return;
-      if (p.arbolito && p.listo) out.push({ pr: mo.agua > 0 ? 0 : 1, tipo: mo.agua > 0 ? 'regar' : 'agua', p: p });
-      else if (p.seca) out.push({ pr: 2, tipo: 'seca', p: p });
-      else if (p.hechos > 0 && !p.arbolito) out.push({ pr: 3, tipo: 'seguir', p: p });
-      else if (p.arbolito) out.push({ pr: 4, tipo: 'espera', p: p });
-    });
-    var nueva = isla.parcelas.filter(function (p) { return p.hechos === 0 && !p.flor; })[0];
-    if (nueva && !out.some(function (o) { return o.p === nueva; })) out.push({ pr: 5, tipo: 'empezar', p: nueva });
-    out.sort(function (a, b) { return a.pr - b.pr || a.p.tema.num - b.p.tema.num; });
-    return out.map(function (o) { o.isla = isla; return o; });
+    if (isla) isla.parcelas.forEach(function (p) { if (p.hechos > 0 && !p.flor && !p.arbolito) out.push({ tipo: 'seguir', p: p, isla: isla }); });
+    return out;
   }
 
-  /* ── aviso: «¡Tu planta ya se puede regar!» (una vez por tema; queda en la campanita hasta leerla) ── */
+  /* ── aviso: una sola notificación por día, no una por planta ── */
   function avisar(student) {
     try {
-      var mo = modelo(student); if (!mo) return;
-      var N = window.JUCUM_NOTIF; if (!N || !N.pushNotif) return;
-      var k = 'jucum_bosque_aviso_v1', m = {};
-      try { m = JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) {}
-      var mine = m[student.id] = m[student.id] || {};
-      var ya = (N.getNotifs ? N.getNotifs(student.id) : []).map(function (n) { return n.body || ''; });
-      mo.islas.forEach(function (isla) {
-        if (!isla.actual) return;
-        isla.parcelas.forEach(function (p) {
-          if (!(p.arbolito && p.listo)) return;
-          var id = isla.mod.id + ':' + p.tema.tr.id;
-          if (mine[id]) return;
-          var body = 'Riega «' + p.tema.nombre + '» y haz que florezca 🌸';
-          mine[id] = hoy();
-          if (ya.indexOf(body) >= 0) return;
-          N.pushNotif(student.id, { type: 'bosque', title: '💧 ¡Tu planta ya se puede regar!', body: body, link: 'bosque' });
-        });
-      });
-      localStorage.setItem(k, JSON.stringify(m));
+      var mo = modelo(student), N = window.JUCUM_NOTIF; if (!mo || !mo.regar.length || !N || !N.pushNotif || !window.__JEC_DAYACT) return;
+      var k = 'jucum_bosque_aviso_v2', m = lee(k); if (m[student.id] === hoy()) return;
+      m[student.id] = hoy(); pon(k, m);
+      var n = mo.regar.length;
+      N.pushNotif(student.id, { type: 'bosque', title: n > 1 ? '💧 ' + n + ' plantas tienen sed' : '💧 Una planta tiene sed', body: n > 1 ? 'Riégalas en Mi bosque. Es un repaso corto.' : 'Riega «' + mo.regar[0].p.tema.nombre + '» en Mi bosque. Es un repaso corto.', link: 'bosque' });
     } catch (e) {}
   }
 
   window.JUCUM_BOSQUE = {
-    DESDE: BOSQUE_DESDE, NOCHES: NOCHES, DIAS_SECA: DIAS_SECA, AGUA_DIA: AGUA_DIA, RETO_APRUEBA: RETO_APRUEBA, ECOS: ECOS,
-    aplica: aplica, temasDe: temasDe, temaDeAct: temaDeAct, estadoTema: estadoTema, pendiente: pendiente,
-    agua: agua, modelo: modelo, siguientes: siguientes, avisar: avisar, retoUrl: retoUrl,
+    DESDE: BOSQUE_DESDE, SEMILLAS: SEMILLAS, RIEGOS: RIEGOS, MAX_RIEGOS: MAX_RIEGOS, INTENTOS: INTENTOS, RETO_APRUEBA: RETO_APRUEBA,
+    aplica: aplica, temasDe: temasDe, temaDeAct: temaDeAct, estadoTema: estadoTema, pendiente: pendiente, claveRiego: claveRiego,
+    esperaManana: esperaManana, modelo: modelo, siguientes: siguientes, avisar: avisar, ponSinLimite: ponSinLimite, leeSinLimite: leeSinLimite,
   };
 })();

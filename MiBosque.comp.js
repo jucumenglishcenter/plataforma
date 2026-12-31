@@ -1,541 +1,391 @@
-/* 🌳 MiBosque.comp.js · BOSQUE-V1 (16-dic-2026 · pedido de la usuaria, espejo «Mi bosque» v6)
- * Sección «🌳 Mi bosque» del alumno (A1/A2) + tarjeta de Inicio. La lógica (etapas, riego, agua, avisos) está en
- * bosque.js (window.JUCUM_BOSQUE); aquí solo se dibuja: una isla isométrica por módulo con su ecosistema del Perú
- * (selva, sierra, bosque de neblina, lomas y costa, manglar), parcelas por tema, fauna que llega por etapas y
- * «Lo que sigue». Abre en el módulo actual. Todo va dentro de una función para no chocar nombres con otros archivos. */
+/* 🌳 MiBosque.comp.js · BOSQUE-V2 (31-dic-2026 · espejo «Interfaz del área de alumnos», Mi bosque aprobado por Ari el 23-dic)
+ * Pantalla «Mi bosque» del alumno. Las reglas (semillas, riegos, sol, animales) están en bosque.js; aquí solo se dibuja.
+ *  · Un bioma del Perú por módulo, siempre empezando por Tingo María. Cada tema es una planta con 8 etapas (assets/j2/p-*.webp).
+ *  · Cuaderno de campo: ficha con dato verificado de cada planta, animal y lugar (fuentes en claude/plantas-florecen.md).
+ *  · Las plantas y paisajes de los biomas 2 a 7 son provisionales; en A1 y A2 los animales son los mismos hasta tener las imágenes D01 a D04. */
 (function () {
-const TREE = {
-  ceibo: `<path d="M-5 0 L-3 -40 L3 -40 L5 0 Z" fill="#8D6E4E"/><path d="M-5 0 L-13 2 L-4 -8Z M5 0 L13 2 L4 -8Z" fill="#7B5E40"/><ellipse cx="0" cy="-50" rx="38" ry="15" fill="#2E7D32"/><ellipse cx="-6" cy="-58" rx="28" ry="12" fill="#3B9142"/><ellipse cx="6" cy="-64" rx="18" ry="8" fill="#4CAF50"/>`,
-  aguaje: `<path d="M0 0 C-2 -22 3 -44 0 -66" stroke="#8D6E4E" stroke-width="6" fill="none" stroke-linecap="round"/>${[-160,-125,-90,-55,-20].map((a,i)=>{const r=a*Math.PI/180;return `<path d="M0 -66 q${Math.cos(r)*18} ${Math.sin(r)*18-6} ${Math.cos(r)*34} ${Math.sin(r)*26+10}" stroke="${i%2?'#43A047':'#2E7D32'}" stroke-width="6" fill="none" stroke-linecap="round"/>`}).join('')}<circle cx="-3" cy="-62" r="3" fill="#A1471F"/><circle cx="3" cy="-60" r="3" fill="#A1471F"/><circle cx="0" cy="-57" r="3" fill="#A1471F"/>`,
-  tahuari: `<rect x="-3.5" y="-36" width="7" height="36" rx="3" fill="#7B5233"/><circle cx="0" cy="-52" r="22" fill="#F06292"/><circle cx="-14" cy="-42" r="15" fill="#F48FB1"/><circle cx="14" cy="-44" r="16" fill="#EC407A"/><circle cx="2" cy="-66" r="13" fill="#F48FB1"/>${[[-10,-56],[9,-62],[15,-46],[-16,-44]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.2" fill="#fff" opacity=".85"/>`).join('')}`,
-  shrub: `<rect x="-3" y="-20" width="6" height="20" fill="#6D4A2D"/><circle cx="0" cy="-30" r="17" fill="#388E3C"/><circle cx="-12" cy="-22" r="11" fill="#43A047"/><circle cx="12" cy="-22" r="11" fill="#2E7D32"/><circle cx="-4" cy="-34" r="2.5" fill="#FFEB3B"/><circle cx="7" cy="-26" r="2.5" fill="#FFEB3B"/>`,
-  quenua: `<path d="M0 0 C-6 -12 6 -20 -2 -34 C-6 -42 2 -48 0 -54" stroke="#B5562E" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M-1 -30 L-16 -40 M1 -40 L15 -50" stroke="#B5562E" stroke-width="4" stroke-linecap="round"/>${[[-18,-44,11],[16,-54,12],[0,-62,13],[-6,-50,9],[10,-40,9]].map(([x,y,r],i)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${i%2?'#557A3A':'#476B30'}"/>`).join('')}`,
-  kolle: `<rect x="-3.5" y="-30" width="7" height="30" rx="3" fill="#6D4A2D"/><circle cx="0" cy="-46" r="20" fill="#5C8A3A"/><circle cx="-13" cy="-38" r="13" fill="#6B9A44"/><circle cx="13" cy="-40" r="14" fill="#4E7A31"/>${[[-10,-50],[8,-56],[14,-42],[-15,-36],[0,-40],[3,-60]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.2" fill="#FF9800"/>`).join('')}`,
-  helecho: `<path d="M0 0 C1 -20 -1 -40 0 -58" stroke="#5D4630" stroke-width="5" fill="none" stroke-linecap="round"/>${[-170,-140,-110,-80,-50,-20,10].map((a,i)=>{const r=a*Math.PI/180;return `<path d="M0 -58 q${Math.cos(r)*20} ${Math.sin(r)*20-8} ${Math.cos(r)*38} ${Math.sin(r)*24+14}" stroke="${i%2?'#66BB6A':'#43A047'}" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="2 1.5"/>`}).join('')}`,
-  orquidea: `<rect x="-3.5" y="-34" width="7" height="34" rx="3" fill="#6D4A2D"/><circle cx="0" cy="-50" r="21" fill="#388E3C"/><circle cx="-14" cy="-40" r="14" fill="#43A047"/><circle cx="14" cy="-42" r="15" fill="#2E7D32"/>${[[-12,-52,'#CE93D8'],[10,-58,'#F48FB1'],[15,-42,'#BA68C8'],[-16,-36,'#F8BBD0'],[2,-44,'#E1BEE7']].map(([x,y,c])=>`<g transform="translate(${x},${y})"><circle r="3" cx="-2.5" fill="${c}"/><circle r="3" cx="2.5" fill="${c}"/><circle r="3" cy="-2.5" fill="${c}"/><circle r="1.6" fill="#FFF59D"/></g>`).join('')}`,
-  huarango: `<path d="M0 0 C-2 -14 4 -24 0 -36" stroke="#7B5233" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M0 -30 L-14 -40 M1 -34 L14 -42" stroke="#7B5233" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="0" cy="-46" rx="36" ry="9" fill="#6E9B3F"/><ellipse cx="-6" cy="-51" rx="24" ry="7" fill="#7FAE4A"/><ellipse cx="8" cy="-48" rx="16" ry="5" fill="#5E8A35"/>`,
-  tara: `<rect x="-3" y="-28" width="6" height="28" rx="2" fill="#6D4A2D"/><circle cx="0" cy="-40" r="16" fill="#5E8E3E"/><circle cx="-11" cy="-34" r="10" fill="#6FA049"/><circle cx="11" cy="-35" r="10" fill="#557F37"/>${[[-8,-42],[6,-46],[12,-34],[-13,-30],[1,-32]].map(([x,y])=>`<path d="M${x} ${y} q3 6 1 10" stroke="#C0392B" stroke-width="3" fill="none" stroke-linecap="round"/>`).join('')}`,
-  mangle: `${[-16,-8,0,8,16].map(x=>`<path d="M${x*0.4} -14 Q${x} -6 ${x*1.3} 4" stroke="#6D4A2D" stroke-width="2.6" fill="none"/>`).join('')}<rect x="-3" y="-34" width="6" height="22" fill="#6D4A2D"/><circle cx="0" cy="-46" r="19" fill="#2E6B3A"/><circle cx="-13" cy="-38" r="12" fill="#3A7D45"/><circle cx="13" cy="-40" r="13" fill="#285F33"/>`,
-  totora: `${[-12,-6,0,6,12].map((x,k)=>`<path d="M${x*0.5} 0 Q${x} -26 ${x*1.4} ${-44-(k%2)*10}" stroke="${k%2?'#7FA64A':'#9DBB59'}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`).join('')}${[-8,4,12].map((x,k)=>`<ellipse cx="${x*1.3}" cy="${-46-k*4}" rx="2.6" ry="6" fill="#8D6E4E"/>`).join('')}`,
-  cactus: `<rect x="-6" y="-52" width="12" height="52" rx="6" fill="#4E9A51"/><path d="M-6 -24 h-8 a4 4 0 0 1 -4 -4 v-14 a4 4 0 0 1 8 0 v10 h4" fill="#4E9A51"/><path d="M6 -32 h8 a4 4 0 0 0 4 -4 v-10 a4 4 0 0 0 -8 0 v6 h-4" fill="#4E9A51"/><path d="M-2 -48 v44 M2 -44 v40" stroke="#3B7D3F" stroke-width="1.2"/><circle cx="0" cy="-54" r="4" fill="#F06292"/>`,
-  palosanto: `<path d="M-6 0 C-9 -16 -4 -26 -3 -34 L3 -34 C4 -26 9 -16 6 0Z" fill="#9E9D7A"/><path d="M-2 -32 L-14 -44 M2 -32 L14 -46 M0 -34 L1 -50" stroke="#8C8B69" stroke-width="3" stroke-linecap="round"/><ellipse cx="-14" cy="-48" rx="11" ry="6" fill="#A5C25A"/><ellipse cx="14" cy="-50" rx="12" ry="6" fill="#93B54E"/><ellipse cx="1" cy="-55" rx="10" ry="5.5" fill="#B2CC66"/>`,
-  cedro: `<rect x="-4" y="-26" width="8" height="26" fill="#6D4A2D"/><ellipse cx="0" cy="-48" rx="20" ry="28" fill="#2F6B3A"/><ellipse cx="-5" cy="-52" rx="12" ry="18" fill="#3C7D46"/>`,
-};
-const sproutSVG = `<path d="M0 0 C0 -8 0 -12 0 -18" stroke="#3E9B53" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M0 -12 C-9 -12 -13 -18 -12 -23 C-5 -23 0 -19 0 -12Z" fill="#5CC272"/><path d="M0 -15 C9 -15 13 -21 12 -26 C5 -26 0 -22 0 -15Z" fill="#46B260"/>`;
-const dropSVG = `<g class="drop"><path d="M0 -50 C-7 -40 -9 -36 -9 -32 a9 9 0 0 0 18 0 C9 -36 7 -40 0 -50Z" fill="#4FA3E0" stroke="#fff" stroke-width="2"/></g>`;
-
-/* ── fauna ── */
-const butterfly = (col, path, dur, k) => `<g><g transform="scale(.9)"><ellipse class="wing" cx="-4" cy="0" rx="5" ry="7" fill="${col}"/><ellipse class="wing r" cx="4" cy="0" rx="5" ry="7" fill="${col}"/><rect x="-1" y="-5" width="2" height="10" rx="1" fill="#263238"/></g><animateMotion dur="${dur}s" begin="-${k*3}s" repeatCount="indefinite" path="${path}"/></g>`;
-const macaw = (k) => `<g><g transform="scale(${1-k*.15})"><path d="M-22 4 L-6 0 L-6 4Z" fill="#FDD835"/><ellipse cx="0" cy="0" rx="11" ry="5" fill="#E53935"/><circle cx="10" cy="-2" r="4.5" fill="#E53935"/><path d="M14 -2 l4 2 l-4 1Z" fill="#37474F"/><ellipse class="wing" cx="-2" cy="-4" rx="8" ry="4" fill="#1E88E5"/></g><animateMotion dur="${13+k*3}s" begin="-${k*5}s" repeatCount="indefinite" path="M-40 ${80+k*26} C 160 ${40+k*14}, 380 ${120-k*10}, 700 ${70+k*20}"/></g>`;
-const condor = `<g><path d="M-34 0 Q-17 -9 0 0 Q17 -9 34 0 L26 2 Q12 -3 0 4 Q-12 -3 -26 2Z" fill="#212121"/><path d="M-5 1 a5 3 0 0 0 10 0" fill="#fff"/><circle cx="0" cy="-2" r="3" fill="#E57373"/><animateMotion dur="26s" repeatCount="indefinite" path="M120 120 a200 50 0 1 0 400 0 a200 50 0 1 0 -400 0"/></g>`;
-const hummingbird = (x, y, k) => `<g transform="translate(${x},${y})"><g><ellipse cx="0" cy="0" rx="5" ry="3" fill="#2E7D32"/><path d="M5 -1 l7 -1" stroke="#37474F" stroke-width="1.4"/><ellipse class="wing fast" cx="-1" cy="-4" rx="2" ry="6" fill="#A5D6A7" opacity=".8"/><animateMotion dur="${4+k}s" repeatCount="indefinite" path="M0 0 c 10 -8 20 6 30 -4 s 10 10 -10 12 s -20 -4 -20 -8z"/></g></g>`;
-const vicuna = (x, y, flip) => `<g transform="translate(${x},${y}) scale(${flip?-1:1},1)"><g class="graze"><path d="M-10 -14 h18 v6 h-18z" fill="#C8A27A" rx="4"/><ellipse cx="-1" cy="-12" rx="11" ry="6" fill="#C8A27A"/><ellipse cx="-1" cy="-9" rx="8" ry="3" fill="#F3E7D7"/><path d="M8 -14 l5 -14" stroke="#C8A27A" stroke-width="5" stroke-linecap="round"/><ellipse cx="14" cy="-29" rx="4.5" ry="3" fill="#C8A27A"/><path d="M12 -32 l-1 -4 M15 -32 l1 -4" stroke="#A9825A" stroke-width="1.6"/></g><path d="M-8 -7 v8 M-3 -7 v8 M3 -7 v8 M7 -7 v8" stroke="#A9825A" stroke-width="2"/></g>`;
-const monkey = (x, y) => `<g transform="translate(${x},${y})"><g class="swing"><path d="M0 0 q-14 10 -6 22 q6 6 10 -2" stroke="#6D4C41" stroke-width="3" fill="none"/><ellipse cx="0" cy="-4" rx="7" ry="9" fill="#795548"/><circle cx="0" cy="-16" r="7" fill="#795548"/><ellipse cx="0" cy="-15" rx="4.6" ry="4" fill="#D7B899"/><circle cx="-2" cy="-16" r="1" fill="#263238"/><circle cx="2" cy="-16" r="1" fill="#263238"/><circle cx="-7" cy="-17" r="2.5" fill="#D7B899"/><circle cx="7" cy="-17" r="2.5" fill="#D7B899"/></g></g>`;
-const gallito = (x, y) => `<g transform="translate(${x},${y})"><g class="hop"><ellipse cx="0" cy="0" rx="9" ry="8" fill="#FF6F00"/><path d="M-6 -6 q6 -16 12 0Z" fill="#FF8F00"/><ellipse cx="-3" cy="3" rx="7" ry="4" fill="#212121"/><path d="M8 -1 l4 1 l-4 2Z" fill="#FFD54F"/><circle cx="4" cy="-3" r="1.3" fill="#263238"/></g></g>`;
-const bear = (x, y) => `<g transform="translate(${x},${y})"><g class="breathe"><ellipse cx="0" cy="-10" rx="15" ry="11" fill="#212121"/><circle cx="12" cy="-20" r="8" fill="#212121"/><circle cx="8" cy="-27" r="3" fill="#212121"/><circle cx="16" cy="-27" r="3" fill="#212121"/><ellipse cx="10" cy="-20" rx="3.5" ry="3" fill="#F5DEB3"/><ellipse cx="15" cy="-20" rx="3.5" ry="3" fill="#F5DEB3"/><circle cx="10" cy="-20" r="1.1" fill="#212121"/><circle cx="15" cy="-20" r="1.1" fill="#212121"/><ellipse cx="13" cy="-15" rx="3" ry="2" fill="#F5DEB3"/><path d="M-10 -2 v6 M-4 -1 v6 M5 -1 v6 M10 -2 v6" stroke="#212121" stroke-width="4" stroke-linecap="round"/></g></g>`;
-const orchidPatch = (x, y) => `<g transform="translate(${x},${y})">${[[-8,0,'#CE93D8'],[6,4,'#F48FB1'],[0,-6,'#BA68C8']].map(([a,b,c])=>`<g transform="translate(${a},${b})"><path d="M0 0 v6" stroke="#4CAF50" stroke-width="1.5"/><circle r="2.6" cx="-2" fill="${c}"/><circle r="2.6" cx="2" fill="${c}"/><circle r="2.6" cy="-2" fill="${c}"/><circle r="1.3" fill="#FFF59D"/></g>`).join('')}</g>`;
-const fox = (x, y) => `<g transform="translate(${x},${y})"><g class="graze"><path d="M-14 -6 q-10 -2 -14 -10 q8 2 14 4z" fill="#C98B4E"/><ellipse cx="-2" cy="-8" rx="11" ry="6" fill="#C98B4E"/><path d="M7 -10 l8 -6 l2 6 z" fill="#C98B4E"/><path d="M9 -16 l1 -6 l3 5z M13 -15 l3 -5 l1 6z" fill="#A86E37"/><circle cx="14" cy="-12" r="1" fill="#263238"/></g><path d="M-8 -3 v6 M-2 -3 v6 M4 -3 v6" stroke="#8D5E30" stroke-width="2"/></g>`;
-const sealion = (x, y) => `<g transform="translate(${x},${y})"><g class="breathe"><path d="M-14 0 q2 -12 12 -14 q6 -6 10 -2 q2 4 -4 6 q-2 6 -4 10z" fill="#6D5A4A"/><circle cx="6" cy="-16" r="1.2" fill="#111"/><path d="M-14 0 l-6 2 l6 2z" fill="#5A4A3C"/></g></g>`;
-const flowerPatch = (x, y, c) => `<g transform="translate(${x},${y})">${[[-8,0],[6,4],[0,-6],[10,-4]].map(([a,b])=>`<g transform="translate(${a},${b})"><path d="M0 0 v6" stroke="#5DAA43" stroke-width="1.4"/><circle r="3" fill="${c}"/><circle r="1.2" fill="#E65100"/></g>`).join('')}</g>`;
-const crab = (x, y) => `<g transform="translate(${x},${y})"><g class="hop"><ellipse cx="0" cy="0" rx="7" ry="4.5" fill="#E53935"/><path d="M-7 -1 q-6 -6 -3 -9 M7 -1 q6 -6 3 -9" stroke="#E53935" stroke-width="2.5" fill="none"/><circle cx="-10" cy="-10" r="2.6" fill="#E53935"/><circle cx="10" cy="-10" r="2.6" fill="#E53935"/><path d="M-5 3 l-4 4 M-2 4 l-2 4 M2 4 l2 4 M5 3 l4 4" stroke="#C62828" stroke-width="1.4"/><circle cx="-2" cy="-4" r="1" fill="#111"/><circle cx="2" cy="-4" r="1" fill="#111"/></g></g>`;
-const heron = (x, y) => `<g transform="translate(${x},${y})"><g class="graze"><ellipse cx="0" cy="-18" rx="9" ry="5" fill="#fff" stroke="#CFD8DC"/><path d="M7 -20 q4 -10 0 -16" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="1" cy="-37" r="3.5" fill="#fff" stroke="#CFD8DC"/><path d="M4 -37 l8 1" stroke="#FBC02D" stroke-width="2"/></g><path d="M-2 -13 v13 M2 -13 v13" stroke="#37474F" stroke-width="1.4"/></g>`;
-const flamingo = (x, y, flip) => `<g transform="translate(${x},${y}) scale(${flip?-1:1},1)"><g class="graze"><ellipse cx="0" cy="-20" rx="9" ry="5.5" fill="#F48FB1"/><path d="M6 -22 q6 -12 -2 -18 q-4 -2 -2 2" stroke="#F48FB1" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="2" cy="-40" r="3.4" fill="#F8BBD0"/><path d="M4 -40 q5 1 4 5" stroke="#263238" stroke-width="2" fill="none"/></g><path d="M-1 -15 v15 M2 -15 l2 8 l-2 7" stroke="#EC407A" stroke-width="1.4" fill="none"/></g>`;
-const croc = (x, y) => `<g transform="translate(${x},${y})"><g class="breathe"><path d="M-24 0 q10 -8 30 -6 l12 2 q4 2 0 4 l-12 2 q-20 2 -30 -2z" fill="#5D7A3A"/>${[-16,-10,-4,2].map(a=>`<path d="M${a} -6 l2 -3 l2 3" fill="#4A6330"/>`).join('')}<circle cx="10" cy="-5" r="1.4" fill="#FFEB3B"/></g></g>`;
-const rainbow = `<g class="fadein" opacity="0">${['#F06292','#FFB74D','#FFF176','#81C784','#64B5F6','#9575CD'].map((c,k)=>`<path d="M60 300 A260 230 0 0 1 580 300" stroke="${c}" stroke-width="7" fill="none" opacity=".5" transform="translate(0,${k*7})"/>`).join('')}</g>`;
-const waterfall = (x, y) => `<g class="fadein" opacity="0"><path d="M${x} ${y} q6 60 -2 130" stroke="#64B5F6" stroke-width="11" fill="none" opacity=".85" stroke-linecap="round"/><path d="M${x} ${y+8} q6 60 -2 118" stroke="#E3F2FD" stroke-width="3" fill="none" stroke-dasharray="6 10"><animate attributeName="stroke-dashoffset" from="0" to="-32" dur=".8s" repeatCount="indefinite"/></path></g>`;
-function islandBase(L){
-  const tr = pos(COLS-1,0,L), br = pos(COLS-1,L.rows-1,L), bl = pos(0,L.rows-1,L);
-  const lx = bl.x - W/2, ly = bl.y + D, bx = br.x, by = br.y + H/2 + D, rx = tr.x + W/2, ry = tr.y + D, cx = (lx + rx)/2;
-  return `<ellipse cx="${cx}" cy="${by+96}" rx="160" ry="14" fill="#000" opacity=".08"/>
-    <path d="M${lx} ${ly} L${bx} ${by} L${rx} ${ry} L${rx-30} ${ry+40} L${cx+60} ${by+66} L${cx+10} ${by+100} L${cx-40} ${by+74} L${lx+40} ${ly+44} Z" fill="#8A6A47"/>
-    <path d="M${bx} ${by} L${rx} ${ry} L${rx-30} ${ry+40} L${cx+60} ${by+66} L${cx+10} ${by+100} Z" fill="#6F5235"/>
-    <path d="M${cx-18} ${by+20} q-8 30 6 58 M${cx+30} ${by+14} q10 22 -2 42" stroke="#5E452C" stroke-width="3" fill="none" opacity=".6"/>`;
-}
-
-function lockedScene(eco){
-  return `<g opacity=".55"><ellipse cx="320" cy="250" rx="220" ry="90" fill="#CFCAC0"/><ellipse cx="320" cy="235" rx="200" ry="70" fill="#E2DED5"/></g>
-    <text x="320" y="225" text-anchor="middle" font-size="46">${eco.e}</text>
-    <text x="320" y="268" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="22" fill="#6B6458">🔒 ${eco.n}</text>
-    <text x="320" y="294" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="14" fill="#8A8270">Se abre cuando llegues a este módulo</text>`;
-}
-function fmtShort(s){ s = Math.max(0, Math.round(s)); const d = Math.floor(s/86400), h = Math.floor(s%86400/3600), mi = Math.floor(s%3600/60); return d ? `${d} d ${h} h` : h ? `${h} h ${mi} min` : `${mi} min`; }
-const ARBOLITO = `<rect x="-2.5" y="-26" width="5" height="26" rx="2" fill="#7B5233"/><circle cx="0" cy="-34" r="12" fill="#7CC46B"/><circle cx="-8" cy="-27" r="8" fill="#6DBB5C"/><circle cx="8" cy="-28" r="8" fill="#5FAE4F"/>`;
-const SEED = `<ellipse cx="0" cy="-2" rx="7" ry="4.5" fill="#8D5A2B"/><ellipse cx="-2" cy="-3.5" rx="3" ry="1.6" fill="#B07A44"/><path d="M1 -6 q1 -5 5 -6" stroke="#5CC272" stroke-width="2" fill="none" stroke-linecap="round"/>`;
-const PLANTON = `<path d="M0 0 C0 -10 0 -20 0 -30" stroke="#3E9B53" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M0 -12 C-11 -12 -16 -19 -15 -25 C-7 -25 0 -20 0 -12Z" fill="#5CC272"/><path d="M0 -17 C11 -17 16 -24 15 -30 C7 -30 0 -25 0 -17Z" fill="#46B260"/><path d="M0 -24 C-9 -25 -12 -31 -10 -36 C-4 -35 0 -31 0 -24Z" fill="#66CC7A"/><path d="M0 -28 C7 -30 9 -36 7 -40 C2 -38 0 -34 0 -28Z" fill="#4CB865"/>`;
-const dry = svg => svg.replace(/#5CC272|#46B260|#66CC7A|#4CB865/g, '#C9A94E').replace(/#3E9B53/g, '#A08850');
-const shade = (hex, f) => { const n = parseInt(hex.slice(1),16); return `rgb(${Math.round(((n>>16)&255)*f)},${Math.round(((n>>8)&255)*f)},${Math.round((n&255)*f)})`; };
-
-
-
-
-/* ── frases al florecer: motivadoras, nivel del alumno, con la gramática del tema (clave = carpeta del Transform) ── */
-const MB_F = (why, en, es) => ({ why, en, es });
+/* frase al florecer, con la gramática del tema. Clave = última práctica del tema */
 const MB_FRASES = {
-  'PRE-A1/m1/t1-pronouns': MB_F('Para hablar de ti y de los demás.', '*You* are strong, and *we* are a team!', 'Tú eres fuerte, ¡y somos un equipo!'),
-  'PRE-A1/m1/t2-to-be': MB_F('Para decir quién eres y cómo estás.', '*I am* a student, and *I am* ready to learn.', 'Soy estudiante y estoy listo para aprender.'),
-  'PRE-A1/m1/t3-to-be-questions': MB_F('Para preguntar y responder sobre personas.', '*Are you* ready? *Yes, you are!*', '¿Estás listo? ¡Sí, lo estás!'),
-  'PRE-A1/m1/possessive-adjectives': MB_F('Para decir de quién es algo.', '*Your* effort is *your* power.', 'Tu esfuerzo es tu poder.'),
-  'PRE-A1/m2/a-an-plurals': MB_F('Para hablar de una cosa o de varias.', '*A* seed is small, but *trees* are big.', 'Una semilla es pequeña, pero los árboles son grandes.'),
-  'PRE-A1/m2/this-that': MB_F('Para señalar cosas cerca y lejos.', '*This* is your forest, and *those* are your trees!', 'Este es tu bosque, ¡y esos son tus árboles!'),
-  'PRE-A1/m2/possessive-s': MB_F('Para decir de quién es algo.', '*Today\'s* effort is *tomorrow\'s* success.', 'El esfuerzo de hoy es el éxito de mañana.'),
-  'PRE-A1/m3/there-is-are': MB_F('Para decir lo que hay en un lugar.', '*There are* new trees in your forest today!', '¡Hay árboles nuevos en tu bosque hoy!'),
-  'PRE-A1/m3/the': MB_F('Para hablar de algo específico.', '*The* sun is up, and *the* forest is green.', 'El sol salió y el bosque está verde.'),
-  'PRE-A1/m3/prepositions-place': MB_F('Para decir dónde está algo.', 'The answer is *in* your head, and the strength is *in* your heart.', 'La respuesta está en tu cabeza y la fuerza en tu corazón.'),
-  'PRE-A1/m4/present-simple-affirmative': MB_F('Para hablar de rutinas.', 'A good student *practices* every day.', 'Un buen estudiante practica todos los días.'),
-  'PRE-A1/m4/present-simple-negative': MB_F('Para decir lo que no haces.', 'A tree *doesn\'t grow* in one day. *Don\'t* stop!', 'Un árbol no crece en un día. ¡No te detengas!'),
-  'PRE-A1/m4/prepositions-time': MB_F('Para decir cuándo pasan las cosas.', '*In* the morning or *at* night, every minute counts.', 'En la mañana o en la noche, cada minuto cuenta.'),
-  'PRE-A1/m5/present-simple-yes-no': MB_F('Para hacer preguntas de sí o no.', '*Do* you *like* your forest? *Yes, you do!*', '¿Te gusta tu bosque? ¡Sí!'),
-  'PRE-A1/m5/present-simple-wh': MB_F('Para preguntar qué, dónde y cuándo.', '*What do* you *want* to learn today?', '¿Qué quieres aprender hoy?'),
-  'PRE-A1/m6/present-continuous-affirmative': MB_F('Para hablar de lo que pasa ahora.', 'You *are learning*, and your forest *is growing*.', 'Estás aprendiendo y tu bosque está creciendo.'),
-  'PRE-A1/m6/present-continuous-negative': MB_F('Para negar y preguntar lo que pasa ahora.', 'You *aren\'t giving up*. You *are growing*!', 'No te estás rindiendo. ¡Estás creciendo!'),
-  'PRE-A1/m6/can': MB_F('Para hablar de lo que puedes hacer.', 'You *can* do it. Yes, you *can*!', 'Puedes hacerlo. ¡Sí, puedes!'),
-  'PRE-A1/m7/was-were': MB_F('Para hablar del pasado.', 'Yesterday it *was* hard. Today it *is* easier.', 'Ayer fue difícil. Hoy es más fácil.'),
-  'PRE-A1/m7/past-verbs': MB_F('Para contar lo que hiciste.', 'You *planted* a seed and you *watered* it. Great job!', 'Plantaste una semilla y la regaste. ¡Buen trabajo!'),
-  'A1/m1/t1-imperatives': MB_F('Para dar y entender instrucciones.', '*Believe* in yourself and *try* again!', '¡Cree en ti y vuelve a intentarlo!'),
-  'A1/m1/t2-articles': MB_F('Para hablar de cosas en general o de una en particular.', '*A* small step every day is *the* key to *a* big change.', 'Un pequeño paso cada día es la clave de un gran cambio.'),
-  'A1/m1/t3-there-is-are-to-be': MB_F('Para describir lo que hay y cómo es.', '*There is* a lot of strength in you. You *are* ready!', 'Hay mucha fuerza en ti. ¡Estás listo!'),
-  'A1/m1/t4-wh-questions-past': MB_F('Para preguntar sobre lo que pasó.', '*What did* you *learn* today? Every answer is a win.', '¿Qué aprendiste hoy? Cada respuesta es un triunfo.'),
-  'A1/m1/t5-past-continuous-simple': MB_F('Para contar lo que pasaba y lo que pasó.', 'I *was practicing* when I *understood*: I can do it!', 'Estaba practicando cuando entendí: ¡puedo hacerlo!'),
-  'A1/m1/t6-modals-will-might': MB_F('Para hablar de lo que pasará o podría pasar.', 'It *might* be hard, but you *will* do it.', 'Puede ser difícil, pero lo lograrás.'),
-  'A1/m2/t1-adverbs-frequency': MB_F('Para decir con qué frecuencia haces algo.', 'I *always* try, and I *never* give up.', 'Siempre lo intento y nunca me rindo.'),
-  'A1/m2/t2-prepositions-at-in-on': MB_F('Para decir cuándo pasan las cosas.', '*In* the morning, *on* Monday, *at* any time: you can learn.', 'En la mañana, el lunes, a cualquier hora: puedes aprender.'),
-  'A1/m2/t3-present-continuous': MB_F('Para hablar de lo que pasa ahora.', 'You *are growing* every day.', 'Estás creciendo cada día.'),
-  'A1/m2/t4-present-perfect-ever': MB_F('Para hablar de tus experiencias.', '*Have* you *ever felt* proud of yourself? Today you can!', '¿Alguna vez te has sentido orgulloso de ti? ¡Hoy puedes!'),
-  'A1/m2/t5-present-perfect-just': MB_F('Para hablar de lo que acabas de hacer.', 'You *have just finished* a new step. Great job!', 'Acabas de terminar un paso nuevo. ¡Buen trabajo!'),
-  'A1/m2/t6-present-simple-negative': MB_F('Para decir lo que no pasa.', 'A tree *doesn\'t grow* in one day, and English *doesn\'t* either.', 'Un árbol no crece en un día, y el inglés tampoco.'),
-  'A1/m2/t7-present-simple-questions': MB_F('Para hacer preguntas del día a día.', '*Do* you *believe* in yourself? You should!', '¿Crees en ti? ¡Deberías!'),
-  'A1/m2/t8-word-order': MB_F('Para ordenar bien tus oraciones.', 'I practice English *every day* with a smile.', 'Practico inglés cada día con una sonrisa.'),
-  'A1/m3/t1-countable-how-much': MB_F('Para preguntar y hablar de cantidades.', '*How much* can you learn? More than you think!', '¿Cuánto puedes aprender? ¡Más de lo que crees!'),
-  'A1/m3/t2-some-any': MB_F('Para hablar de cantidades sin número exacto.', '*Some* days are hard, but *any* day is good to start.', 'Algunos días son difíciles, pero cualquier día es bueno para empezar.'),
-  'A1/m3/t3-going-to-will': MB_F('Para hablar de planes y del futuro.', 'I *am going to* keep learning, and I *will* speak English.', 'Voy a seguir aprendiendo, y hablaré inglés.'),
-  'A1/m3/t4-have-to-should': MB_F('Para hablar de obligaciones y consejos.', 'You don\'t *have to* be perfect; you *should* just keep going.', 'No tienes que ser perfecto; solo deberías seguir adelante.'),
-  'A1/m3/t5-since-for-been-gone': MB_F('Para decir desde cuándo o por cuánto tiempo.', 'You have practiced *for* many days. Your forest has grown *since* then!', 'Has practicado por muchos días. ¡Tu bosque ha crecido desde entonces!'),
-  'A1/m3/t6-conditionals': MB_F('Para hablar de causas y resultados.', '*If* you water your plant, it grows. *If* you practice, you grow too.', 'Si riegas tu planta, crece. Si practicas, tú también creces.'),
-  'A2/m1/t1-countable': MB_F('Para preguntar precios y cantidades.', 'It doesn\'t matter *how many* times you fall; it matters *how many* times you get up.', 'No importa cuántas veces caes; importa cuántas veces te levantas.'),
-  'A2/m1/t2-a-few-too-many': MB_F('Para decir si algo alcanza o sobra.', '*A little* practice every day is better than *too much* practice once a week.', 'Un poco de práctica cada día es mejor que demasiada práctica una vez a la semana.'),
-  'A2/m1/t3-modals-deduction-obligation': MB_F('Para suponer y entender reglas.', 'You don\'t *have to* be perfect; you *must* just keep going.', 'No tienes que ser perfecto; solo debes seguir adelante.'),
-  'A2/m1/t4-present-perfect-past-simple': MB_F('Para contar lo que ya hiciste y cuándo.', 'You *have* already *learned* a lot. Last year you *knew* less than today.', 'Ya aprendiste mucho. El año pasado sabías menos que hoy.'),
-  'A2/m1/t5-indirect-questions': MB_F('Para preguntar con cortesía.', 'Ask yourself *what you really want*, and you will know where to go.', 'Pregúntate qué quieres de verdad, y sabrás a dónde ir.'),
-  'A2/m1/t6-punctuation': MB_F('Para que tus mensajes se entiendan.', 'Breathe, smile, and try again: you can do it!', 'Respira, sonríe y vuelve a intentarlo: ¡tú puedes!'),
-  'A2/m1/t7-tag-questions': MB_F('Para confirmar algo de forma natural.', 'Learning is a beautiful adventure, *isn\'t it*?', 'Aprender es una aventura hermosa, ¿verdad?'),
-  'A2/m1/t8-used-to': MB_F('Para hablar de tu vida de antes.', 'I *used to* be afraid of English; now I enjoy it.', 'Antes le tenía miedo al inglés; ahora lo disfruto.'),
-  'A2/m1/t9-quantifiers': MB_F('Para hablar de cantidades con precisión.', '*Most of* your fears live only in your mind.', 'La mayoría de tus miedos viven solo en tu mente.'),
-  'A2/m2/t1-a-few-a-little': MB_F('Para hablar de pequeñas cantidades.', '*A few* kind words can change someone\'s day.', 'Unas pocas palabras amables pueden cambiar el día de alguien.'),
-  'A2/m2/t7-partitives': MB_F('Para pedir cosas que no se cuentan.', '*A cup of* patience and *a piece of* courage: that is the recipe.', 'Una taza de paciencia y un pedazo de valor: esa es la receta.'),
-  'A2/m2/t3-comparatives': MB_F('Para comparar y elegir.', 'You are *stronger than* you think.', 'Eres más fuerte de lo que crees.'),
-  'A2/m2/t2-adverbs-manner': MB_F('Para decir cómo se hace algo.', 'Learn *slowly*, but learn *deeply*.', 'Aprende despacio, pero aprende profundo.'),
-  'A2/m2/t4-enough-too': MB_F('Para decir si algo alcanza o se pasa.', 'It is never *too* late to learn, and you are strong *enough* to start.', 'Nunca es demasiado tarde para aprender, y eres lo bastante fuerte para empezar.'),
-  'A2/m2/t5-intensifiers': MB_F('Para dar tu opinión con matices.', 'Your effort is *really* important, even when progress is *a bit* slow.', 'Tu esfuerzo es muy importante, aunque el avance sea un poco lento.'),
-  'A2/m2/t13-zero-article': MB_F('Para hablar de cosas en general.', '*Patience* is the key to *success*.', 'La paciencia es la clave del éxito.'),
-  'A2/m2/t6-linkers': MB_F('Para unir ideas con causa y consecuencia.', 'It was difficult, *but* I didn\'t stop, *so* now I can do it.', 'Fue difícil, pero no me detuve, así que ahora puedo hacerlo.'),
-  'A2/m2/t9-past-simple': MB_F('Para contar lo que pasó.', 'Every expert *was* once a beginner.', 'Todo experto fue alguna vez un principiante.'),
-  'A2/m2/t8-past-continuous': MB_F('Para describir lo que estaba pasando.', 'While you *were sleeping*, your brain *was learning*.', 'Mientras dormías, tu cerebro estaba aprendiendo.'),
-  'A2/m2/t10-past-simple-vs-continuous': MB_F('Para contar historias con interrupciones.', 'I *was thinking* of giving up when I *understood* my first English song.', 'Estaba pensando en rendirme cuando entendí mi primera canción en inglés.'),
-  'A2/m2/t12-time-linkers': MB_F('Para unir dos acciones en el tiempo.', '*When* you help others, you are also helping yourself.', 'Cuando ayudas a otros, también te ayudas a ti mismo.'),
-  'A2/m2/t11-relative-clauses': MB_F('Para dar detalles sin cortar la idea.', 'The person *who* never makes mistakes never learns anything new.', 'La persona que nunca se equivoca nunca aprende nada nuevo.'),
-  'A2/m3/t1-adverbs-manner': MB_F('Para decir cómo se hace algo.', 'Walk *slowly*, but never stop walking.', 'Camina despacio, pero nunca dejes de caminar.'),
-  'A2/m3/t2-present-simple-continuous': MB_F('Para separar lo de siempre de lo de ahora.', 'Every day you *learn* something, and right now you *are growing*.', 'Cada día aprendes algo, y ahora mismo estás creciendo.'),
-  'A2/m3/t3-verb-patterns-like-want': MB_F('Para decir lo que te gusta y lo que quieres.', 'If you *want to grow*, keep *learning* every day.', 'Si quieres crecer, sigue aprendiendo cada día.'),
-  'A2/m3/t4-adverbs-degree': MB_F('Para dar intensidad a lo que dices.', 'Learning is *very* hard sometimes, but it is *always* worth it.', 'Aprender a veces es muy difícil, pero siempre vale la pena.'),
-  'A2/m3/t5-comparatives-not-as-as': MB_F('Para comparar opciones.', 'The road is *not as hard as* it looks.', 'El camino no es tan difícil como parece.'),
-  'A2/m3/t6-intensifiers-comparatives': MB_F('Para decir cuánta diferencia hay.', 'Every day your English gets *a little better* and your fear gets *much smaller*.', 'Cada día tu inglés mejora un poco y tu miedo se hace mucho más pequeño.'),
-  'A2/m3/t7-relative-clauses': MB_F('Para describir personas y cosas en una sola oración.', 'A friend *who* listens to you is a real treasure.', 'Un amigo que te escucha es un verdadero tesoro.'),
-  'A2/m3/t8-sequencers-linkers': MB_F('Para ordenar pasos e ideas.', '*First* you plant, *then* you wait, and *finally* you see your forest.', 'Primero siembras, luego esperas y finalmente ves tu bosque.'),
-  'A2/m3/t9-superlatives-in-of': MB_F('Para decir cuál es el mejor de un grupo.', '*The best* time to plant a tree was yesterday; *the second best* time is now.', 'El mejor momento para plantar un árbol fue ayer; el segundo mejor es ahora.'),
-  'A2/m3/t10-phrasal-verbs': MB_F('Para entender cómo hablan los nativos.', 'Don\'t *give up*: great things take time to *grow up*.', 'No te rindas: las grandes cosas toman tiempo en crecer.'),
-  'A2/m3/t11-infinitive-vs-ing': MB_F('Para usar cada verbo con su forma correcta.', 'Keep *trying*, and remember *to enjoy* the journey.', 'Sigue intentándolo, y recuerda disfrutar el camino.'),
+  't1-tr': ['*You* are strong, and *we* are a team!', 'Tú eres fuerte, ¡y somos un equipo!'],
+  't2-tr': ['*I am* a student, and *I am* ready to learn.', 'Soy estudiante y estoy listo para aprender.'],
+  't2b-tr': ['*Are you* ready? *Yes, you are!*', '¿Estás listo? ¡Sí, lo estás!'],
+  'pre-possessive-adj-tr': ['*Your* effort is *your* power.', 'Tu esfuerzo es tu poder.'],
+  'pre-a-an-plurals-tr': ['*A* seed is small, but *trees* are big.', 'Una semilla es pequeña, pero los árboles son grandes.'],
+  'pre-this-that-tr': ['*This* is your forest, and *those* are your trees!', 'Este es tu bosque, ¡y esos son tus árboles!'],
+  'pre-possessive-s-tr': ['*Today\'s* effort is *tomorrow\'s* success.', 'El esfuerzo de hoy es el éxito de mañana.'],
+  'pre-there-is-are-tr': ['*There are* new trees in your forest today!', '¡Hay árboles nuevos en tu bosque hoy!'],
+  'pre-the-tr': ['*The* sun is up, and *the* forest is green.', 'El sol salió y el bosque está verde.'],
+  'pre-prep-place-tr': ['The answer is *in* your head, and the strength is *in* your heart.', 'La respuesta está en tu cabeza y la fuerza en tu corazón.'],
+  'pre-ps-affirmative-tr': ['A good student *practices* every day.', 'Un buen estudiante practica todos los días.'],
+  'pre-ps-negative-tr': ['A tree *doesn\'t grow* in one day. *Don\'t* stop!', 'Un árbol no crece en un día. ¡No te detengas!'],
+  'pre-prep-time-tr': ['*In* the morning or *at* night, every minute counts.', 'En la mañana o en la noche, cada minuto cuenta.'],
+  'pre-ps-yes-no-tr': ['*Do* you *like* your forest? *Yes, you do!*', '¿Te gusta tu bosque? ¡Sí!'],
+  'pre-ps-wh-tr': ['*What do* you *want* to learn today?', '¿Qué quieres aprender hoy?'],
+  'pre-pc-affirmative-tr': ['You *are learning*, and your forest *is growing*.', 'Estás aprendiendo y tu bosque está creciendo.'],
+  'pre-pc-negative-tr': ['You *aren\'t giving up*. You *are growing*!', 'No te estás rindiendo. ¡Estás creciendo!'],
+  'pre-can-tr': ['You *can* do it. Yes, you *can*!', 'Puedes hacerlo. ¡Sí, puedes!'],
+  'pre-was-were-tr': ['Yesterday it *was* hard. Today it *is* easier.', 'Ayer fue difícil. Hoy es más fácil.'],
+  'pre-past-verbs-tr': ['You *planted* a seed and you *watered* it. Great job!', 'Plantaste una semilla y la regaste. ¡Buen trabajo!'],
+  'a1-adverbs-of-frequency-tr': ["I *always* try, and I *never* give up.", "Siempre lo intento y nunca me rindo."],
+  'a1-negatives-and-questions-tr': ["*Do* you *believe* in yourself? Good trees *don't grow* in one day.", "¿Crees en ti? Los buenos árboles no crecen en un día."],
+  'a1-routine-or-now-tr': ["I *practice* every day, and right now I *am growing*.", "Practico todos los días y ahora mismo estoy creciendo."],
+  'a1-have-to-tr': ["You *don't have to* be perfect. You *have to* start.", "No tienes que ser perfecto. Tienes que empezar."],
+  'a1-should-tr': ["You *should* be proud of your work.", "Deberías estar orgulloso de tu trabajo."],
+  'a1-some-any-tr': ["*Some* days are hard, but *any* day is good to start.", "Algunos días son difíciles, pero cualquier día es bueno para empezar."],
+  'a1-how-much-how-many-tr': ["*How many* words do you know today? More than yesterday!", "¿Cuántas palabras sabes hoy? ¡Más que ayer!"],
+  'a1-requests-offers-tr': ["*Would you like* some help? You *can* always ask.", "¿Quieres ayuda? Siempre puedes pedirla."],
+  'a1-possessives-tr': ["This forest is *yours*. You planted it!", "Este bosque es tuyo. ¡Tú lo sembraste!"],
+  'a1-there-is-are-places-tr': ["*There is* a place for you in every conversation.", "Hay un lugar para ti en cada conversación."],
+  'a1-instructions-directions-tr': ["*Take* one small step, then *turn* the page and *go* on.", "Da un paso pequeño, luego pasa la página y sigue."],
+  'a1-comparatives-tr': ["You are *stronger than* you think.", "Eres más fuerte de lo que crees."],
+  'a1-superlatives-tr': ["*The best* time to learn is now.", "El mejor momento para aprender es ahora."],
+  'a1-was-were-ago-tr': ["A month *ago* this *was* only a seed.", "Hace un mes esto era solo una semilla."],
+  'a1-past-regular-tr': ["You *planted* it, you *watered* it, and it *worked*.", "La sembraste, la regaste y funcionó."],
+  'a1-past-irregular-tr': ["You *came*, you *took* your time, and you *did* it.", "Viniste, te tomaste tu tiempo y lo lograste."],
+  'a1-did-didnt-tr': ["It was hard, but you *didn't stop*.", "Fue difícil, pero no te detuviste."],
+  'a1-wh-questions-past-tr': ["*What did* you *learn* this week? *Who did* you *help*?", "¿Qué aprendiste esta semana? ¿A quién ayudaste?"],
+  'a1-going-to-tr': ["I *am going to* speak English with confidence.", "Voy a hablar inglés con confianza."],
+  'a1-will-tr': ["Don't worry, I*'ll* help you.", "No te preocupes, yo te ayudo."],
+  'a1-want-need-would-like-to-tr': ["You don't *need to* run. You only *need to* continue.", "No necesitas correr. Solo necesitas continuar."],
+  'a1-present-continuous-future-tr': ["I*'m meeting* my friends tomorrow, and we*'re speaking* English!", "Mañana me encuentro con mis amigos, ¡y hablaremos en inglés!"],
+  'a2-past-continuous-tr': ["While others *were waiting*, you *were practicing*.", "Mientras otros esperaban, tú estabas practicando."],
+  'a2-past-simple-vs-continuous-tr': ["I *was thinking* of stopping when I *understood* my first song.", "Estaba pensando en parar cuando entendí mi primera canción."],
+  'a2-linking-a-story-tr': ["*First* it was only a seed. *Then* it rained. *In the end*, it was a forest.", "Primero era solo una semilla. Luego llovió. Al final, era un bosque."],
+  'a2-quantifiers-tr': ["*A few* minutes every day make *a lot of* difference.", "Unos minutos cada día hacen una gran diferencia."],
+  'a2-could-may-tr': ["*Could* you say that again? Good learners always ask.", "¿Podrías repetirlo? Los buenos estudiantes siempre preguntan."],
+  'a2-must-have-to-tr': ["You *mustn't* give up, but you *don't have to* hurry.", "No debes rendirte, pero no tienes que apurarte."],
+  'a2-future-forms-tr': ["I'm tired, but I*'ll* try once more. I*'m going to* finish this!", "Estoy cansado, pero lo intentaré una vez más. ¡Voy a terminar esto!"],
+  'a2-will-might-tr': ["It *might* be difficult today, but it *will* be easier tomorrow.", "Tal vez hoy sea difícil, pero mañana será más fácil."],
+  'a2-zero-first-conditional-tr': ["*If* you water a plant, it *grows*. *If* you practice, you *will grow* too.", "Si riegas una planta, crece. Si practicas, tú también crecerás."],
+  'a2-time-clauses-tr': ["*When* you *look* back, you *will see* a whole forest.", "Cuando mires atrás, verás un bosque entero."],
+  'a2-present-perfect-ever-never-tr': ["*Have* you *ever felt* proud of yourself? Today is a good day for that.", "¿Alguna vez te has sentido orgulloso de ti? Hoy es un buen día para eso."],
+  'a2-present-perfect-just-already-yet-tr': ["You *have already learned* a lot, and you *haven't finished yet*!", "Ya has aprendido mucho, ¡y todavía no has terminado!"],
+  'a2-present-perfect-for-since-tr': ["This tree *has lived* here *since* the day you started.", "Este árbol vive aquí desde el día en que empezaste."],
+  'a2-present-perfect-vs-past-simple-tr': ["You *started* with one word. Now you *have written* your own sentences.", "Empezaste con una palabra. Ahora has escrito tus propias oraciones."],
+  'a2-present-simple-vs-continuous-tr': ["Every day you *learn* something, and right now you *are growing*.", "Cada día aprendes algo, y ahora mismo estás creciendo."],
+  'a2-comparing-tr': ["The road is *not as hard as* it looks.", "El camino no es tan difícil como parece."],
+  'a2-too-enough-tr': ["It is never *too* late to learn, and you are strong *enough* to start.", "Nunca es demasiado tarde para aprender, y eres lo bastante fuerte para empezar."],
+  'a2-relative-clauses-tr': ["A friend *who* listens to you is a real treasure.", "Un amigo que te escucha es un verdadero tesoro."],
 };
-const MB_GENERICAS = [
-  MB_F('Cada tema que dominas te acerca a hablar inglés con confianza.', 'Small steps every day make a big forest.', 'Pequeños pasos cada día hacen un gran bosque.'),
-  MB_F('Cada tema que dominas te acerca a hablar inglés con confianza.', 'You are learning more than you think.', 'Estás aprendiendo más de lo que crees.'),
-  MB_F('Cada tema que dominas te acerca a hablar inglés con confianza.', 'Keep going: your effort is growing roots.', 'Sigue adelante: tu esfuerzo está echando raíces.'),
-];
-function mbFrase(t) {
-  const m = String((t && t.tr && t.tr.url) || '').match(/\/(Pre-a1|A[12])\/(m\d+)\/practicas\/([^/]+)\//i);
-  const k = m ? m[1].toUpperCase() + '/' + m[2].toLowerCase() + '/' + m[3] : '';
-  return MB_FRASES[k] || MB_GENERICAS[((t && t.num) || 0) % MB_GENERICAS.length];
-}
+const MB_GENERICAS = [['Small steps every day make a big forest.', 'Pequeños pasos cada día hacen un gran bosque.'], ['You are learning more than you think.', 'Estás aprendiendo más de lo que crees.']];
 const mbEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mbHl = s => mbEsc(s).replace(/\*(.+?)\*/g, '<b>$1</b>');
-const MB_STEP = { summary: { ico: '📘', grow: 'Siembras la semilla' }, P1: { ico: '✏️', grow: 'Nace un brote' }, P2: { ico: '🔍', grow: 'Crece un plantón' }, P3: { ico: '🔁', grow: 'Se vuelve arbolito' } };
-function mbPaso(a, j, n) {
-  if (a.type === 'summary') return Object.assign({ k: 'Resumen' }, MB_STEP.summary);
-  const nm = String(a.name || '').replace(/^.*·\s*/, '');
-  if (j === n - 1) return Object.assign({ k: nm || 'Transform' }, MB_STEP.P3);
-  if (/identif/i.test(nm)) return Object.assign({ k: nm }, MB_STEP.P2);
-  return Object.assign({ k: nm || 'Práctica' }, MB_STEP.P1);
+/* ── biomas y cuaderno de campo: [inglés, español, científico, [[dato en inglés, en español]], clase de movimiento] ── */
+const ESPP=['orq','hel','cac','tah'];
+/* cuaderno de campo: datos verificados (fuentes en claude/plantas-florecen.md). [nombre en inglés, en español, nombre científico, datos [inglés, español]] */
+const CPL=[['Orchid','Orquídea','Orchidaceae',[['Tingo María National Park has 242 kinds of orchids.','El Parque Nacional Tingo María tiene 242 especies de orquídeas.'],['Vanilla comes from an orchid.','La vainilla viene de una orquídea.'],['June to December is a good time to see orchids in the park.','De junio a diciembre es buena época para ver orquídeas en el parque.']]],
+['Heliconia','Heliconia','Heliconia',[['The red parts are not flowers. They are special leaves! The real flowers are small and live inside.','Las partes rojas no son flores: ¡son hojas especiales! Las flores verdaderas son pequeñas y están adentro.'],['Hummingbirds drink its nectar and help it make new seeds.','Los colibríes beben su néctar y la ayudan a producir semillas.']]],
+['Cacao tree','Cacao','Theobroma cacao',[['Chocolate starts here: cacao comes from the Amazon.','El chocolate empieza aquí: el cacao es originario de la Amazonía.'],['People in the Amazon used cacao about 5,000 years ago.','En la Amazonía ya usaban el cacao hace unos 5000 años.'],['Farmers grow cacao in Tingo María.','En Tingo María se cultiva cacao.']]],
+['Yellow tahuarí','Tahuarí amarillo','Handroanthus serratifolius',[['From June to September, you can see its yellow flowers from a plane.','De junio a septiembre, sus flores amarillas se ven desde un avión.'],['Its wood is very heavy. It sinks in water!','Su madera es muy pesada. ¡Se hunde en el agua!']]]];
+const CAM=[['Blue morpho','Mariposa morpho','Morpho',[['Its wings are not really blue. Light makes the color!','Sus alas no son azules de verdad: ¡la luz crea ese color!']]],
+['Frog','Rana','Anura',[['Tingo María National Park has 33 kinds of amphibians.','El Parque Nacional Tingo María tiene 33 especies de anfibios.']]],
+['Hummingbird','Colibrí','Trochilidae',[['It is the only bird that can fly backwards.','Es la única ave que puede volar hacia atrás.']]],
+['Sloth','Perezoso','Folivora',[['It comes down from its tree about once a week.','Baja de su árbol más o menos una vez por semana.']]],
+['Monkey','Mono','Primates',[['The yellow-tailed woolly monkey lives only in Peru. Some live in Huánuco!','El mono choro de cola amarilla vive solo en el Perú. ¡Algunos viven en Huánuco!']]],
+['Andean cock-of-the-rock','Gallito de las rocas','Rupicola peruvianus',[['It is the national bird of Peru, and it lives in Tingo María.','Es el ave nacional del Perú y vive en Tingo María.']]]];
+const CLU=[['Sleeping Beauty','La Bella Durmiente','Tingo María, Perú',[['This mountain looks like a sleeping woman.','Este cerro parece una mujer dormida.']]],
+['The Cave of the Owls','Cueva de las Lechuzas','Tingo María, Perú',[['There are no owls here! The birds are oilbirds.','¡Aquí no hay lechuzas! Las aves son guácharos.']]]];
+/* un bioma del Perú por módulo. a: [inglés, español, científico, datos, clase de movimiento]. Todos los niveles empiezan en Tingo María. Animales de Ari; k es la clave de sus archivos; paisajes y plantas de los otros seis, provisionales */
+CAM.forEach((q,i)=>q[4]=i);
+const D1=(a,b,c,e,f,m)=>[a,b,c,[[e,f]],m];
+const BIO=[
+{e:'⛰️',n:'Selva alta',l:'Tingo María, Huánuco',g:'#8ad03a',k:'',f:ESPP,p:CPL,a:CAM,s:CLU},
+{k:0,e:'🌴',n:'Selva baja',l:'Pacaya Samiria, Loreto',g:'#8ad03a',f:['0a','0b'],
+p:[D1('Giant water lily','Victoria amazónica','Victoria amazonica','Its leaves can be 3 meters wide!','¡Sus hojas pueden medir 3 metros de ancho!'),D1('Aguaje palm','Aguaje','Mauritia flexuosa','People and animals of the jungle eat its red fruit.','La gente y los animales de la selva comen su fruto rojo.')],
+a:[D1('Pink dolphin','Delfín rosado','Inia geoffrensis','It is the biggest river dolphin in the world.','Es el delfín de río más grande del mundo.',3),D1('Macaw','Guacamayo','Ara','Macaws eat clay at the river, sometimes hundreds together!','Los guacamayos comen arcilla junto al río, ¡a veces cientos juntos!',2),D1('Jaguar','Otorongo','Panthera onca','It is the biggest cat in the Americas.','Es el felino más grande de América.',1)],
+s:[['The jungle of mirrors','La selva de los espejos','Pacaya Samiria, Loreto',[['The water is like a mirror: you can see the sky in it.','El agua es como un espejo: puedes ver el cielo en ella.']]]]},
+{k:1,e:'🏔️',n:'Andes',l:'Huascarán, Áncash',g:'#cdbf5c',f:['1a','1b'],
+p:[D1('Queen of the Andes','Puya de Raimondi','Puya raimondii','It waits many years and flowers only once in its life.','Espera muchos años y florece una sola vez en su vida.'),D1('Cantuta','Cantuta','Cantua buxifolia','Many people call it the national flower of Peru.','Muchos la llaman la flor nacional del Perú.')],
+a:[D1('Andean condor','Cóndor andino','Vultur gryphus','Its open wings can be 3 meters wide.','Sus alas abiertas pueden medir 3 metros.',2),D1('Vicuña','Vicuña','Vicugna vicugna','You can see it on the coat of arms of Peru.','Está en el escudo nacional del Perú.',3),D1('Spectacled bear','Oso de anteojos','Tremarctos ornatus','It is the only bear in South America.','Es el único oso de Sudamérica.',1)],
+s:[['Huascarán','Nevado Huascarán','Áncash, Perú',[['It is the highest mountain in Peru.','Es la montaña más alta del Perú.']]]]},
+{k:3,e:'🌊',n:'Costa y mar',l:'Paracas, Ica',g:'#f0d48a',f:['3a','3b'],
+p:[D1('Amancaes flower','Flor de amancaes','Ismene amancaes','It grows only in Peru. It appears in June with the winter fog.','Crece solo en el Perú. Aparece en junio, con la neblina del invierno.'),D1('Native cotton','Algodón nativo','Gossypium barbadense','It is not always white: it can be brown, green or lilac!','No siempre es blanco: ¡puede ser marrón, verde o lila!')],
+a:[D1('Humboldt penguin','Pingüino de Humboldt','Spheniscus humboldti','Penguins live in Peru! Look for them in Paracas.','¡En el Perú viven pingüinos! Búscalos en Paracas.',1),D1('Sea lion','Lobo marino','Otaria byronia','More than 2,000 sea lions live in Paracas.','En Paracas viven más de 2000 lobos marinos.',3),D1('Sea turtle','Tortuga marina','Chelonioidea','Five kinds of sea turtles visit Paracas.','Cinco especies de tortugas marinas llegan a Paracas.',4)],
+s:[['Paracas','Reserva de Paracas','Ica, Perú',[['The desert meets the sea here. You can see 216 kinds of birds.','Aquí el desierto se junta con el mar. Hay 216 especies de aves.']]]]},
+{k:4,e:'🦀',n:'Manglar',l:'Tumbes',g:'#7db56a',f:['4a','4b'],
+p:[D1('Red mangrove','Mangle rojo','Rhizophora mangle','Its long roots look like legs in the water.','Sus raíces largas parecen piernas en el agua.'),D1('Black mangrove','Mangle salado','Avicennia germinans','It can live in salt water. Its leaves push the salt out!','Puede vivir en agua salada. ¡Sus hojas botan la sal!')],
+a:[D1('American crocodile','Cocodrilo de Tumbes','Crocodylus acutus','It is in danger. Peru works to protect it.','Está en peligro. El Perú trabaja para protegerlo.',1),D1('Mangrove crab','Cangrejo del manglar','Ucides occidentalis','This red crab lives in the mud between the roots.','Este cangrejo rojo vive en el barro, entre las raíces.',4),D1('Crab-eating raccoon','Perrito conchero','Procyon cancrivorus','Its name is true: it loves crabs!','Su nombre en inglés es cierto: ¡le encantan los cangrejos!',3)],
+s:[['The mangroves of Tumbes','Manglares de Tumbes','Tumbes, Perú',[['It is the biggest mangrove forest in Peru.','Es el bosque de manglar más grande del Perú.']]]]},
+{k:5,e:'🦩',n:'Lago Titicaca',l:'Puno',g:'#7fc36a',f:['5a','5b'],
+p:[D1('Totora reed','Totora','Schoenoplectus tatora','The Uros people build islands with this plant!','¡Los uros construyen islas con esta planta!'),D1('Quinoa','Quinua','Chenopodium quinoa','It is a food from the Andes. Today the world eats it.','Es un alimento de los Andes. Hoy lo come todo el mundo.')],
+a:[D1('Titicaca water frog','Rana gigante del Titicaca','Telmatobius culeus','This giant frog lives only in and near this lake.','Esta rana gigante vive solo en este lago y sus alrededores.',1),D1('Titicaca grebe','Zambullidor del Titicaca','Rollandia microptera','It is a bird, but it cannot fly. It swims very well!','Es un ave, pero no puede volar. ¡Nada muy bien!',3),D1('Flamingo','Parihuana','Phoenicopterus chilensis','It is pink because of its food.','Es rosada por lo que come.',4)],
+s:[['Lake Titicaca','Lago Titicaca','Puno, Perú',[['This big lake is about 3,800 meters above the sea.','Este gran lago está a unos 3800 metros sobre el mar.']]]]},
+{k:6,e:'🌵',n:'Bosque seco',l:'Pómac, Lambayeque',g:'#d9b45a',f:['6a','6b'],
+p:[D1('Algarrobo tree','Algarrobo','Neltuma pallida','People make a sweet syrup with its fruit: algarrobina.','Con su fruto se hace un jarabe dulce: la algarrobina.'),D1('Ceibo tree','Ceibo','Ceiba trichistandra','Its big green trunk keeps water for the dry months.','Su gran tronco verde guarda agua para los meses secos.')],
+a:[D1('Sechuran fox','Zorro costeño','Lycalopex sechurae','This small fox also eats fruit and seeds.','Este zorro pequeño también come frutos y semillas.',3),D1('White-winged guan','Pava aliblanca','Penelope albipennis','People thought it was gone for 100 years. In 1977, they found it again!','Por 100 años creyeron que ya no existía. ¡En 1977 la encontraron otra vez!',1),D1('Peruvian plantcutter','Cortarrama peruana','Phytotoma raimondii','This little bird is in danger. The Pómac forest protects it.','Esta avecita está en peligro. El bosque de Pómac la protege.',2)],
+s:[['Pómac Forest','Bosque de Pómac','Lambayeque, Perú',[['It has the biggest group of algarrobo trees in Peru.','Tiene el grupo más grande de algarrobos del Perú.']]]]}];
+const IMG = 'assets/j2/';
+const mbCC = b => ({ p: BIO[b].p, a: BIO[b].a, l: BIO[b].s }), mbBio = i => i % BIO.length, mbFondo = b => `url(${IMG}b-${BIO[b].k === '' ? 'cerro' : BIO[b].k}.webp)`, mbAni = (b, k) => `${IMG}an-${BIO[b].k}${k}.webp`;
+const mbDi = t => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).replace(/\*/g, '')); u.lang = 'en-US'; u.rate = .85; speechSynthesis.speak(u); } catch (e) {} };
+const mbLee = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }, mbPon = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const MB_CSS = `.mbq .ec{display:flex;gap:8px;flex:none}
+.mbq .ec button{width:52px;height:52px;border-radius:50%;font-size:25px;background:#e3e9f0}
+.mbq .ec .on{background:var(--lv);outline:3px solid var(--deep);outline-offset:-3px}
+.mbq .acb{display:flex;align-items:flex-end;gap:8px;background:var(--lv);color:var(--li);border-radius:20px;padding:0 14px 0 6px;flex:none;min-height:112px}
+.mbq .acb>div{flex:1;align-self:center;padding:10px 0;display:grid;gap:8px}
+.mbq .acb b{font:600 18px/1.2 Fredoka,sans-serif}
+.mbq .acb .go{margin:0!important;background:#fff;color:#14213d;min-height:44px}
+.mbq .acb .ani{margin:6px 0 0!important}
+.mbq .esc{position:relative;border-radius:22px;overflow:hidden;flex:none;background:var(--gr)}
+.mbq .esf{position:absolute;left:0;right:0;top:0;height:calc(var(--t) + 2px);background:var(--bg) center bottom/cover;transition:filter .8s}
+.mbq .esc:not(.so){background:color-mix(in srgb,var(--gr) 72%,#8b9a8b)}
+.mbq .esc:not(.so) .esf{filter:saturate(.45) brightness(.93)}
+.mbq .esc .sol{position:absolute;right:8px;top:6px;width:74px;height:74px;display:grid;place-items:center;z-index:2}
+.mbq .sol img{width:70px;display:block;animation:mbk-nubv2 7s ease-in-out infinite alternate}
+.mbq .so .sol img{animation:mbk-late 2.8s ease-in-out infinite}
+@keyframes mbk-nubv2{to{transform:translateX(-16px)}}
+@keyframes mbk-late{50%{transform:scale(1.1) rotate(14deg)}}
+.mbq .plx{position:relative;display:block;width:var(--w);height:calc(var(--w)*1.25)}
+.mbq .plx i{position:absolute;inset:0;background-size:800% 100%;background-position:calc(var(--i)*100%/7) 0;transition:filter .8s}
+.mbq .plx .a{clip-path:inset(0 0 12% 0);transform-origin:50% 88%;animation:mbk-mec 3.4s ease-in-out var(--d,0s) infinite alternate}
+.mbq .plx .z{clip-path:inset(87.8% 0 0 0)}
+.mbq .esc:not(.so) .plx .a{filter:saturate(.42) brightness(1.04);animation-name:mbk-mecd}
+@keyframes mbk-mecd{from{transform:rotate(-1deg) scaleY(.93)}to{transform:rotate(3deg) scaleY(.9)}}
+.mbq .esc.rd .ok .plx::after{content:"✨";position:absolute;right:0;top:2px;font-size:22px;animation:mbk-late 1.9s var(--d,0s) infinite}
+.mbq .go2{background:#ffffff40!important;color:inherit!important}
+.mbq .ec .cerr{opacity:.45;font-size:18px}
+.mbq .avx{background:#fff0ee;border:3px solid #d3303a;border-radius:20px;padding:13px 15px;display:grid;gap:7px;flex:none;color:#5d1016}
+.mbq .avx b{font:600 18px/1.2 Fredoka,sans-serif}
+.mbq .avx p{margin:0;font-weight:700}
+.mbq .avx .go{margin:2px 0 0!important;background:#c3202b;color:#fff}
+.mbq .rojo{color:#b0141f;font-weight:800;background:#fff0ee;border-radius:14px;padding:10px 13px;margin:0}
+.mbq .ojo2{background:#fff0b8;border-radius:14px;padding:10px 13px;text-align:left}
+.mbq .sml{position:absolute;left:12px;top:12px;display:grid;gap:5px;justify-items:start;max-width:62%}
+.mbq .sml b{font:600 17px/1.15 Fredoka,sans-serif;color:#0b2a55;background:#ffffffc4;border-radius:12px;padding:3px 9px}
+.mbq .sml span{white-space:nowrap;background:#fff;color:#14213d;border-radius:12px;padding:3px 10px;font-weight:800;font-size:14px}
+.mbq .plg2{position:absolute;left:4px;right:4px;top:calc(var(--t) - 14px);display:grid;z-index:1}
+.mbq .ptl2{display:grid;justify-items:center;align-content:start;gap:1px;padding:0 3px;color:#0c2a16;text-align:center;font-size:13px;line-height:1.15;position:relative}
+.mbq .ptl2 .plx{margin-bottom:-2px}
+.mbq .ptl2 b{font-weight:800;font-size:13px;line-height:1.12;overflow-wrap:anywhere}
+.mbq .ptl2 small{font-size:12.5px;font-weight:800;background:#ffffffd9;border-radius:9px;padding:1px 7px}
+.mbq .ptl2.ag small{background:#0b5cb0;color:#fff}
+.mbq .ptl2.ok small{background:#fff}
+@keyframes mbk-mec{from{transform:rotate(-2.6deg)}to{transform:rotate(2.6deg)}}
+.mbq .pop>.plx{animation:mbk-popp .8s cubic-bezier(.3,1.7,.5,1)}
+@keyframes mbk-popp{0%{transform:scale(.72)}55%{transform:scale(1.2)}100%{transform:none}}
+.mbq .ptl2.pop.ok::after{content:"🌸 🌸 🌸";position:absolute;top:-6px;font-size:20px;animation:mbk-flyx 1.5s both}
+@keyframes mbk-flyx{0%{opacity:0;transform:translateY(26px) scale(.5)}30%{opacity:1}100%{opacity:0;transform:translateY(-34px) scale(1.2)}}
+.mbq .can{position:absolute;left:-6px;top:-30px;z-index:3;animation:mbk-canr 1.25s ease-in-out both;pointer-events:none}
+@keyframes mbk-canr{0%{opacity:0;transform:translate(-22px,-14px)}20%{opacity:1;transform:none}40%,85%{opacity:1;transform:rotate(20deg)}100%{opacity:0;transform:rotate(0)}}
+.mbq .can i{position:absolute;left:72px;top:26px;width:8px;height:12px;border-radius:50% 50% 50% 50%/65% 65% 40% 40%;background:#2fa8ff;opacity:0;animation:mbk-gta .55s linear .45s 2}
+.mbq .can i:nth-of-type(2){left:80px;animation-delay:.58s}
+.mbq .can i:nth-of-type(3){left:64px;animation-delay:.68s}
+.mbq .can i:nth-of-type(4){left:76px;animation-delay:.78s}
+@keyframes mbk-gta{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(52px)}}
+.mbq .esc .an img{width:44px;display:block}
+.mbq .esc .an{position:absolute;min-width:40px;min-height:40px;z-index:2}
+.mbq .an0{left:8%;top:96px;animation:mbk-mari 9s ease-in-out infinite alternate}
+@keyframes mbk-mari{25%{transform:translate(60px,-26px)}50%{transform:translate(130px,30px)}75%{transform:translate(200px,-10px)}100%{transform:translate(40px,120px)}}
+.mbq .an1{right:4%;bottom:6px;animation:mbk-salt 2.8s infinite}
+@keyframes mbk-salt{0%,70%,100%{transform:none}84%{transform:translate(-12px,-22px)}}
+.mbq .an2{left:56%;top:52px;animation:mbk-mari 13s ease-in-out infinite alternate-reverse}
+.mbq .an3{left:3%;bottom:8px;animation:mbk-mec 5s infinite alternate}
+.mbq .an4{left:42%;bottom:8px;animation:mbk-salt 4s infinite}
+.mbq .an5{left:38%;top:110px;animation:mbk-salt 3.4s 1s infinite}
+@media(prefers-reduced-motion:reduce){.mbq .esc *,.mbq .can{animation:none!important}
 }
-
-/* ── geometría isométrica ── */
-const W = 112, H = 56, D = 24, COLS = 4;
-function layout(n) { const rows = Math.max(2, Math.ceil((n + 1) / COLS)); return { rows, off: -((COLS - 1) - (rows - 1)) * W / 4, y0: 160 - (rows - 3) * 16 }; }
-function pos(c, r, L) { return { x: 320 + (c - r) * W / 2 + L.off, y: L.y0 + (c + r) * H / 2 }; }
-const cellOf = (i, L) => pos(i % COLS, Math.floor(i / COLS), L);
-const ECO_ART = {
-  selva: { sky: [[214, 205, 190], [132, 204, 236]], grass: '#57B847', trees: ['ceibo', 'aguaje', 'tahuari', 'ceibo', 'shrub'] },
-  sierra: { sky: [[214, 205, 190], [150, 198, 246]], grass: '#9CBF4E', trees: ['quenua', 'kolle', 'quenua', 'kolle', 'quenua'] },
-  neblina: { sky: [[210, 206, 198], [168, 214, 228]], grass: '#4FAE5B', trees: ['helecho', 'orquidea', 'cedro', 'helecho', 'orquidea'] },
-  lomas: { sky: [[214, 205, 190], [160, 210, 238]], grass: '#8BC56A', trees: ['huarango', 'tara', 'huarango', 'tara', 'huarango'] },
-  manglar: { sky: [[214, 205, 190], [247, 196, 150]], grass: '#5FAF6A', trees: ['mangle', 'mangle', 'mangle', 'mangle', 'mangle'] },
-  titicaca: { sky: [[214, 205, 190], [140, 190, 250]], grass: '#A3C25B', trees: ['totora', 'quenua', 'totora', 'kolle', 'totora'] },
-  seco: { sky: [[220, 205, 180], [170, 208, 236]], grass: '#B9C46A', trees: ['palosanto', 'cactus', 'huarango', 'cactus', 'palosanto'] },
-};
-function mix(a, b, p) { return a.map((v, i) => Math.round(v + (b[i] - v) * p)); }
-function skyOf(art, p, lock) { if (lock || !art) return 'linear-gradient(180deg,#D9D6CF,#ECEAE4)'; const c = mix(art.sky[0], art.sky[1], p); const c2 = mix([236, 229, 214], [228, 244, 248], p); return `linear-gradient(180deg,rgb(${c}) 0%,rgb(${c2}) 78%)`; }
-
-function tileSVG(i, x, y, p, art, decor, sel) {
-  const green = art.grass;
-  const top = decor || (p && p.flor) ? green : !p || p.etapa === 0 ? '#CDB892' : p.seca ? '#D6C08F' : p.etapa === 1 ? '#9C7750' : '#8E6B47';
-  let g = `<g class="${decor ? '' : 'tile'}${i === sel ? ' sel' : ''}" ${decor ? '' : `data-i="${i}" role="button" tabindex="0" aria-label="T${p.tema.num} ${mbEsc(p.tema.nombre)}"`}>`;
-  g += `<polygon points="${x - W / 2},${y} ${x},${y + H / 2} ${x},${y + H / 2 + D} ${x - W / 2},${y + D}" fill="#8A6A47"/>`;
-  g += `<polygon points="${x},${y + H / 2} ${x + W / 2},${y} ${x + W / 2},${y + D} ${x},${y + H / 2 + D}" fill="#765A3B"/>`;
-  g += `<polygon points="${x - W / 2},${y} ${x},${y + H / 2} ${x},${y + H / 2 + 7} ${x - W / 2},${y + 7}" fill="${shade(top, .82)}"/>`;
-  g += `<polygon points="${x},${y + H / 2} ${x + W / 2},${y} ${x + W / 2},${y + 7} ${x},${y + H / 2 + 7}" fill="${shade(top, .7)}"/>`;
-  g += `<polygon class="top" points="${x},${y - H / 2} ${x + W / 2},${y} ${x},${y + H / 2} ${x - W / 2},${y}" fill="${top}"/>`;
-  if (!decor && (p.etapa === 0 || p.seca)) g += `<path d="M${x - 20} ${y - 4} l10 4 l-4 7 M${x + 8} ${y - 10} l9 6 l8 -2 M${x + 2} ${y + 10} l-8 5 M${x - 30} ${y + 6} l8 -2" stroke="${p.seca ? '#B89A62' : '#A8916A'}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
-  if (!decor && p.etapa >= 1 && !p.flor && !p.seca) g += [-14, -2, 10].map(d => `<path d="M${x - 26 + d} ${y - 8 + d * .5} l40 20" stroke="#7A5A3A" stroke-width="3" stroke-linecap="round" opacity=".7"/>`).join('');
-  if (decor || p.flor) g += [[-26, -4], [22, 6], [-6, 14], [30, -8], [-34, 6]].map(([a, b]) => `<path d="M${x + a} ${y + b} l2 -6 l2 6 l2 -5 l1 5" stroke="${shade(green, .75)}" stroke-width="1.6" fill="none"/>`).join('');
-  if (!decor) g += `<text x="${x}" y="${y + H / 2 - 5}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="10" fill="${p.flor ? '#24561B' : '#5A4428'}" opacity=".85">T${p.tema.num}</text>`;
-  return g;
-}
-
-function sceneSVG(isla, sel, anim, agua, esActual) {
-  const art = ECO_ART[isla.eco.k];
-  if (isla.bloqueada) return lockedScene({ e: isla.eco.e, n: isla.eco.n });
-  const P = isla.parcelas, n = P.length, L = layout(n);
-  const nFlor = P.filter(x => x.flor).length, p = n ? nFlor / n : 0, reach = j => n > 0 && p >= [.25, .5, .75, 1][j] - 1e-9;
-  const k = isla.eco.k;
-  let out = '';
-  out += `<circle cx="560" cy="62" r="${26 + p * 8}" fill="#FFE082" opacity="${.55 + p * .45}"/><circle cx="560" cy="62" r="${40 + p * 14}" fill="#FFE082" opacity="${.12 + p * .15}"/>`;
-  if (k === 'lomas') out += `<rect x="-500" y="330" width="1640" height="140" fill="#64B5F6" opacity=".55"/>`;
-  if (k === 'titicaca') out += `<g opacity="${.5 + p * .3}"><polygon points="-500,290 -20,290 120,170 220,250 330,150 470,260 560,180 680,290 1140,290" fill="#A9B9CC"/><polygon points="330,150 352,180 306,180" fill="#fff"/></g><rect x="-500" y="290" width="1640" height="180" fill="#3F86C9" opacity=".6"/>`;
-  if (k === 'seco') out += `<g opacity="${.45 + p * .3}"><ellipse cx="120" cy="300" rx="200" ry="40" fill="#D9C18F"/><ellipse cx="520" cy="310" rx="220" ry="46" fill="#D1B884"/></g>`;
-  if (k === 'manglar') out += `<rect x="-500" y="300" width="1640" height="170" fill="#4DB6AC" opacity=".5"/>${p === 1 ? '<circle cx="120" cy="290" r="40" fill="#FF8A65" opacity=".55"/>' : ''}`;
-  if (k === 'sierra') out += `<g opacity="${.55 + p * .35}"><polygon points="-20,300 90,120 170,230 250,90 360,260 450,130 560,240 660,150 680,300" fill="#9FB3C8"/><polygon points="90,120 110,150 70,150" fill="#fff"/><polygon points="250,90 275,128 228,128" fill="#fff"/><polygon points="450,130 470,160 430,160" fill="#fff"/></g>`;
-  out += [[30, 40, 1, 48], [0, 95, .8, 62], [-120, 30, 1.2, 80]].map(([dx, y, s, dur], j) => `<g class="mb-cloud" style="animation-duration:${dur}s;animation-delay:-${j * 17}s"><g transform="translate(${dx},${y}) scale(${s})" opacity="${.65 + p * .3}"><ellipse cx="40" cy="20" rx="34" ry="14" fill="#fff"/><ellipse cx="62" cy="12" rx="22" ry="14" fill="#fff"/><ellipse cx="22" cy="14" rx="16" ry="11" fill="#fff"/></g></g>`).join('');
-  if (reach(3)) out += rainbow;
-  if (k === 'selva' && reach(1)) out += `<g class="fadein" opacity="0">${[0, 1].map(macaw).join('')}</g>`;
-  if (k === 'sierra' && reach(2)) out += `<g class="fadein" opacity="0">${condor}</g>`;
-  out += `<g class="mb-float">` + islandBase(L);
-  const br = pos(COLS - 1, L.rows - 1, L);
-  if (reach(3) && k !== 'sierra') out += waterfall(br.x + 8, br.y + H / 2 + D - 2);
-  const cells = [];
-  for (let r = 0; r < L.rows; r++) for (let c = 0; c < COLS; c++) cells.push({ c, r, i: r * COLS + c });
-  cells.sort((a, b) => (a.c + a.r) - (b.c + b.r) || a.c - b.c);
-  for (const { c, r, i } of cells) {
-    const { x, y } = pos(c, r, L);
-    if (i >= n) {
-      out += tileSVG(i, x, y, null, art, true, sel);
-      if (i === n && k === 'sierra' && reach(3)) out += `<g class="fadein" opacity="0"><ellipse cx="${x}" cy="${y}" rx="40" ry="18" fill="#4FA3E0"/><ellipse cx="${x - 6}" cy="${y - 3}" rx="22" ry="7" fill="#90CAF9" opacity=".7"/></g>`;
-      else if (i === n) out += `<g transform="translate(${x},${y})"><ellipse cx="0" cy="0" rx="16" ry="8" fill="#9E9E9E"/><rect x="-16" y="-14" width="32" height="14" fill="#B0B0B0"/><ellipse cx="0" cy="-14" rx="16" ry="8" fill="#BDBDBD"/><ellipse cx="0" cy="-14" rx="11" ry="5" fill="${agua ? '#4FA3E0' : '#C9B48F'}"/><path d="M-14 -14 L-14 -34 L14 -34 L14 -14" stroke="#7B5233" stroke-width="3" fill="none"/><path d="M-18 -34 L0 -44 L18 -34Z" fill="#B23A77"/></g>`;
-      else out += `<g transform="translate(${x - 8},${y + 2})"><circle r="10" cx="0" cy="-8" fill="#4CB85A"/><circle r="8" cx="12" cy="-6" fill="#3FA34D"/></g>`;
-      out += '</g>';
-      continue;
-    }
-    const q = P[i];
-    out += tileSVG(i, x, y, q, art, false, sel);
-    const g0 = `<g transform="translate(${x},${y + 4})">`;
-    const grow = anim === i ? 'grow' : '';
-    if (q.flor) out += `${g0}<g class="${grow}"><g class="sway" style="animation-delay:-${(i * 0.7) % 4}s">${TREE[art.trees[i % art.trees.length]]}</g></g></g>`;
-    else if (q.etapa === 4) out += `${g0}<g class="sway ${grow}">${ARBOLITO}</g></g>`;
-    else if (q.etapa === 3) out += `${g0}<g class="sway ${grow}">${q.seca ? dry(PLANTON) : PLANTON}</g></g>`;
-    else if (q.etapa === 2) out += `${g0}<g class="sway ${grow}">${q.seca ? dry(sproutSVG) : sproutSVG}</g></g>`;
-    else if (q.etapa === 1) out += `${g0}<g class="${grow}">${q.seca ? SEED.replace('#5CC272', '#C9A94E') : SEED}</g></g>`;
-    if (q.seca) out += `<g transform="translate(${x},${y - 46})"><rect x="-64" y="-12" width="128" height="20" rx="10" fill="#FFF3E0" stroke="#E0A458" stroke-width="1.5"/><text x="0" y="3" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="11" fill="#9A5A12">💧 Necesita ser regada</text></g>`;
-    if (q.arbolito && !q.listo) out += `<g transform="translate(${x},${y - 58})"><rect x="-34" y="-12" width="68" height="20" rx="10" fill="#fff" stroke="#EED67A" stroke-width="1.5"/><text x="0" y="3" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="11" fill="#7A5200">⏳ ${fmtShort(q.faltaMs / 1000)}</text></g>`;
-    if (q.arbolito && q.listo) out += `<g transform="translate(${x},${y - 22})">${dropSVG}</g>`;
-    if (anim === i) out += `<ellipse class="ring" cx="${x}" cy="${y}" rx="40" ry="20" fill="none" stroke="#C5F0A4" stroke-width="5"/>`;
-    out += '</g>';
-  }
-  const treeAt = P.map((q, i) => q.flor ? i : -1).filter(i => i >= 0);
-  const spot = j => cellOf(treeAt[j % Math.max(1, treeAt.length)], L);
-  if (treeAt.length) {
-    if (k === 'selva') {
-      if (reach(0)) { const a = cellOf(Math.min(5, n - 1), L); out += `<g class="fadein" opacity="0">${[0, 1, 2].map(j => butterfly(j === 1 ? '#42A5F5' : '#1E88E5', `M${a.x - 120 + j * 40} ${a.y - 40} c 40 -50, 90 30, 140 -10 s 60 -40, 20 -70 s -110 10, -160 80 z`, 9 + j * 2, j)).join('')}</g>`; }
-      if (reach(2)) { const a = spot(0), b = spot(3); out += `<g class="fadein" opacity="0">${monkey(a.x + 14, a.y - 44)}${monkey(b.x - 12, b.y - 46)}</g>`; }
-    }
-    if (k === 'sierra') {
-      if (reach(0)) { const a = spot(1); out += `<g class="fadein" opacity="0">${hummingbird(a.x - 20, a.y - 60, 0)}${hummingbird(a.x + 40, a.y - 30, 1)}</g>`; }
-      if (reach(1)) { const a = spot(2), b = spot(5); out += `<g class="fadein" opacity="0">${vicuna(a.x + 24, a.y + 12, 0)}${vicuna(b.x - 22, b.y + 14, 1)}</g>`; }
-    }
-    if (k === 'neblina') {
-      if (reach(0)) out += treeAt.filter((_, j) => j % 3 === 1).map(i => { const a = cellOf(i, L); return `<g class="fadein" opacity="0">${orchidPatch(a.x + 26, a.y + 6)}</g>`; }).join('');
-      if (reach(1)) { const a = spot(1), b = spot(4); out += `<g class="fadein" opacity="0">${gallito(a.x + 12, a.y - 56)}${gallito(b.x - 10, b.y - 50)}</g>`; }
-      if (reach(2)) { const a = spot(2); out += `<g class="fadein" opacity="0">${bear(a.x + 16, a.y + 16)}</g>`; }
-    }
-    if (k === 'lomas') {
-      if (reach(0)) out += treeAt.filter((_, j) => j % 2 === 0).map(i => { const a = cellOf(i, L); return `<g class="fadein" opacity="0">${flowerPatch(a.x + 24, a.y + 6, '#FFD600')}</g>`; }).join('');
-      if (reach(1)) { const a = spot(1); out += `<g class="fadein" opacity="0">${fox(a.x + 22, a.y + 14)}</g>`; }
-      if (reach(2)) { const b = pos(COLS - 1, L.rows - 1, L); out += `<g class="fadein" opacity="0">${sealion(b.x + 40, b.y + 40)}${sealion(b.x + 70, b.y + 20)}</g>`; }
-    }
-    if (k === 'titicaca') {
-      if (reach(0)) out += treeAt.filter((_, j) => j % 2 === 1).map(i => { const a = cellOf(i, L); return `<g class="fadein" opacity="0">${flowerPatch(a.x + 24, a.y + 6, '#AB47BC')}</g>`; }).join('');
-      if (reach(1)) { const b = pos(COLS - 1, L.rows - 1, L); out += `<g class="fadein" opacity="0">${flamingo(b.x + 46, b.y + 46, 0)}${flamingo(b.x + 74, b.y + 30, 1)}${flamingo(b.x + 22, b.y + 62, 0)}</g>`; }
-      if (reach(2)) { const a = spot(1); out += `<g class="fadein" opacity="0">${vicuna(a.x + 24, a.y + 12, 0)}</g>`; }
-    }
-    if (k === 'seco') {
-      if (reach(0)) { const a = spot(0); out += `<g class="fadein" opacity="0">${hummingbird(a.x - 18, a.y - 58, 0)}${hummingbird(a.x + 36, a.y - 36, 1)}</g>`; }
-      if (reach(1)) { const a = spot(2); out += `<g class="fadein" opacity="0">${fox(a.x + 22, a.y + 14)}</g>`; }
-      if (reach(2)) { const a = cellOf(Math.min(5, n - 1), L); out += `<g class="fadein" opacity="0">${[0, 1].map(j => butterfly('#FBC02D', `M${a.x - 100 + j * 40} ${a.y - 40} c 40 -50, 90 30, 140 -10 s 60 -40, 20 -70 s -110 10, -160 80 z`, 10 + j * 2, j)).join('')}</g>`; }
-    }
-    if (k === 'manglar') {
-      if (reach(0)) out += treeAt.filter((_, j) => j % 2 === 1).map(i => { const a = cellOf(i, L); return `<g class="fadein" opacity="0">${crab(a.x + 22, a.y + 10)}</g>`; }).join('');
-      if (reach(1)) { const a = spot(0), b = spot(3); out += `<g class="fadein" opacity="0">${heron(a.x - 24, a.y + 16)}${heron(b.x + 24, b.y + 14)}</g>`; }
-      if (reach(2)) { const b = pos(0, L.rows - 1, L); out += `<g class="fadein" opacity="0">${croc(b.x - 40, b.y + 60)}</g>`; }
-    }
-  }
-  out += `</g>`;
-  if (k === 'neblina') out += `<g opacity="${.5 - p * .25}">${[0, 1].map(j => `<g class="mb-cloud" style="animation-duration:${70 + j * 30}s;animation-delay:-${j * 30}s"><ellipse cx="200" cy="${300 + j * 60}" rx="240" ry="20" fill="#fff"/></g>`).join('')}</g>`;
-  return out;
-}
-
-const MB_CSS = `
-.mb{display:grid;gap:12px;padding:14px 18px 24px;max-width:1100px;margin:0 auto}
-.mb-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.mb-h h2{margin:0;font-family:Fredoka,sans-serif;font-weight:600;font-size:24px;color:#155E2B}
-.mb-w{border:1.5px solid #8EC2EE;background:#EAF4FF;color:#1E4E74;border-radius:20px;padding:6px 12px;font-weight:900;font-size:14px;min-height:38px;cursor:pointer;font-family:inherit}
-.mb-w.empty{background:#fff;color:#8A8270;border-color:#D9D3C4}
-.mb-eco{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.mb-mods{display:flex;gap:6px;flex-wrap:wrap}
-.mb-mods button{position:relative;width:42px;height:42px;border-radius:50%;border:1.5px solid #D9E6DB;background:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
-.mb-mods button.on{background:#155E2B;border-color:#155E2B;box-shadow:0 0 0 3px #CDEBD5}
-.mb-mods button.lk{opacity:.45;filter:grayscale(1)}
-.mb-mods i{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);font-style:normal;font-size:9px;font-weight:900;background:#B23A77;color:#fff;border-radius:8px;padding:1px 5px;white-space:nowrap}
-.mb-econ{font-family:Fredoka,sans-serif;font-weight:600;font-size:16px;color:#155E2B}
-.mb-econ small{font-family:Nunito,sans-serif;font-weight:800;font-size:12px;color:#6B7A6F}
-.mb-scene{position:relative;border-radius:18px;overflow:hidden;transition:background 1.5s}
-.mb-scene svg{display:block;width:100%;height:auto;max-height:min(64vh,560px)}
-.mb-scene svg *{pointer-events:none}.mb-scene svg .tile,.mb-scene svg .tile *{pointer-events:auto}
-.mb-scene .tile{cursor:pointer}.mb-scene .tile:hover .top{filter:brightness(1.07)}.mb-scene .sel .top{stroke:#fff;stroke-width:3}
-.mb-cloud{animation:mbdrift linear infinite}@keyframes mbdrift{from{transform:translateX(-200px)}to{transform:translateX(860px)}}
-.mb-float{animation:mbbob 6s ease-in-out infinite}@keyframes mbbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-.mb-scene .sway{transform-box:fill-box;transform-origin:50% 100%;animation:mbsway 4.5s ease-in-out infinite}@keyframes mbsway{0%,100%{transform:rotate(-1.8deg)}50%{transform:rotate(1.8deg)}}
-.mb-scene .grow{transform-box:fill-box;transform-origin:50% 100%;animation:mbgrow 1.1s cubic-bezier(.3,1.6,.5,1) both}@keyframes mbgrow{from{transform:scale(.1)}to{transform:scale(1)}}
-.mb-scene .drop{animation:mbdb 1.4s ease-in-out infinite}@keyframes mbdb{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-.mb-scene .ring{transform-box:fill-box;transform-origin:center;animation:mbring 1.2s ease-out forwards}@keyframes mbring{from{transform:scale(.2);opacity:.9}to{transform:scale(2.2);opacity:0}}
-.mb-scene .wing{transform-box:fill-box;transform-origin:100% 50%;animation:mbflap .25s ease-in-out infinite alternate}.mb-scene .wing.r{transform-origin:0 50%}@keyframes mbflap{to{transform:scaleX(.25)}}
-.mb-scene .fadein{animation:mbfin 1.6s ease forwards}@keyframes mbfin{from{opacity:0}to{opacity:1}}
-.mb-scene .graze{transform-box:fill-box;transform-origin:80% 100%;animation:mbgraze 5s ease-in-out infinite}@keyframes mbgraze{0%,60%,100%{transform:rotate(0)}70%,90%{transform:rotate(22deg)}}
-.mb-scene .swing{transform-box:fill-box;transform-origin:50% 0;animation:mbsw 2.6s ease-in-out infinite}@keyframes mbsw{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
-.mb-scene .hop{animation:mbhop 2.4s ease-in-out infinite}@keyframes mbhop{0%,70%,100%{transform:translateY(0)}80%{transform:translateY(-6px)}}
-.mb-scene .breathe{transform-box:fill-box;transform-origin:50% 100%;animation:mbbr 3.5s ease-in-out infinite}@keyframes mbbr{50%{transform:scale(1.03,1.05)}}
-@media (prefers-reduced-motion:reduce){.mb *{animation:none!important;transition:none!important}.mb-scene .fadein{opacity:1!important}}
-.mb-next{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #CFE3D3;border-radius:16px;padding:10px 10px 10px 12px}
-.mb-next .ic{font-size:24px;flex:none}.mb-next .tx{flex:1;min-width:0}
-.mb-next .tx small{display:block;font-size:10.5px;font-weight:900;color:#8A8270;text-transform:uppercase;letter-spacing:.05em}
-.mb-next .tx b{display:block;font-size:14px;line-height:1.25;color:#26312A}
-.mb-next .more{border:0;background:none;color:#155E2B;font-weight:800;font-size:12px;text-decoration:underline;padding:2px 0 0;display:block;cursor:pointer;font-family:inherit}
-.mb-go{border:0;background:#2E7D32;color:#fff;border-radius:12px;padding:10px 14px;font-weight:900;font-size:13.5px;min-height:42px;flex:none;cursor:pointer;font-family:inherit}
-.mb-go.w{background:#2F7FBF}.mb-go.d{background:#C27A1E}
-.mb-sheet{position:absolute;left:10px;right:10px;bottom:10px;max-height:86%;overflow-y:auto;background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.2);display:grid;gap:8px;align-content:start;animation:mbup .25s ease;color:#26312A}
-@media(min-width:900px){.mb-sheet{left:auto;width:380px;top:10px;bottom:auto;max-height:calc(100% - 20px)}}
-@media(max-width:899px){.mb-sheet{position:fixed;left:8px;right:8px;bottom:8px;max-height:80vh;z-index:9000;box-shadow:0 -6px 40px rgba(0,0,0,.35)}.mb{padding:12px 12px 24px}.mb-h h2{font-size:22px}}
-@keyframes mbup{from{transform:translateY(20px);opacity:0}}
-.mb-sheet h3{margin:0;font-family:Fredoka,sans-serif;font-weight:600;font-size:17px;color:#155E2B;padding-right:30px}
-.mb-sheet p{margin:0;font-weight:700;font-size:13px;color:#4E5A52;line-height:1.4}
-.mb-x{position:absolute;right:10px;top:8px;border:0;background:#F1EEE6;border-radius:50%;width:30px;height:30px;font-weight:900;cursor:pointer}
-.mb-btn{border:0;border-radius:12px;padding:11px;font-weight:900;font-size:14px;color:#fff;background:#2F7FBF;min-height:44px;cursor:pointer;font-family:inherit}
-.mb-btn.g{background:#2E7D32}.mb-btn.o{background:#fff;color:#1E4E74;border:1.5px solid #8EC2EE}
-.mb-newt{background:#155E2B;color:#fff;border-radius:10px;padding:6px 10px;font-weight:900;font-size:13px}
-.mb-quote{background:#FFFBEA;border:1px solid #EED67A;border-radius:12px;padding:10px 12px}
-.mb-quote>b{font-size:12.5px;color:#7A5200}
-.mb-en{font-family:Fredoka,sans-serif;font-weight:500;font-size:16.5px!important;color:#1E2A22!important;line-height:1.35!important;margin-top:4px!important}
-.mb-en b{color:#B23A77;font-weight:600}
-.mb-say{border:0;background:#2F7FBF;color:#fff;border-radius:50%;width:30px;height:30px;font-size:14px;vertical-align:middle;margin-left:4px;cursor:pointer}
-.mb-sheet details summary{cursor:pointer;font-weight:800;font-size:12px;color:#7A5200;margin-top:4px}
-.mb-warn{background:#FFF3E0;border:1px solid #E0A458;border-radius:11px;padding:8px 10px;font-weight:800;font-size:12.5px;color:#7A4300}
-.mb-nowater{background:#EAF4FF;border:1.5px solid #8EC2EE;border-radius:11px;padding:9px 10px;font-weight:700;font-size:12.5px;color:#1E4E74;display:grid;gap:7px}
-.mb-path{list-style:none;margin:0;padding:0;display:grid;gap:5px}
-.mb-path li{display:flex;align-items:center;gap:9px;border:1px solid #E6ECE4;border-radius:11px;padding:7px 9px;opacity:.6}
-.mb-path li.ok{opacity:1;background:#F1F9F2;border-color:#BFE3C5}.mb-path li.now{opacity:1;background:#FFFBEA;border-color:#EED67A}
-.mb-path .n{width:28px;height:28px;border-radius:50%;background:#F1EEE6;display:flex;align-items:center;justify-content:center;flex:none;font-weight:900}
-.mb-path li.ok .n{background:#4CAF50;color:#fff}
-.mb-path li>span:nth-child(2){flex:1;min-width:0}
-.mb-path b{display:block;font-size:13px}.mb-path small{display:block;font-size:11.5px;font-weight:700;color:#6B7A6F}
-.mb-path button{border:0;background:#2E7D32;color:#fff;border-radius:9px;padding:6px 11px;font-weight:900;font-size:12px;min-height:34px;cursor:pointer;font-family:inherit}
-.mb-path em{font-style:normal;font-weight:900;font-size:12px;color:#7A5200}
-.mb-riego{display:grid;gap:6px}
-.mb-src{display:flex;align-items:center;gap:9px;border:1px solid #DCE8F3;border-radius:11px;padding:7px 9px;font-weight:800;font-size:13px}
-.mb-src .ic{font-size:20px}.mb-src>span:nth-child(2){flex:1;min-width:0}
-.mb-src button{border:0;background:#2F7FBF;color:#fff;border-radius:9px;padding:6px 10px;font-weight:900;font-size:12px;min-height:34px;cursor:pointer;font-family:inherit}
-.mb-src.ok{background:#EAF4FF}.mb-src em{font-style:normal;font-weight:900;color:#1E4E74;font-size:12px}
-.mb-td{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid #E6ECE4;border-radius:12px;padding:8px 10px;background:#FAFCF9}
-.mb-td .ic{font-size:22px;flex:none}.mb-td>span:nth-child(2){flex:1 1 180px}
-.mb-td b{display:block;font-size:13.5px}.mb-td small{display:block;font-size:12px;font-weight:700;color:#5E6B62}
-.mb-td button{border:0;background:#2E7D32;color:#fff;border-radius:10px;padding:7px 12px;font-weight:900;font-size:12.5px;min-height:36px;cursor:pointer;font-family:inherit}
-.mb-toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#155E2B;color:#fff;font-weight:900;font-size:14px;border-radius:14px;padding:9px 16px;box-shadow:0 8px 20px rgba(0,0,0,.25);max-width:94%;text-align:center;animation:mbup .3s ease;z-index:3}
-.mb-home{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(135deg,#EAF7EE,#EAF4FF);border:1.5px solid #9CCAF0;border-radius:16px;padding:12px 14px;margin:0 0 14px}
-.mb-home .ic{font-size:28px}.mb-home .tx{flex:1 1 200px;min-width:0}
-.mb-home b{display:block;font-size:14.5px;color:#155E2B}.mb-home small{display:block;font-size:12.5px;font-weight:700;color:#4E5A52}
+.mbq .esb{height:12px;border-radius:9px;background:#e6ebf3;overflow:hidden}
+.mbq .esb i{display:block;height:100%;min-width:12px;border-radius:9px;background:var(--lv)}
+.mbq .esf2{margin:0;text-align:center}
+.mbq .ecu{display:flex;align-items:center;justify-content:center;gap:12px;background:#fff3c4;border-radius:16px;padding:11px;font:600 18px Fredoka,sans-serif}
+.mbq .ecu i{font-style:normal}
+.mbq .chf{display:flex;flex-wrap:wrap;gap:6px}
+.mbq .chf span{background:var(--l2);border-radius:10px;padding:4px 10px;font-weight:800;font-size:14.5px}
+.mbq .dat{background:#fff3c4;border-radius:18px;padding:13px 15px;display:grid;gap:5px}
+.mbq .dat small{font-weight:800;color:#7a4a00;font-size:14px}
+.mbq .dat b{font:600 19px/1.28 Fredoka,sans-serif}
+.mbq .dat p{margin:0;font-weight:700;color:#6a1fc9}
+.mbq .dat>div{display:flex;flex-wrap:wrap;gap:4px 16px}
+.mbq .datx{background:#eef6e6;border-radius:16px;padding:11px 14px;font-weight:700}
+.mbq .pfr{margin:0}
+.mbq .cmpo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mbq .cm2{grid-template-columns:1fr 1fr}
+.mbq .ficl{flex-direction:column;text-align:center}
+.mbq .ficl .lug{width:100%!important;height:auto!important;aspect-ratio:2.1;background-size:cover;background-position:center;font-size:60px}
+.mbq .cm2 .lug{width:100%!important}
+.mbq .cm3{grid-template-columns:repeat(3,1fr)}
+.mbq .cbi{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;flex:none}
+.mbq .cbi button{flex:none;min-width:84px;display:grid;justify-items:center;gap:1px;padding:7px 9px;border-radius:16px;background:#eef3fa;color:#14213d;font-size:13.5px;font-weight:800}
+.mbq .cbi i{font-style:normal;font-size:27px;line-height:1.15}
+.mbq .cbi .on{background:var(--l2);outline:3px solid var(--deep);outline-offset:-3px}
+.mbq .cbh{height:130px;border-radius:18px;background-size:cover;background-position:center 70%;display:flex;align-items:flex-end;padding:9px;flex:none}
+.mbq .cbh span{background:#fff;color:#14213d;border-radius:12px;padding:5px 11px;font-weight:700;font-size:15px}
+.mbq .cbh b{display:block;font:600 19px/1.1 Fredoka,sans-serif}
+.mbq .lgb{position:absolute;left:10px;top:calc(var(--t) - 44px);z-index:2;background:#fff;color:#14213d;border-radius:10px;padding:2px 9px;font-size:13px;font-weight:800;max-width:calc(100% - 82px)}
+.mbq .cmpo button{background:#f1f6fc;border-radius:16px;padding:9px 5px;display:grid;justify-items:center;align-content:end;gap:4px;min-height:112px;font-size:14px;line-height:1.15;color:#14213d}
+.mbq .cmpo .nov>:first-child{filter:brightness(0) opacity(.2)}
+.mbq .cmpo img{max-width:80px;object-fit:contain}
+.mbq .lug{display:grid;place-items:center;border-radius:14px;background:center 80%/cover;font-size:34px;max-width:100%}
+.mbq .esc .cerb{position:absolute;left:12%;right:24%;top:calc(var(--t)*.42);height:calc(var(--t)*.34);z-index:1}
+.mbq .esc .cuab{position:absolute;right:12px;top:calc(var(--t) - 62px);width:46px;height:46px;border-radius:14px;background:#fff;font-size:24px;z-index:3;box-shadow:0 3px 9px #0003}
+.mbq .dst{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mbq .dst>div{border-radius:18px;padding:13px 10px;text-align:center;display:grid;justify-items:center;align-content:start;gap:4px;position:relative}
+.mbq .dst .no{background:#fff0e2}
+.mbq .dst .si{background:#dcf7e2}
+.mbq .dst>div>span:first-child{font-size:38px;line-height:1.1}
+.mbq .dst>div>span:first-child em{font-style:normal}
+.mbq .dst b{font:600 17px/1.15 Fredoka,sans-serif}
+.mbq .dst p{margin:0;line-height:1.3}
+.mbq .pal .plx{filter:saturate(.45) brightness(1.08)}
+.mbq .fic{display:flex;align-items:center;justify-content:center;gap:16px;background:linear-gradient(#d9f3ff,#dff3c8);border-radius:20px;padding:12px;min-height:150px}
+.mbq .fic>div{display:grid;gap:1px;min-width:0}
+.mbq .fic>div b{font:600 22px/1.1 Fredoka,sans-serif}
+.mbq .fic i{font-size:15px;color:#3f4d66}
+.mbq .fic .plx i{color:inherit}
+.mbq .fic small{font-weight:700;color:#3f4d66}
+.mbq{display:grid;gap:14px}.mbq button{color:inherit}.mbq .x2b{display:grid;gap:14px}
+.mbq .ec{overflow-x:auto;padding:3px}.mbq .ec button{flex:none;position:relative}
+.mbq .esc{padding-bottom:70px}.mbq .plg2{position:relative;left:auto;right:auto;top:auto;padding-top:calc(var(--t) - 14px);margin:0 4px;row-gap:12px}
+.mbq .ptl2{background:none;min-width:0}.mbq .ptl2 b{background:#ffffffa8;border-radius:9px;padding:1px 6px}.mbq .plx{flex:none}
+.mbq .fic .plx{flex:none}.mbq .lil{flex:none;align-self:flex-end}.mbq .ptl2 small{white-space:nowrap;color:#14213d;opacity:1;margin-top:3px}.mbq .ptl2.ag small{color:#fff}.mbq .can img{display:block}.mbq .hz{background:#eef6e6;border-radius:16px;padding:12px 15px;font-weight:700;margin:0}
+.mbq .lst{display:grid;gap:8px}.mbq .lst>div{display:flex;align-items:center;gap:12px;background:#f1f6fc;border-radius:16px;padding:9px 13px}.mbq .lst i{font-style:normal;font-size:25px;filter:grayscale(1);opacity:.45}.mbq .lst .ok i{filter:none;opacity:1}.mbq .lst .ok{background:#dcf7e2}.mbq .lst span{font-weight:800;line-height:1.2}.mbq .lst small{display:block;font-weight:700;font-size:14px;color:#3f4d66}
+.mbq .frz{background:#f0e9ff;border-radius:18px;padding:13px 15px;display:grid;gap:5px}.mbq .frz small{font-weight:800;font-size:14px;color:#4b2ea8}.mbq .frz b.q{font:600 19px/1.28 Fredoka,sans-serif}.mbq .frz b.q b{color:#6a1fc9}.mbq .frz p{margin:0;font-weight:700;color:#6a1fc9}
+.mbq h4{font:600 19px/1.2 Fredoka,sans-serif;margin:0}.mbq p{margin:0}.mbq .cmpo button{min-width:0}.mbq .cmpo .lug{background-size:cover}
+.pc .mbq .acb{min-height:124px}@media(max-width:380px){.mbq .ptl2 b{font-size:12.5px}}
 `;
 function mbCss() { if (document.getElementById('mb-css')) return; const el = document.createElement('style'); el.id = 'mb-css'; el.textContent = MB_CSS; document.head.appendChild(el); }
 
 /* ── enlaces ── */
-function mbParams(student, mod, actId) {
-  let free = '';
-  try { const gs = window.JUCUM_DATA.getGroupSettings(student.group); if (gs && gs.unlockMode === 'free') free = '&jucum_free=1'; } catch (e) {}
-  try { if (window.JUCUM_AUD && window.JUCUM_AUD.es(student)) { const u = window.JUCUM_AUD.estado(student.id).ult; if (u) free += '&jucum_salto=' + u; } } catch (e) {}   // AUDITOR-DIAS-V1
-  return `jucum_uid=${encodeURIComponent(student.id)}&jucum_mod=${encodeURIComponent(mod.id)}&jucum_act=${encodeURIComponent(actId)}&jucum_kind=grammar${free}`;
+function mbParams(student, mod, actId, nombre) {
+  let x = '';
+  try { const gs = window.JUCUM_DATA.getGroupSettings(student.group); if (gs && gs.unlockMode === 'free') x = '&jucum_free=1'; } catch (e) {}
+  try { if (window.JUCUM_AUD && window.JUCUM_AUD.es(student)) { const u = window.JUCUM_AUD.estado(student.id).ult; if (u) x += '&jucum_salto=' + u; } } catch (e) {}   // AUDITOR-DIAS-V1
+  return `jucum_uid=${encodeURIComponent(student.id)}&jucum_mod=${encodeURIComponent(mod.id)}&jucum_act=${encodeURIComponent(actId)}&jucum_kind=grammar&jucum_group=${encodeURIComponent(student.group || '')}&jucum_name=${encodeURIComponent(nombre)}${x}`;
 }
-function mbRiegoHref(student, mod, p, modo) {
-  if (modo === 'reto' && p.retoUrl) return p.retoUrl + '&' + mbParams(student, mod, 'riego-' + p.tema.tr.id);
-  const u = p.tema.tr.url; if (!u) return null;
-  return u + (u.indexOf('?') >= 0 ? '&' : '?') + mbParams(student, mod, 'riegoc-' + p.tema.tr.id);
+function mbRiego(student, o) {   // { isla, p }
+  const { p, isla } = o, t = p.tema, n = Math.min(3, p.riegos + 1), b = mbBio(isla.idx), i = isla.parcelas.indexOf(p), f = BIO[b].f;
+  if (p.banco) return `riego.html?t=${encodeURIComponent(t.tr.id)}&n=${n}&l=${{ 'pre-a1': 'p', a1: 'a1', a2: 'a2' }[student.level]}&im=p-${f[i % f.length]}&e=${p.vis}&` + mbParams(student, isla.mod, mbClave(t, n, p), 'Riego ' + n + ' · ' + t.nombre);
+  const a = t.practicas[Math.min(n, t.practicas.length) - 1]; if (!a.url) return null;   // tema sin preguntas propias: se riega repitiendo sus ejercicios
+  return a.url + (a.url.includes('?') ? '&' : '?') + mbParams(student, isla.mod, n === 3 ? 'riegoc-' + t.tr.id : mbClave(t, n, p), 'Riego ' + n + ' · ' + t.nombre);
 }
-function mbGoAct(student, mod, a) {
-  if (!a) return;
-  if (a.type === 'quizlet' || !a.url) { try { window.dispatchEvent(new CustomEvent('jucum-go', { detail: { view: 'practica' } })); } catch (e) {} return; }
-  try { const h = linkFor(a, mod, student.id); if (h) openMat(h); } catch (e) {}
+const mbClave = (t, n) => window.JUCUM_BOSQUE.claveRiego(t, n);
+function mbRegar(student, L) {
+  const H = L.map(o => mbRiego(student, o)).filter(Boolean).sort((a, b) => /^riego/.test(b) - /^riego/.test(a)); if (!H.length) return;
+  try { sessionStorage.setItem('jucum_riego_q', JSON.stringify(H.filter(h => /^riego/.test(h)))); } catch (e) {}
+  location.href = H[0];
 }
-function mbOpen(href) { if (!href) return; try { openMat(href); } catch (e) { window.location.href = href; } }
+function mbIr(student, mod, a) { try { const h = a && linkFor(a, mod, student.id); if (h) openMat(h); else jIr('practica'); } catch (e) { jIr('practica'); } }
+const mbStory = mod => (mod.activities || []).find(a => (a.type === 'story' || a.type === 'dialog') && a.url && !a.extra);
 
-/* ── recuerdo de lo que ya vio florecer (para celebrar una sola vez) ── */
-function mbVisto(sid) { try { return (JSON.parse(localStorage.getItem('jucum_bosque_visto_v1') || '{}') || {})[sid] || {}; } catch (e) { return {}; } }
-function mbMarcar(sid, keys) { try { const all = JSON.parse(localStorage.getItem('jucum_bosque_visto_v1') || '{}') || {}; const me = all[sid] = all[sid] || {}; keys.forEach(k => { me[k] = 1; }); localStorage.setItem('jucum_bosque_visto_v1', JSON.stringify(all)); } catch (e) {} }
+/* ── piezas ── */
+const MbPlanta = ({ e, sp, w, b, d }) => <span className="plx" style={{ '--w': w + 'px', '--i': e, '--d': (d || 0) + 's' }} aria-hidden="true">{['a', 'z'].map(k => <i key={k} className={k} style={{ backgroundImage: `url(${IMG}p-${BIO[b].f[sp % BIO[b].f.length]}.webp)` }}></i>)}</span>;
+const MbImg = ({ g, k, w, b, v }) => g === 'p' ? <MbPlanta e={v ? 7 : 1} sp={k} w={w} b={b} /> : g === 'a' ? <img src={mbAni(b, k)} alt="" style={{ height: w }} /> : <span className="lug" style={{ width: w * 1.5, height: w, backgroundImage: mbFondo(b) }}>{k ? '🦇' : ''}</span>;
+function MbDato({ d, pre }) {
+  const [es, setEs] = React.useState(pre);
+  return <div className="dat"><small>🌎 Did you know?</small><b lang="en">{d[0]}</b>{es && <p>{d[1]}</p>}<div><button type="button" className="lk" onClick={() => mbDi(d[0])}>🔊 Escuchar</button>{!pre && <button type="button" className="lk" onClick={() => setEs(!es)}>{es ? 'Ocultar español' : 'Ver en español'}</button>}</div></div>;
+}
+function MbFrase({ t, pre }) {
+  const f = MB_FRASES[t.tr.id] || MB_GENERICAS[t.num % MB_GENERICAS.length], [es, setEs] = React.useState(pre);
+  return <div className="frz"><small>📖 Con este tema ya puedes leer</small><b className="q" lang="en" dangerouslySetInnerHTML={{ __html: mbHl(f[0]) }} />{es && <p>{f[1]}</p>}<div><button type="button" className="lk" onClick={() => mbDi(f[0])}>🔊 Escuchar</button>{!pre && <button type="button" className="lk" onClick={() => setEs(!es)}>{es ? 'Ocultar español' : 'Ver en español'}</button>}</div></div>;
+}
+/* ¿cuántos datos descubrió? plantas: una por cada florecida de esa especie · animales: por día con Extras · 2.º lugar: al completar el bosque */
+function mbHay(isla, b, g, k) {
+  if (!isla || isla.bloqueada) return 0; const q = mbCC(b)[g][k];
+  if (g === 'p') return Math.min(q[3].length, isla.parcelas.filter((p, i) => i % BIO[b].p.length === k && p.flor).length);
+  if (g === 'a') return k < isla.animales ? q[3].length : 0;
+  return k === 0 || isla.llena ? q[3].length : 0;
+}
+
+/* ── aviso de examen cercano ── */
+function mbExamen(student, isla) {
+  try {
+    const F = window.JUCUM_EXAMFLOW, J = window.JUCUM_DAY, inf = isla && F && F.infoForModule(student, isla.mod), a = inf && inf.phase === 'announced' && !inf.paused && !inf.parte2 ? inf.ann : null; if (!a || !a.date) return null;
+    const hoy = J.today(), d = Math.round((Date.parse(a.date) - Date.parse(hoy)) / 864e5); if (d < 0 || d > 12) return null;
+    const falta = isla.parcelas.filter(p => !p.flor); if (!falta.length) return null;
+    const nd = x => new Date(x + 'T12:00:00Z').toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', timeZone: 'UTC' }), lim = J.add(a.date, -4);
+    return { d, falta, sinTerminar: falta.filter(p => !p.arbolito), dia: nd(a.date), lim: nd(lim), tarde: lim < hoy, n: isla.parcelas.length };
+  } catch (e) { return null; }
+}
 
 function MiBosque({ student, onBack }) {
   mbCss();
-  const B = window.JUCUM_BOSQUE;
-  const [tick, setTick] = React.useState(0);
-  const [cur, setCur] = React.useState(null);
-  const [sel, setSel] = React.useState(-1);
-  const [sheet, setSheet] = React.useState(null);   // 'p' | 'agua' | 'todo' | null
-  const [anim, setAnim] = React.useState(-1);
-  const [fresh, setFresh] = React.useState(false);
-  const [toast, setToast] = React.useState('');
+  const B = window.JUCUM_BOSQUE, pre = student.level === 'pre-a1', pc = jPc();
+  const [tick, setTick] = React.useState(0), [cur, setCur] = React.useState(null), [ven, setVen] = React.useState(null), [pop, setPop] = React.useState({}), [msg, setMsg] = React.useState('');
   React.useEffect(() => {
-    const t = setInterval(() => setTick(x => x + 1), 30000);
-    const f = () => setTick(x => x + 1);
-    window.addEventListener('focus', f); document.addEventListener('visibilitychange', f);
-    return () => { clearInterval(t); window.removeEventListener('focus', f); document.removeEventListener('visibilitychange', f); };
+    const f = () => setTick(x => x + 1), t = setInterval(f, 30000), E = ['focus', 'jucum-bosque', 'jucum-data', 'pageshow'];
+    E.forEach(e => window.addEventListener(e, f)); document.addEventListener('visibilitychange', f);
+    return () => { clearInterval(t); E.forEach(e => window.removeEventListener(e, f)); document.removeEventListener('visibilitychange', f); };
   }, []);
-  const mo = B ? B.modelo(student) : null;
-  React.useEffect(() => { try { B && B.avisar(student); } catch (e) {} }, [tick]);
-  const okMo = !!(mo && mo.islas.length);
-  const iActual = okMo ? Math.max(0, mo.islas.findIndex(x => x.actual)) : 0;
-  const ci = cur == null ? iActual : cur;
-  const isla = okMo ? (mo.islas[ci] || mo.islas[0]) : null;
-  const esActual = ci === iActual;
-  /* ¿floreció algo desde la última visita? → animación + su frase */
+  const mo = B ? B.modelo(student) : null, ok = !!(mo && mo.islas.length), ia = ok ? Math.max(0, mo.islas.findIndex(x => x.actual)) : 0;
+  const isla = ok ? mo.islas[cur == null ? ia : cur] || mo.islas[ia] : null, b = isla ? mbBio(isla.idx) : 0, Z = BIO[b];
+  /* lo que creció desde la última visita se ve crecer una vez; si floreció, se abre su ficha */
+  const firma = isla ? isla.parcelas.map(p => p.vis).join('') : '';
   React.useEffect(() => {
-    if (!isla || isla.bloqueada) return;
-    const visto = mbVisto(student.id);
-    const nuevas = isla.parcelas.map((p, i) => ({ p, i })).filter(o => o.p.flor && !o.p.heredado && !visto[isla.mod.id + ':' + o.p.tema.tr.id]);
-    const todas = isla.parcelas.filter(p => p.flor).map(p => isla.mod.id + ':' + p.tema.tr.id);
-    if (nuevas.length) {
-      const o = nuevas[nuevas.length - 1];
-      setAnim(o.i); setToast('🌳 ¡Floreció un árbol nuevo!');
-      setTimeout(() => { setSel(o.i); setFresh(true); setSheet('p'); setAnim(-1); }, 1400);
-      setTimeout(() => setToast(''), 3200);
-    }
-    mbMarcar(student.id, todas);
-  }, [ci, tick, okMo]);
-  if (!okMo) return <main><div className="empty-state"><div className="icon">🌳</div>Tu bosque aparece cuando tu grupo tenga módulos abiertos.</div></main>;
-  const sig = esActual ? B.siguientes(mo) : [];
-  const ttl = o => { const t = o.p.tema, sp = o.p.siguiente ? mbPaso(o.p.siguiente, o.p.hechos, o.p.pasos) : null;
-    return o.tipo === 'regar' ? { ico: '💧', b: `Riega T${t.num} · ${t.nombre}`, s: 'Reto del tema · usa 1 💧', bt: 'Regar', cls: 'w' }
-      : o.tipo === 'agua' ? { ico: '💧', b: `Consigue agua para regar T${t.num}`, s: 'Lee, escucha o repasa vocabulario: cada actividad te da 1 💧 (hasta 3 al día)', bt: 'Conseguir', cls: 'w' }
-      : o.tipo === 'seca' ? { ico: '💧', b: `T${t.num} necesita ser regada`, s: `Llevas ${o.p.diasSin} días sin practicarlo. Haz ${sp ? sp.k : 'el siguiente paso'} para que vuelva a crecer.`, bt: 'Ir', cls: 'd' }
-      : o.tipo === 'seguir' ? { ico: sp ? sp.ico : '🌱', b: `T${t.num}: haz ${sp ? sp.k : 'el siguiente paso'}`, s: sp ? sp.grow + '.' : '', bt: 'Ir', cls: '' }
-      : o.tipo === 'espera' ? { ico: '⏳', b: `T${t.num} descansa: riégalo en ${fmtShort(o.p.faltaMs / 1000)}`, s: 'Mientras tanto, sigue con otro tema.', bt: null }
-      : { ico: '🌰', b: `Empieza T${t.num}: siembra su semilla`, s: 'Lee el Resumen para sembrar su semilla.', bt: 'Ir', cls: '' }; };
-  const act = o => {
-    if (o.tipo === 'agua') { setSheet('agua'); return; }
-    if (o.tipo === 'regar') { setSel(isla.parcelas.indexOf(o.p)); setFresh(false); setSheet('p'); return; }
-    mbGoAct(student, isla.mod, o.p.siguiente);
-  };
-  const svg = sceneSVG(isla, sel, anim, mo.agua, esActual);
-  const p = sel >= 0 ? isla.parcelas[sel] : null;
-  const fr = p ? mbFrase(p.tema) : null;
-  const lockedSheet = isla.bloqueada;
+    if (!isla || isla.bloqueada || !isla.parcelas.length) return;
+    const K = 'jucum_bosque_visto_v2', T = mbLee(K, {}), me = T[student.id] = T[student.id] || {}, N = {}, nuevas = []; let floro = null;
+    isla.parcelas.forEach((p, i) => { const k = isla.mod.id + ':' + p.tema.tr.id, a = me[k]; if (a != null && p.vis > a) { nuevas.push(i); N[i] = a; if (p.flor && !p.heredado) floro = p; } me[k] = p.vis; });
+    mbPon(K, T); if (!nuevas.length) return;
+    setPop(N); const t1 = setTimeout(() => setPop(o => { const q = {}; Object.keys(o).forEach(i => { q[i] = 'ya'; }); return q; }), 700), t2 = setTimeout(() => { setPop({}); if (floro) setVen(v => v || { k: 'p', p: floro.tema.tr.id, nueva: 1 }); }, 2100);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [isla && isla.mod.id, firma]);
+  if (!ok) return <div className={'j2 cu' + (pc ? ' pc' : '')} data-l={student.level}><div className="j2ini"><div className="c"><h4>Tu bosque aparece cuando tu grupo tenga un módulo abierto</h4></div></div></div>;
 
-  let sheetEl = null;
-  if (sheet === 'agua') {
-    const src = (mo.islas[iActual] || isla).input || [];
-    const modA = (mo.islas[iActual] || isla).mod;
-    sheetEl = <>
-      <h3>💧 Consigue agua para tu bosque</h3>
-      <p>El agua sale de <b>leer, escuchar y repasar vocabulario</b>. Cada actividad que practiques te da 1 💧 (hasta {B.AGUA_DIA} por día). Con 1 💧 riegas un tema.</p>
-      <p>Hoy llevas <b>{mo.aguaHoy} de {B.AGUA_DIA}</b> 💧.</p>
-      <div className="mb-riego">{src.map(a => { const hecho = !!mo.hechasHoy[modA.id + ':' + a.id]; return (
-        <div key={a.id} className={'mb-src' + (hecho ? ' ok' : '')}><span className="ic">{{ story: '📗', reading: '📖', listening: '🎧', quizlet: '🔤' }[a.type] || '💧'}</span><span>{String(a.name || '').replace(/\s*·.*$/, '')}</span>{hecho ? <em>✓ hoy</em> : <button type="button" onClick={() => mbGoAct(student, modA, a)}>Ir · +1 💧</button>}</div>); })}</div>
-    </>;
-  } else if (sheet === 'todo') {
-    sheetEl = <><h3>🧭 Lo que sigue en tu bosque</h3>{sig.map((o, j) => { const t = ttl(o); return <div key={j} className="mb-td"><span className="ic">{t.ico}</span><span><b>{t.b}</b><small>{t.s}</small></span>{t.bt && <button type="button" onClick={() => { setSheet(null); act(o); }}>{t.bt}</button>}</div>; })}</>;
-  } else if (sheet === 'p' && p && !lockedSheet) {
-    if (p.flor) {
-      sheetEl = <>
-        {fresh && <div className="mb-newt">🌳 ¡Floreció tu árbol!</div>}
-        <h3>T{p.tema.num} · {p.tema.nombre}</h3>
-        <div className="mb-quote"><b>📖 Ahora ya puedes leer esta frase</b>
-          <p className="mb-en"><span dangerouslySetInnerHTML={{ __html: mbHl(fr.en) }} /> <button type="button" className="mb-say" aria-label="Escuchar" onClick={() => { try { const u = new SpeechSynthesisUtterance(fr.en.replace(/\*/g, '')); u.lang = 'en-US'; u.rate = .85; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }}>🔊</button></p>
-          <details><summary>Ver en español</summary><p style={{ fontStyle: 'italic' }}>{fr.es}</p></details></div>
-        <p>🔑 {fr.why}</p>
-      </>;
-    } else {
-      const pasos = p.tema.pasos;
-      sheetEl = <>
-        <h3>T{p.tema.num} · {p.tema.nombre}</h3>
-        <p>🔑 {fr.why}</p>
-        {p.seca && <div className="mb-warn">💧 Tu planta necesita ser regada: llevas {p.diasSin} días sin practicar este tema. Haz el siguiente paso para que vuelva a crecer. No pierdes lo que ya hiciste.</div>}
-        <ol className="mb-path">
-          {pasos.map((a, j) => { const ps = mbPaso(a, j, pasos.length); const ok = j < p.hechos; const now = !ok && j === p.hechos;
-            return <li key={a.id} className={ok ? 'ok' : now ? 'now' : ''}><span className="n">{ok ? '✓' : ps.ico}</span><span><b>{ps.k}</b><small>{ps.grow}</small></span>{now && <button type="button" onClick={() => mbGoAct(student, isla.mod, a)}>Hacer</button>}</li>; })}
-          <li className={p.arbolito ? 'now' : ''}><span className="n">💧</span><span><b>Riego · reto del tema</b><small>Florece tu árbol</small></span>{p.arbolito && !p.listo && <em>⏳ {fmtShort(p.faltaMs / 1000)}</em>}</li>
-        </ol>
-        {p.arbolito && p.listo && (mo.agua > 0
-          ? <div className="mb-riego">
-              <p>Pasaron dos noches: ¡ya puedes regarlo! Usa 1 💧 (tienes {mo.agua}).</p>
-              {p.retoUrl && <button type="button" className="mb-btn" onClick={() => mbOpen(mbRiegoHref(student, isla.mod, p, 'reto'))}>🎯 Reto del tema · 5 preguntas tipo examen</button>}
-              <button type="button" className={'mb-btn ' + (p.retoUrl ? 'o' : '')} onClick={() => mbOpen(mbRiegoHref(student, isla.mod, p, 'completa'))}>🌊 Repasar la práctica completa{p.retoUrl ? '' : ' · ' + mbPaso(p.tema.tr, pasos.length - 1, pasos.length).k}</button>
-            </div>
-          : <div className="mb-nowater"><span>💧 <b>No tienes agua para regar.</b> Consigue agua practicando una lectura, una escucha o tu Quizlet: cada una te da 1 💧.</span><button type="button" className="mb-btn" onClick={() => setSheet('agua')}>Ver cómo conseguir agua</button></div>)}
-      </>;
-    }
-  }
-  const first = sig[0], ft = first ? ttl(first) : null;
-  const done = !isla.bloqueada && isla.parcelas.length && isla.parcelas.every(x => x.flor);
-  return (
-    <main className="mb" data-tut="bosque">
-      <div className="mb-h"><h2>🌳 Mi bosque</h2><button type="button" className={'mb-w' + (mo.agua ? '' : ' empty')} title="Tu agua" onClick={() => { setCur(iActual); setSheet('agua'); }}>💧 {mo.agua}</button></div>
-      <div className="mb-eco">
-        <div className="mb-mods">{mo.islas.map((x, i) => <button key={i} type="button" className={(i === ci ? 'on ' : '') + (x.bloqueada ? 'lk' : '')} title={x.eco.n} aria-label={x.eco.n} onClick={() => { setCur(i); setSel(-1); setSheet(null); }}>{x.eco.e}{x.actual && <i>Ahora</i>}</button>)}</div>
-        <span className="mb-econ">{isla.eco.n} <small>{isla.proximamente ? 'próximamente' : (isla.mod.emoji ? isla.mod.emoji + ' ' : '') + isla.mod.name}{esActual ? ' · tu módulo actual' : ''}{isla.bloqueada && !isla.proximamente ? ' · 🔒' : ''}</small></span>
-      </div>
-      <div className="mb-scene" style={{ background: skyOf(ECO_ART[isla.eco.k], isla.parcelas.length ? isla.parcelas.filter(x => x.flor).length / isla.parcelas.length : 0, isla.bloqueada) }}
-        onClick={e => { const t = e.target.closest && e.target.closest('[data-i]'); if (t) { setSel(+t.getAttribute('data-i')); setFresh(false); setSheet('p'); } }}
-        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { const t = e.target.closest && e.target.closest('[data-i]'); if (t) { e.preventDefault(); setSel(+t.getAttribute('data-i')); setFresh(false); setSheet('p'); } } }}>
-        <svg viewBox={(typeof window !== 'undefined' && window.innerWidth < 600) ? '70 45 500 390' : '0 0 640 470'} role="img" aria-label={'Isla del ' + isla.eco.n} dangerouslySetInnerHTML={{ __html: svg }} />
-        {toast && <div className="mb-toast">{toast}</div>}
-        {sheetEl && <div className="mb-sheet"><button type="button" className="mb-x" aria-label="Cerrar" onClick={() => { setSheet(null); setSel(-1); setFresh(false); }}>✕</button>{sheetEl}</div>}
-      </div>
-      <div className="mb-next">
-        {isla.bloqueada ? <><span className="ic">🔒</span><span className="tx"><b>{isla.proximamente ? 'Este ecosistema llegará con un módulo nuevo.' : 'Se abre cuando llegues a este módulo.'}</b></span></>
-          : !esActual ? <><span className="ic">{done ? '🌈' : '🌱'}</span><span className="tx"><b>{done ? 'Lleno de vida. Toca un árbol para leer su frase.' : 'Toca una parcela para ver sus pasos.'}</b></span></>
-          : ft ? <><span className="ic">{ft.ico}</span><span className="tx"><small>Lo que sigue</small><b>{ft.b}</b>{sig.length > 1 && <button type="button" className="more" onClick={() => setSheet('todo')}>Ver todo lo que sigue ({sig.length})</button>}</span>{ft.bt && <button type="button" className={'mb-go ' + ft.cls} onClick={() => act(first)}>{ft.bt}</button>}</>
-          : <><span className="ic">🌈</span><span className="tx"><b>¡Tu bosque está lleno de vida! Todos sus temas están listos para el examen.</b></span></>}
-      </div>
-      {onBack && <button type="button" className="back-btn back-panel" onClick={onBack} style={{ justifySelf: 'start' }}>← Volver al inicio</button>}
-    </main>
-  );
-}
+  const act = isla.actual, P = isla.parcelas, sed = act ? mo.regar : mo.regar.filter(o => o.isla === isla), n = sed.length, espera = P.some(p => p.arbolito && !p.listo), so = isla.sol, ex = act ? mbExamen(student, isla) : null;
+  const cr = P.find(p => p.hechos > 0 && !p.flor && !p.arbolito), nueva = P.find(p => !p.hechos && !p.flor), story = mbStory(isla.mod), hizo = mo.regadas > 0 || mo.sembradas > 0;
+  const Bt = { story: ['📗 Leer una story', () => mbIr(student, isla.mod, story)], riego: [`💧 Regar ${n > 1 ? n + ' plantas' : 'ahora'}`, () => mbRegar(student, sed)], prac: ['✏️ Practicar otra cosa', () => jIr('practica')] };
+  let tx, bs;
+  if (!act && isla.llena) { if (!so) { tx = 'Este bosque sigue vivo, pero le falta sol.'; bs = [['📗 Leer una story de este módulo', Bt.story[1]]]; } else if (!isla.radiante) { tx = '¡Salió el sol! Con 1 o 2 ejercicios de este módulo brillará más.'; bs = [['✏️ Repasar un tema', () => mbIr(student, isla.mod, P[0].tema.tr)]]; } else { tx = '¡Míralo! Está radiante porque volviste a cuidarlo.'; bs = [['Volver a mi módulo', () => setCur(null)]]; } }
+  else if (!so && story) { tx = hizo ? 'Tus plantas crecen, pero sin sol están débiles.' : 'Primero, el sol. Toda planta lo necesita para crecer fuerte.'; bs = n ? [Bt.story, Bt.riego] : [Bt.story]; }
+  else if (n) { tx = n > 1 ? `${n} plantas tienen sed.` : `«${sed[0].p.tema.nombre}» tiene sed.`; bs = [Bt.riego]; }
+  else if (cr) { tx = `«${cr.tema.nombre}» crece con cada ejercicio.`; bs = [['✏️ Seguir con este tema', () => mbIr(student, isla.mod, cr.siguiente)]]; }
+  else if (nueva && mo.semillas === 0) { tx = 'Hoy ya sembraste 2 temas. Mañana puedes sembrar 2 más.'; bs = [Bt.prac]; }
+  else if (nueva) { tx = `Te toca sembrar «${nueva.tema.nombre}».`; bs = [['📘 Leer su resumen', () => mbIr(student, isla.mod, nueva.siguiente)]]; }
+  else if (mo.sed.length) { tx = `Ya regaste ${B.MAX_RIEGOS} plantas hoy. Las demás beben mañana.`; bs = [Bt.prac]; }
+  else if (espera) { tx = 'Tus plantas ya bebieron. Vuelve mañana.'; bs = [Bt.prac]; }
+  else { tx = '¡Tu bosque está completo!'; bs = [['🎓 Ver mi examen', () => jIr('exam')]]; }
+  const est = p => p.flor ? '🌸 Florecida' : p.listo ? `💧 Riego ${p.riegos + 1}/3` : p.arbolito ? 'Riego mañana' : p.hechos ? `Paso ${p.hechos} de ${p.pasos}` : act && mo.semillas === 0 ? '🌙 Mañana' : 'Por sembrar';
+  const colsN = pc ? 4 : 3, top = pc ? 190 : 168, w = pc ? 98 : 88, ani = Z.a.slice(0, isla.animales), hoyS = mo.semillas == null ? 'Siembra cuando quieras' : mo.semillas === 2 ? 'Hoy puedes sembrar 2 temas' : mo.semillas ? 'Hoy puedes sembrar 1 tema más' : 'Mañana siembras 2 más';
+  const abre = v => { setMsg(''); setVen(v); }, cierra = () => setVen(null);
+  const Ven = ({ t, children }) => <JVentana student={student} titulo={t} onClose={cierra}><div className="mbq">{children}</div></JVentana>;
 
-/* 🏠 Tarjeta de Inicio: solo si hay algo que hacer en el bosque */
-function BosqueHomeCard({ student, onGo }) {
-  const B = window.JUCUM_BOSQUE;
-  React.useEffect(() => { try { if (B && B.aplica(student)) B.avisar(student); } catch (e) {} }, []);
-  if (!B || !B.aplica(student)) return null;
-  mbCss();
-  let o = null;
-  try { o = B.siguientes(B.modelo(student)).filter(x => x.tipo === 'regar' || x.tipo === 'agua' || x.tipo === 'seca')[0] || null; } catch (e) {}
-  if (!o) return null;
-  const t = o.p.tema;
-  const txt = o.tipo === 'regar' ? ['💧', `¡Tu planta ya se puede regar! · T${t.num} ${t.nombre}`, 'Riégala con el reto del tema y haz que florezca 🌸']
-    : o.tipo === 'agua' ? ['💧', `T${t.num} ${t.nombre} está lista para regar`, 'Consigue agua: lee, escucha o repasa vocabulario (1 💧 por actividad)']
-    : ['💧', `T${t.num} ${t.nombre} necesita ser regada`, `Llevas ${o.p.diasSin} días sin practicarlo: haz el siguiente paso para que vuelva a crecer`];
-  return <div className="mb-home"><span className="ic">{txt[0]}</span><span className="tx"><b>{txt[1]}</b><small>{txt[2]}</small></span><button type="button" className="mb-go w" onClick={onGo}>Ir a Mi bosque</button></div>;
+  let V = null;
+  if (ven && ven.k === 'p') {
+    const i = P.findIndex(p => p.tema.tr.id === ven.p), p = P[i], np = Z.p.length, k = i % np, E = Z.p[k];
+    if (p && p.flor) { const f = Math.max(0, P.slice(0, i + 1).filter((z, x) => x % np === k && z.flor).length - 1); V = Ven({ t: ven.nueva ? '🌸 ¡Tu planta floreció!' : p.tema.nombre, children: <>
+      <div className="fic"><MbPlanta e={7} sp={i} w={130} b={b} /><div><small>{ven.nueva ? p.tema.nombre : 'Tu planta es'}</small><b>{E[1]}</b><i>{E[2]}</i></div></div><MbDato key={'d' + i} d={E[3][f % E[3].length]} pre={pre} /><MbFrase key={'f' + i} t={p.tema} pre={pre} />
+      <button type="button" className="go" onClick={() => abre({ k: 'cam', b: isla.idx })}>📓 Mi cuaderno de campo</button></> }); }
+    else if (p) { const Fi = (y, e, a, z) => <div className={y ? 'ok' : ''}><i>{e}</i><span>{a}<small>{z}</small></span></div>, np2 = p.pasos - 1; V = Ven({ t: p.tema.nombre, children: <>
+      <div className="fic"><MbPlanta e={p.vis} sp={i} w={118} b={b} /><div><small>{p.hechos ? 'Está creciendo' : 'Aquí crecerá'}</small><b>{p.hechos > 1 ? E[1] : 'Una planta del Perú'}</b></div></div>
+      <div className="lst">{Fi(p.hechos > 0, '🌰', 'La semilla', 'Termina el resumen')}{Fi(p.arbolito, '🌿', 'Crece', `Aprueba sus ${np2} ejercicios`)}{Fi(false, '💧', `Riegos: ${p.riegos} de 3`, 'Un repaso corto por día')}{Fi(so, '☀️', so ? 'Está fuerte: tiene sol' : 'Está débil: le falta sol', 'Una story le da sol por 2 días')}</div>
+      {p.listo && sed.some(o => o.p === p) ? <button type="button" className="go" onClick={() => mbRegar(student, sed.filter(o => o.p === p))}>💧 Regar ahora</button>
+        : p.listo ? <p className="hz">Hoy ya regaste {B.MAX_RIEGOS} plantas. Esta bebe mañana.</p>
+        : p.arbolito ? <p className="hz">{p.porque === 'intentos' ? 'Ya usaste tus 2 intentos de hoy. Mañana puedes volver a intentarlo.' : 'Mañana puedes regarla.'}</p>
+        : !p.hechos && act && mo.semillas === 0 ? <p className="hz">🌙 Hoy ya sembraste 2 temas. Este se abre mañana, así lo aprendes con calma.</p>
+        : <button type="button" className="go" onClick={() => mbIr(student, isla.mod, p.siguiente)}>{p.hechos ? '✏️ Seguir con este tema' : '📘 Leer su resumen'}</button>}</> }); }
+  } else if (ven && ven.k === 'sol') V = Ven({ t: 'Primero, el sol', children: <>
+    <div className="dst"><div className="no"><span><em className="pal"><MbPlanta e={6} sp={1} w={74} b={b} /></em></span><b>Solo ejercicios ☁️</b><p>Tu inglés crece, pero débil.</p></div><div className="si"><span><MbPlanta e={7} sp={1} w={74} b={b} /></span><b>Ejercicios y stories ☀️</b><p>Tu inglés crece fuerte.</p></div></div>
+    <div className="ecu"><b>📗 1 story</b><i>=</i><b>☀️ 2 días de sol</b></div>{story && <button type="button" className="go" onClick={Bt.story[1]}>📗 Leer una story</button>}</> });
+  else if (ven && ven.k === 'fic') { const { g, i: k, b: bi } = ven, q = mbCC(mbBio(bi))[g][k], nn = mbHay(mo.islas[bi], mbBio(bi), g, k), bb = mbBio(bi);
+    const comparte = () => { const F = window.JUCUM_FORUM, d = q[3][Math.max(0, nn - 1)]; try { F.createPost(student.group, { authorId: student.id, authorName: student.fullName, authorRole: 'student', title: '🌎 ' + q[0], body: d[0] + '\n\n' + d[1], mediaUrl: null, mediaKind: null }); setMsg('ok'); } catch (e) { setMsg('mal'); } };
+    V = Ven({ t: q[1], children: <><div className={'fic fic' + g}><MbImg g={g} k={k} w={g === 'p' ? 126 : 118} b={bb} v={1} /><div><b lang="en">{q[0]}</b><i>{q[2]}</i><small>{BIO[bb].e} {BIO[bb].n}</small></div></div>
+      {q[3].slice(0, nn).map((d, i) => <MbDato key={g + bi + k + i} d={d} pre={pre} />)}{nn < q[3].length && <p className="datx">🔒 Haz florecer otra planta de esta especie y descubre algo más.</p>}
+      {msg === 'ok' ? <p className="hz" role="status">✓ Se publicó en el Foro de tu grupo.</p> : msg === 'conf' ? <><p className="hz">Tu grupo verá este dato con tu nombre. ¿Lo publicas?</p><button type="button" className="go" onClick={comparte}>Sí, publicar</button><button type="button" className="lk" onClick={() => setMsg('')}>No, volver</button></> : window.JUCUM_FORUM && student.group && !(window.JUCUM_FORUM.isMuted && window.JUCUM_FORUM.isMuted(student.id)) ? <button type="button" className="go" onClick={() => setMsg('conf')}>Compartir en el Foro</button> : null}
+      <button type="button" className="lk" onClick={() => abre({ k: 'cam', b: bi })}>Ver mi cuaderno de campo</button></> }); }
+  else if (ven && ven.k === 'cam') { const G = [['p', 'Plantas'], ['a', 'Animales'], ['l', 'Lugares']], cu = i => G.reduce((a, [g]) => a + mbCC(mbBio(i))[g].filter((_, k) => mbHay(mo.islas[i], mbBio(i), g, k)).length, 0), L = mo.islas.slice(0, BIO.length), X = L[ven.b] || isla, xi = X.idx, xb = mbBio(xi), T = G.reduce((a, [g]) => a + mbCC(xb)[g].length, 0);
+    V = Ven({ t: 'Mi cuaderno de campo', children: <><p>Un viaje por el Perú: cada módulo es un lugar distinto. Ya descubriste <b>{L.reduce((a, x) => a + cu(x.idx), 0)}</b> tesoros.</p>
+      <div className="cbi">{L.map(x => <button type="button" key={x.idx} className={x === X ? 'on' : ''} onClick={() => abre({ k: 'cam', b: x.idx })}><i>{x.bloqueada ? '🔒' : BIO[mbBio(x.idx)].e}</i>{BIO[mbBio(x.idx)].n}</button>)}</div>
+      <div className="cbh" style={{ backgroundImage: mbFondo(xb) }}><span><b>{BIO[xb].n}</b>{BIO[xb].l}</span></div>
+      {X.bloqueada ? <p className="datx">🔒 Llegas a este lugar con el módulo «{X.mod.name}».</p> : <><p>Llevas <b>{cu(xi)} de {T}</b>. Las plantas se descubren al florecer, y los animales, con las actividades Extra.</p>
+        {G.map(([g, t]) => <React.Fragment key={g}><h4>{t}</h4><div className={'cmpo ' + (mbCC(xb)[g].length % 3 ? 'cm2' : 'cm3')}>{mbCC(xb)[g].map((q, k) => { const y = mbHay(X, xb, g, k); return <button type="button" key={k} disabled={!y} className={y ? '' : 'nov'} aria-label={y ? q[1] : 'Por descubrir'} onClick={() => abre({ k: 'fic', g, i: k, b: xi })}><MbImg g={g} k={k} w={g === 'p' ? 62 : 58} b={xb} v={1} /><b>{y ? q[1] : '¿?'}</b></button>; })}</div></React.Fragment>)}</>}</> }); }
+  else if (ven && ven.k === 'ex' && ex) V = Ven({ t: 'Qué necesitas para dar tu examen', children: <><p><b>Llevas {ex.n - ex.falta.length} de {ex.n} plantas florecidas.</b> Con todas, completas las prácticas de tu módulo.</p>
+    <div className="lst"><div className={ex.sinTerminar.length ? '' : 'ok'}><i>✏️</i><span>Ejercicios<small>{ex.tarde ? 'Cuanto antes' : 'Hasta el ' + ex.lim}</small></span></div><div><i>💧</i><span>Riega 3 días<small>Un repaso corto por día</small></span></div><div><i>🎓</i><span>Tu examen<small>{ex.dia}</small></span></div></div>
+    {ex.sinTerminar.length > 0 && <><h4>Te falta terminar</h4><div className="chf">{ex.sinTerminar.map(p => <span key={p.tema.tr.id}>{p.tema.nombre}</span>)}</div></>}<p className="rojo">Si no llegas a tu apto antes del examen, esperarías otra fecha.</p>
+    <button type="button" className="go" onClick={() => jIr('practica')}>Ir a mi práctica</button><button type="button" className="lk" onClick={() => jIr('mensajes')}>Escribir a mi teacher</button></> });
+
+  return <div className={'j2 cu' + (pc ? ' pc' : '')} data-l={student.level}><div className="j2ini j2pag" style={pc ? { maxWidth: 860 } : undefined}><main className="mbq" data-tut="bosque">
+    {ex && <div className="avx"><b>⚠️ Tu examen es el {ex.dia} y {ex.falta.length === 1 ? 'te falta 1 planta por florecer' : `te faltan ${ex.falta.length} plantas por florecer`}.</b><p>{ex.tarde ? 'Termina cuanto antes y cuéntale a tu teacher cómo vas.' : ex.sinTerminar.length ? `Termina sus ejercicios hasta el ${ex.lim}. Si no, puede que no llegues a darlo.` : 'Riégalas todos los días para llegar a tiempo.'}</p><button type="button" className="go" onClick={() => abre({ k: 'ex' })}>¿Qué significa esto?</button></div>}
+    <div className="ec">{mo.islas.map((x, i) => <button type="button" key={i} className={x === isla ? 'on' : x.bloqueada ? 'cerr' : ''} aria-label={`${x.mod.name}: ${BIO[mbBio(i)].n}${x.bloqueada ? ', cerrado' : ''}`} aria-pressed={x === isla} onClick={() => x.bloqueada ? abre({ k: 'cam', b: i }) : setCur(i === ia ? null : i)}>{x.bloqueada ? '🔒' : BIO[mbBio(i)].e}</button>)}</div>
+    <div className="acb"><JHtml tag="span" className="lil" h={JUI().tira('p03-lillibella-bosque', 112, 'Lillibella')} /><div><b aria-live="polite">{tx}</b>{bs.map(([t, f], i) => <button type="button" key={t} className={'go' + (i ? ' go2' : '')} onClick={f}>{t}</button>)}</div></div>
+    <div className={'esc' + (so ? ' so' : '') + (isla.radiante ? ' rd' : '')} style={{ '--t': top + 'px', '--gr': Z.g, '--bg': mbFondo(b) }}>
+      <span className="esf" aria-hidden="true"></span><button type="button" className="cerb" aria-label={Z.s[0][1]} onClick={() => abre({ k: 'fic', g: 'l', i: 0, b: isla.idx })}></button>
+      <button type="button" className="sol" aria-label={so ? 'Hay sol' : 'Falta el sol'} onClick={() => abre({ k: 'sol' })}><img src={`${IMG}b-${so ? 'sol' : 'nube'}.webp`} alt="" /></button>
+      <div className="sml"><b>{isla.mod.emoji} {isla.mod.name}</b><span>{isla.llena ? '🌸 Bosque completo' : act ? hoyS : '🌱 Aún puede crecer'}</span></div><span className="lgb">{Z.e} {Z.n} · {Z.l.split(', ').pop()}</span>
+      <button type="button" className="cuab" aria-label="Mi cuaderno de campo" onClick={() => abre({ k: 'cam', b: isla.idx })}>📓</button>
+      {ani.map((q, i) => <button type="button" key={i} className={'an an' + q[4]} aria-label={q[1]} onClick={() => { mbDi(q[0]); abre({ k: 'fic', g: 'a', i, b: isla.idx }); }}><img src={mbAni(b, i)} alt="" /></button>)}
+      <div className="plg2" style={{ gridTemplateColumns: `repeat(${colsN},1fr)` }}>{P.map((p, i) => <button type="button" key={p.tema.tr.id} className={'ptl2 ' + (p.flor ? 'ok' : p.listo ? 'ag' : '') + (pop[i] === 'ya' ? ' pop' : '')} onClick={() => abre({ k: 'p', p: p.tema.tr.id })}>{typeof pop[i] === 'number' && p.riegos > 0 && <span className="can" aria-hidden="true"><img src={IMG + 'b-regadera.webp'} width="84" alt="" /><i></i><i></i><i></i><i></i></span>}<MbPlanta e={typeof pop[i] === 'number' ? pop[i] : p.vis} sp={i} w={w} b={b} d={+(i * .37 % 1.6).toFixed(2)} /><b>{p.tema.nombre}</b><small>{est(p)}</small></button>)}</div>
+    </div>
+    {V}
+  </main></div></div>;
 }
 window.MiBosque = MiBosque;
-window.BosqueHomeCard = BosqueHomeCard;
-
 })();

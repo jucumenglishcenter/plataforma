@@ -317,7 +317,7 @@
      * part = 95 va en la banda reservada (>=90) que las vistas de historias y
      * audios ya filtran, así que no ensucia ningún reporte. */
     function pushGateAnchor(part, ts, score) {
-      if (demo || exam || part != null || !uid || !ensureSb()) return;
+      if (demo || exam || part != null || !uid || /^riego/.test(actId) || !ensureSb()) return;
       sb.from('activity_parts').upsert({
         user_id: uid, module_id: modId, activity_id: actId, part: 95,
         score: (score == null ? null : score), minutes: 0,
@@ -325,6 +325,7 @@
       }, { onConflict: 'user_id,module_id,activity_id,part' }).then(function () {}, function () {});
     }
     function gateLeftMs(part) {
+      if (/^riego/.test(actId)) return 0;   // RIEGO-V1: las preguntas cambian en cada intento, no hay nada que memorizar
       var a = gradeAnchor();
       if (!a || !a.ts) return 0;
       if (String(a.part) !== String(part == null ? null : part)) return 0;   // otra parte = otro ejercicio
@@ -917,7 +918,7 @@
     // 🕐 Recordatorio al reabrir un material CON nota: si hay un intento registrado
     // hace <30 min avisa desde el inicio cuándo podrá cambiar la nota; si ya pasó
     // la ventana y estaba desaprobado, anima ("este intento SÍ cuenta").
-    if (!demo && !IS_STORY && !exam && !/summary|quizlet/.test(KIND)) setTimeout(function () {
+    if (!demo && !IS_STORY && !exam && !window.JUCUM_RIEGO_PAG && !/summary|quizlet/.test(KIND)) setTimeout(function () {
       if (!ensureSb()) return;
       sb.from('progress').select('score,completed_at').eq('user_id', uid).eq('module_id', modId).eq('activity_id', actId).maybeSingle().then(function (r) {
         var row = r && r.data; if (!row || row.score == null) return;
@@ -1009,6 +1010,7 @@
     }
     function showResultCard(pct, statusMsg, hasScore, lowStakes) {
       if (exV4) return;
+      if (window.JUCUM_RIEGO_PAG) { try { window.dispatchEvent(new CustomEvent('jucum:guardado', { detail: { sin: /Sin internet/.test(statusMsg || '') } })); } catch (e) {} return; }   // RIEGO-V1: esa página muestra su propio resultado
       var m = jecMotivation(pct);
       var needRetry = hasScore && pct < PASS_MARK && !lowStakes;
       var retryHtml = needRetry ? '<div style="font-size:13px;font-weight:800;color:#92510F;background:#FFF3D6;border:1.5px solid #F0C66B;border-radius:12px;padding:11px 13px;margin-bottom:14px;line-height:1.5;">🔁 Necesitas <b>75% o más</b> de respuestas correctas para aprobar. Revisa el feedback y <b>vuelve a realizar la actividad</b> para completarla. 🕐 Ojo: tu nota se actualiza recién <b>media hora después</b> de este intento — usa ese tiempo para repasar.</div>' : '';

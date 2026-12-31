@@ -2789,6 +2789,9 @@ function getActivityLock(student, mod, a, progress) {
   const sumQ = sum || null;
   if (a.open === true) return { ...open, sum: sumQ };
   if (mode === 'custom' && (gs.unlockedActivities || []).includes(`${mod.id}:${a.id}`)) return { ...open, sum: sumQ };
+  /* 🌰 BOSQUE-V2: 2 temas nuevos por día; el tercero se abre mañana (bosque.js: no aplica a lo que asigna el teacher) */
+  const BQ = window.JUCUM_BOSQUE;
+  if (BQ && BQ.esperaManana && BQ.esperaManana(student, mod, a, comp)) return { locked: true, prev: null, manana: true, low: false, need: 0, sum: sumQ, msg: '🌙 Hoy ya sembraste 2 temas nuevos. Este se abre mañana' };
   const FX = window.JUCUM_EXAMFLOW;
   const vis = (mod.activities || []).filter(x => {
     if (isExtraAct(x)) return false;   // ACTIVIDADES-EXTRA-V1: una extra nunca es «la anterior»

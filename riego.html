@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Regar mi planta · JUCUM English Center</title>
+<!-- RIEGO-V1 (31-dic-2026): repaso corto con el que se riega una planta de Mi bosque.
+     ?t=<última práctica del tema>&n=<1|2|3>&l=<p|a1|a2>&im=<dibujo>&e=<etapa>  + los datos de siempre de jucum-connect.js -->
+<link rel="icon" href="logo-jucum.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap">
+<style>
+:root{--lv:#2196f3;--li:#04203f;--l2:#bfe3ff;--deep:#08336b;--sky:#d8efff}
+[data-l=p]{--lv:#f9a825;--li:#3a2400;--l2:#ffe5ad;--deep:#7a4a00;--sky:#fff3d6}
+[data-l=a2]{--lv:#2ea84b;--li:#04260e;--l2:#bcf0c8;--deep:#0b4a1f;--sky:#d6f7de}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sky);color:#14213d;font:700 17px/1.45 Nunito,system-ui,sans-serif;min-height:100vh}
+button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,textarea:focus-visible{outline:3px solid #14213d;outline-offset:2px}
+header{background:var(--lv);color:var(--li);display:flex;align-items:center;gap:10px;padding:10px 14px;position:sticky;top:0;z-index:5}
+header button{width:44px;height:44px;border-radius:50%;background:#fff;color:#14213d;font-size:20px;flex:none}
+header div{flex:1;min-width:0}header b{font:600 18px/1.15 Fredoka,sans-serif;display:block}header span{font-size:14px}
+.pip{display:flex;gap:6px;margin-top:6px}.pip i{flex:1;height:9px;border-radius:9px;background:#ffffff80}.pip .y{background:#1f9d3f}.pip .n{background:#ff8a1f}.pip .a{background:#fff}
+main{max-width:640px;margin:0 auto;padding:18px 16px 96px;display:grid;gap:14px}
+.c{background:#fff;border-radius:22px;padding:18px}
+h1,h2{font:600 26px/1.15 Fredoka,sans-serif;margin:0;text-wrap:balance}p{margin:0}
+.tag{display:inline-block;background:var(--l2);color:var(--deep);border-radius:12px;padding:3px 12px;font-weight:800;font-size:15px}
+.con{font-weight:800;margin:10px 0 12px}
+.go{display:block;width:100%;min-height:54px;border-radius:18px;background:#14213d;color:#fff;font:600 19px Fredoka,sans-serif;padding:8px 18px}.go:disabled{opacity:.4;cursor:default}
+.go.g2{background:var(--l2);color:var(--deep)}.lk{background:none;min-height:48px;font-weight:800;text-decoration:underline;width:100%}
+.say{display:flex;gap:10px;margin-bottom:12px}.say button{flex:1;min-height:56px;border-radius:18px;background:var(--lv);color:var(--li);font:600 18px Fredoka,sans-serif}.say .s{flex:none;padding:0 16px;background:var(--l2);color:var(--deep)}
+.txt{background:#fff8e4;border-radius:16px;padding:14px;font-size:18px;margin-bottom:12px}.ask{font:600 20px/1.25 Fredoka,sans-serif;margin-bottom:10px}
+.op{display:grid;gap:9px}.op button,.sg button,.no{min-height:54px;border-radius:16px;background:#eef3fa;padding:10px 15px;text-align:left;font-weight:800;border:3px solid transparent;width:100%}
+.sg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.sg button{width:auto;font-size:18px}.no{text-align:center}
+.on{border-color:#14213d!important;background:var(--l2)!important}.ok{background:#c9f2d3!important;border-color:#1f9d3f!important}.mal{background:#ffe3cc!important;border-color:#ff8a1f!important}
+.cue{background:#fff8e4;border-radius:14px;padding:11px 14px;margin-bottom:10px;font-size:18px}
+.li{min-height:62px;border-radius:16px;border:3px dashed #b9c6da;padding:8px;display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.fi{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.fi button,.li button{min-height:46px;border-radius:14px;background:#fff;border:2px solid #b9c6da;padding:6px 14px;font-weight:800;font-size:18px}.li button{background:var(--l2);border-color:var(--lv)}.us{visibility:hidden}
+textarea{width:100%;min-height:86px;border-radius:16px;border:3px solid #b9c6da;padding:12px;font:700 18px Nunito,sans-serif;color:#14213d;resize:vertical;margin:10px 0 12px}
+.par{display:grid;gap:7px}.par div{background:#fff8e4;border-radius:14px;padding:10px 14px;font-size:18px}
+.fb{border-radius:18px;padding:13px 15px;margin:14px 0 12px;background:#d9f7e0}.fb.x{background:#ffeedd}.fb b{font:600 19px Fredoka,sans-serif;display:block}.fb em{display:block;font-style:normal;font-weight:800;margin-top:5px}
+.fin{text-align:center;display:grid;gap:12px;justify-items:center}
+.esc{width:100%;height:250px;border-radius:20px;background:linear-gradient(#8fdcff 0 58%,#6fcb6a 58%);position:relative;overflow:hidden;display:grid;place-items:end center;padding-bottom:14px}
+.pl{width:150px;height:187px;background-size:800% 100%;background-position:calc(var(--e)*100%/7) 0;transform-origin:50% 90%}
+.pop{animation:pop .8s cubic-bezier(.3,1.7,.5,1)}@keyframes pop{0%{transform:scale(.7)}55%{transform:scale(1.18)}100%{transform:none}}
+.can{position:absolute;left:calc(50% - 128px);top:14px;width:104px;animation:can 1.7s ease-in-out both}@keyframes can{0%{opacity:0;transform:translate(-24px,-14px)}20%{opacity:1;transform:none}40%,85%{opacity:1;transform:rotate(20deg)}100%{opacity:0}}
+.go1{position:absolute;left:calc(50% - 26px);top:92px;width:9px;height:14px;border-radius:50% 50% 50% 50%/65% 65% 40% 40%;background:#2fa8ff;opacity:0;animation:gt .55s linear .6s 2}.go1:nth-of-type(2){margin-left:14px;animation-delay:.72s}.go1:nth-of-type(3){margin-left:28px;animation-delay:.84s}@keyframes gt{0%{opacity:1}100%{opacity:0;transform:translateY(90px)}}
+.pt{display:flex;gap:8px;justify-content:center;font-size:26px}.pt i{font-style:normal;filter:grayscale(1);opacity:.35}.pt .y{filter:none;opacity:1}
+.br{position:relative;width:100%;height:14px;border-radius:9px;background:#e6ebf3}.br i{display:block;height:100%;border-radius:9px;background:#ff9d2e}.br u{position:absolute;left:80%;top:-4px;width:4px;height:22px;border-radius:3px;background:#14213d}
+.gu{font-size:15px;min-height:22px}
+@media(prefers-reduced-motion:reduce){.can,.go1,.pop{animation:none}.can,.go1{display:none}}
+</style>
+</head>
+<body>
+<header><button type="button" id="x" aria-label="Volver a Mi bosque">✕</button><div><b id="ht"></b><div class="pip" id="pp" aria-hidden="true"></div></div></header>
+<main id="m"></main>
+<script>
+(function () {
+'use strict';
+var Q = new URLSearchParams(location.search), T = Q.get('t') || '', N = Math.max(1, Math.min(3, +Q.get('n') || 1)), LV = { p: 'p', a1: 'a1', a2: 'a2' }[Q.get('l')] || 'a1', EN = LV === 'a2', IM = /^p-[a-z0-9]+$/.test(Q.get('im') || '') ? Q.get('im') : 'p-orq', ET = Math.max(1, Math.min(6, +Q.get('e') || 4)), UID = Q.get('jucum_uid') || 'demo', MOD = Q.get('jucum_mod') || '';
+document.body.dataset.l = LV; if (EN) document.documentElement.lang = 'en';
+var B = 'assets/j2/', $ = function (i) { return document.getElementById(i); }, tx = function (es, en) { return EN ? en : es; };
+var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+var shuf = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+var lee = function (k) { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) { return {}; } }, pon = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+var hoy = function () { return new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10); };
+var cola = []; try { cola = JSON.parse(sessionStorage.getItem('jucum_riego_q') || '[]') || []; } catch (e) {}
+function volver() { try { sessionStorage.removeItem('jucum_riego_q'); } catch (e) {} location.href = './?ir=bosque'; }
+$('x').onclick = volver;
+
+/* revisar lo que escribe: sin mayúsculas, puntuación ni contracciones; «(a|b)» = variantes */
+var CO = [[/\bcan't\b/g, 'can not'], [/\bcannot\b/g, 'can not'], [/\bwon't\b/g, 'will not'], [/\b(\w+)n't\b/g, '$1 not'], [/\bi'm\b/g, 'i am'], [/\b(he|she|it|that|there|what|who)'s\b/g, '$1 is'], [/\b(\w+)'re\b/g, '$1 are'], [/\b(\w+)'ll\b/g, '$1 will'], [/\b(\w+)'ve\b/g, '$1 have'], [/\b(\w+)'d\b/g, '$1 would']];
+function norm(s) { s = String(s || '').toLowerCase().replace(/[’‘`´]/g, "'"); CO.forEach(function (c) { s = s.replace(c[0], c[1]); }); return s.replace(/(\w)'s\b/g, '$1 is').replace(/[^a-z0-9áéíóúñü' ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function abre(p) { var m = p.match(/\(([^()]*)\)/); if (!m) return [p]; var o = []; m[1].split('|').forEach(function (a) { o = o.concat(abre(p.slice(0, m.index) + a + p.slice(m.index + m[0].length))); }); return o; }
+function exacto(x) { return String(x || '').replace(/[’‘`´]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').replace(/\s([.,?!;:])/g, '$1').trim(); }
+function acepta(L, v, st) { var f = st ? exacto : norm, n = f(v); return L.some(function (a) { return abre(a).some(function (x) { return f(x) === n; }); }); }
+function primera(L) { return abre(L[0])[0].replace(/\s+/g, ' ').replace(/\s([.,?!])/g, '$1').trim(); }
+function habla(t, len) { try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = len ? .68 : LV === 'p' ? .8 : .9; speechSynthesis.speak(u); } catch (e) {} }
+
+var F = { L: ['🎧', 'Escucha y elige la respuesta.', 'Listen and choose the answer.'], R: ['📖', 'Lee y elige la opción correcta.', 'Read and choose the correct option.'], E: ['🔍', 'Toca la parte que tiene el error. Si todo está bien, elige «No tiene error».', 'Tap the part with the mistake. If it is all correct, choose “No mistake”.'], B: ['🧩', 'Ordena las fichas. Sobran algunas.', 'Put the tiles in order. Some are extra.'], J: ['✍️', 'Escribe una sola oración con las dos ideas.', 'Write one sentence with both ideas.'] };
+var TOP = (window.JUCUM_RIEGOS || {})[T], QS = [], cur = 0, bien = [], hecho = false, sel = null, TOT = N === 3 ? 5 : 3, guardado = 0;
+var KV = 'jucum_riego_vis_v1', KI = 'jucum_riego_int_v1', kt = UID + '|' + T, ki = UID + '|' + MOD + '|' + T;
+/* no se repite una pregunta mientras queden sin ver */
+function elige() {
+  var all = lee(KV), v = all[kt] || [], fs = N === 1 ? ['L', 'E', 'B'] : N === 2 ? ['R', 'J', shuf(['L', 'E', 'B'])[0]] : ['L', 'R', 'E', 'B', 'J'];
+  QS = fs.map(function (f) {
+    var c = TOP[f].map(function (_, i) { return f + i; }), nue = c.filter(function (x) { return v.indexOf(x) < 0; });
+    var x = nue.length ? shuf(nue)[0] : c.sort(function (a, b) { return v.lastIndexOf(a) - v.lastIndexOf(b); })[0]; v = v.filter(function (y) { return y !== x; }).concat(x); return { f: f, d: TOP[f][+x.slice(1)] };
+  });
+  all[kt] = v; pon(KV, all); cur = 0; bien = []; guardado = 0;
+}
+function barra() { var h = ''; for (var i = 0; i < TOT; i++) h += '<i class="' + (bien[i] === true ? 'y' : bien[i] === false ? 'n' : i === cur ? 'a' : '') + '"></i>'; $('pp').innerHTML = h; }
+var planta = function (e, c) { return '<span class="pl ' + (c || '') + '" id="pl" style="--e:' + e + ';background-image:url(' + B + IM + '.webp)" role="img" aria-label="' + tx('Tu planta', 'Your plant') + '"></span>'; };
+var nom = TOP ? TOP.n.replace(/^T\d+\s*·\s*/, '') : '';
+function inicio() {
+  $('ht').textContent = tx('Riego ', 'Watering ') + N + tx(' de 3', ' of 3'); barra();
+  $('m').innerHTML = '<div class="c fin"><div class="esc">' + planta(ET) + '</div><h1>' + esc(nom) + '</h1><p>' + (N === 3 ? tx('Es el último riego. Con 4 de 5 respuestas correctas, tu planta florece.', 'This is the last watering. Get 4 out of 5 right and your plant will bloom.') : tx('Responde 3 preguntas para regar tu planta.', 'Answer 3 questions to water your plant.')) + '</p><button type="button" class="go" id="g">' + tx('💧 Regar', '💧 Water it') + '</button></div>';
+  $('g').onclick = empieza;
+}
+function empieza() { elige(); muestra(); }
+function opciones(d) { return '<div class="op">' + shuf(d.o.map(function (_, i) { return i; })).map(function (i) { return '<button type="button" lang="en" data-o="' + i + '">' + esc(d.o[i]) + '</button>'; }).join('') + '</div>'; }
+function muestra() {
+  hecho = false; sel = null; barra();
+  var q = QS[cur], d = q.d, f = q.f, h = '<div class="c"><span class="tag">' + F[f][0] + ' ' + (cur + 1) + tx(' de ', ' of ') + TOT + '</span><p class="con">' + esc(d.c || tx(F[f][1], F[f][2])) + '</p>';
+  if (f === 'L') h += '<div class="say"><button type="button" id="o1">🔊 ' + tx('Escuchar', 'Listen') + '</button><button type="button" class="s" id="o2" aria-label="' + tx('Más lento', 'Slower') + '">🐢</button></div><div class="ask" lang="en">' + esc(d.q) + '</div>' + opciones(d);
+  if (f === 'R') h += '<div class="txt" lang="en">' + esc(d.txt) + '</div><div class="ask" lang="en">' + esc(d.q) + '</div>' + opciones(d);
+  if (f === 'E') h += '<div class="sg">' + d.p.map(function (s, i) { return '<button type="button" lang="en" data-s="' + i + '">' + esc(s) + '</button>'; }).join('') + '</div><button type="button" class="no" data-s="-1">' + tx('No tiene error', 'No mistake') + '</button>';
+  if (f === 'B') { q.fi = shuf(d.t.concat(d.x)); q.li = []; h += '<div class="cue">🇪🇸 ' + esc(d.cue) + '</div><div class="li" id="li"></div><div class="fi">' + q.fi.map(function (t, i) { return '<button type="button" lang="en" data-t="' + i + '">' + esc(t) + '</button>'; }).join('') + '</div>'; }
+  if (f === 'J') h += '<div class="par" lang="en">' + d.s.map(function (s) { return '<div>' + esc(s) + '</div>'; }).join('') + '</div><p style="margin-top:10px">' + tx('Usa: ', 'Use: ') + '<b class="tag" lang="en">' + esc(d.use) + '</b></p><textarea id="wr" aria-label="' + tx('Tu oración', 'Your sentence') + '" placeholder="' + tx('Escribe aquí', 'Write here') + '" autocomplete="off" spellcheck="false"></textarea>';
+  h += '<div id="fb">' + (f === 'L' || f === 'R' ? '' : '<button type="button" class="go" id="ck" disabled>' + tx('Comprobar', 'Check') + '</button>') + '</div></div>';
+  $('m').innerHTML = h; window.scrollTo(0, 0);
+  if (f === 'L') { $('o1').onclick = function () { habla(d.say); }; $('o2').onclick = function () { habla(d.say, 1); }; setTimeout(function () { habla(d.say); }, 350); }
+  document.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { var i = +b.dataset.o; document.querySelectorAll('[data-o]').forEach(function (z) { var o = +z.dataset.o; if (o === d.a) z.classList.add('ok'); else if (o === i) z.classList.add('mal'); }); dice(i === d.a, f === 'L' ? '🔊 ' + d.say : ''); }; });
+  document.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { sel = +b.dataset.s; document.querySelectorAll('[data-s]').forEach(function (z) { z.classList.toggle('on', z === b); }); $('ck').disabled = false; }; });
+  document.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { q.li.push(+b.dataset.t); linea(); }; });
+  if (f === 'J') $('wr').oninput = function () { $('ck').disabled = !this.value.trim(); };
+  if ($('ck')) $('ck').onclick = function () {
+    if (f === 'E') { document.querySelectorAll('[data-s]').forEach(function (z) { var s = +z.dataset.s; z.classList.remove('on'); if (s === d.bad) z.classList.add('ok'); else if (s === sel) z.classList.add('mal'); }); dice(sel === d.bad, d.bad >= 0 ? d.fix : ''); }
+    else dice(acepta(d.ans, f === 'B' ? q.li.map(function (i) { return q.fi[i]; }).join(' ') : $('wr').value, d.strict), primera(d.ans));
+  };
+}
+function linea() {
+  var q = QS[cur]; $('li').innerHTML = q.li.map(function (i, k) { return '<button type="button" lang="en" data-k="' + k + '">' + esc(q.fi[i]) + '</button>'; }).join('');
+  document.querySelectorAll('[data-t]').forEach(function (b) { b.classList.toggle('us', q.li.indexOf(+b.dataset.t) >= 0); });
+  document.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { if (hecho) return; q.li.splice(+b.dataset.k, 1); linea(); }; }); $('ck').disabled = !q.li.length;
+}
+function dice(ok, ex) {
+  if (hecho) return; hecho = true; bien[cur] = ok; barra(); var d = QS[cur].d;
+  document.querySelectorAll('.op button,.sg button,.no,.fi button,.li button,textarea').forEach(function (b) { b.disabled = true; });
+  $('fb').innerHTML = '<div class="fb ' + (ok ? '' : 'x') + '" role="status"><b>' + (ok ? tx('¡Muy bien!', 'Well done!') : tx('Casi. Mira por qué:', 'Not quite. Here is why:')) + '</b>' + esc(d.why) + (ex ? '<em lang="en">' + esc(ex) + '</em>' : '') + '</div><button type="button" class="go" id="nx">' + (cur < TOT - 1 ? tx('Siguiente', 'Next') : tx('💧 Ver mi planta', '💧 See my plant')) + '</button>';
+  $('nx').onclick = function () { cur++; if (cur < TOT) muestra(); else fin(); }; setTimeout(function () { var z = $('nx'); if (z) z.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 60);
+}
+function fin() {
+  try { speechSynthesis.cancel(); } catch (e) {}
+  var n = bien.filter(Boolean).length, pct = Math.round(n / TOT * 100), ok = N < 3 || pct >= 80, I = lee(KI), it = I[ki] && I[ki].d === hoy() ? I[ki].n : 0;
+  if (N === 3 && !ok) { I[ki] = { d: hoy(), n: ++it }; pon(KI, I); }
+  if (cola.length) { cola = cola.filter(function (u) { return u.indexOf('t=' + encodeURIComponent(T) + '&') < 0; }); try { sessionStorage.setItem('jucum_riego_q', JSON.stringify(cola)); } catch (e) {} }
+  var otra = !ok && it < 2, sig = cola[0], E2 = N === 3 ? 7 : Math.min(6, ET + 1);
+  barra();
+  var pts = '<div class="pt" role="img" aria-label="' + (ok ? N : 2) + tx(' de 3 riegos', ' of 3 waterings') + '">' + [1, 2, 3].map(function (i) { return '<i class="' + (i <= (ok ? N : 2) ? 'y' : '') + '">💧</i>'; }).join('') + '</div>';
+  $('m').innerHTML = ok
+    ? '<div class="c fin"><div class="esc">' + planta(ET) + '<img class="can" src="' + B + 'b-regadera.webp" alt=""><i class="go1"></i><i class="go1"></i><i class="go1"></i></div>' + pts + '<h2>' + (N === 3 ? tx('¡Tu planta floreció!', 'Your plant is in bloom!') : tx('¡Planta regada!', 'Plant watered!')) + '</h2><p>' + (N === 3 ? tx('Este tema ya es parte de tu inglés.', 'This topic is now part of your English.') : tx('Mañana puedes darle el riego ' + (N + 1) + '. Con el tercero, florece.', 'You can water it again tomorrow. It blooms after the third time.')) + '</p><p>' + tx('Acertaste ', 'You got ') + n + tx(' de ', ' out of ') + TOT + tx('.', '.') + '</p>'
+    : '<div class="c fin"><div class="esc">' + planta(ET) + '</div><h2>' + tx('Todavía no', 'Not yet') + '</h2><div class="br"><i style="width:' + pct + '%"></i><u></u></div><p>' + tx('Acertaste ' + n + ' de 5 y necesitas 4. ', 'You got ' + n + ' out of 5 and you need 4. ') + (otra ? tx('Tienes un intento más hoy, con otras preguntas.', 'You have one more try today, with different questions.') : tx('Mañana puedes intentarlo otra vez. No pierdes tus riegos.', 'You can try again tomorrow. You keep your waterings.')) + '</p>';
+  $('m').querySelector('.fin').insertAdjacentHTML('beforeend', '<p class="gu" id="gu" role="status">' + tx('Guardando…', 'Saving…') + '</p>' + (otra ? '<button type="button" class="go" id="ot">' + tx('Intentar otra vez', 'Try again') + '</button>' : sig ? '<button type="button" class="go" id="sg">' + tx('💧 Regar la siguiente', '💧 Water the next one') + '</button>' : '') + '<button type="button" class="' + (otra || sig ? 'lk' : 'go') + '" id="vo">' + tx('Volver a mi bosque', 'Back to my forest') + '</button>');
+  var bs = ['ot', 'sg', 'vo'].map($).filter(Boolean); bs.forEach(function (b) { b.disabled = true; });
+  if ($('ot')) $('ot').onclick = empieza; if ($('sg')) $('sg').onclick = function () { location.href = sig; }; $('vo').onclick = volver;
+  if (ok) setTimeout(function () { var p = $('pl'); if (p) { p.style.setProperty('--e', E2); p.classList.add('pop'); } }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1300);
+  var listo = function (m) { if (guardado) return; guardado = 1; var g = $('gu'); if (g) g.innerHTML = m; bs.forEach(function (b) { b.disabled = false; }); };
+  avisa = function (x) { listo(x && x.sin ? tx('Sin internet. Quedó guardado en este equipo y se enviará solo.', 'No internet. It is saved on this device and will be sent later.') : UID === 'demo' ? tx('Modo prueba: no se guarda.', 'Test mode: nothing is saved.') : tx('✓ Guardado', '✓ Saved')); };
+  setTimeout(function () { listo(tx('Tu internet está lento. Se seguirá guardando.', 'Your internet is slow. It will keep saving.')); }, 9000);
+  try { dispatchEvent(new CustomEvent('jucum:done', { detail: { score: pct, pass: 80, finished: ok } })); } catch (e) {}
+}
+var avisa = null; addEventListener('jucum:guardado', function (e) { if (avisa) avisa(e.detail); });
+window.JUCUM_RIEGO_PAG = { arranca: function () { TOP = (window.JUCUM_RIEGOS || {})[T]; nom = TOP ? TOP.n.replace(/^T\d+\s*·\s*/, '') : ''; if (TOP) inicio(); else { $('ht').textContent = 'Mi bosque'; $('m').innerHTML = '<div class="c fin"><h2>No encontramos este repaso</h2><p>Vuelve a Mi bosque e intenta otra vez.</p><button type="button" class="go" id="vo">Volver a mi bosque</button></div>'; $('vo').onclick = volver; } } };
+var s = document.createElement('script'); s.src = 'riegos-' + LV + '.js'; s.onload = s.onerror = window.JUCUM_RIEGO_PAG.arranca; document.head.appendChild(s);
+})();
+</script>
+<script src="jucum-connect.js"></script>
+</body>
+</html>
